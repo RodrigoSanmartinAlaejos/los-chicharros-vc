@@ -8,7 +8,7 @@ Cómo se reparte el trabajo de la fase 1 (MVP público) en sprints de dos semana
 
 - Dedicación: de 5 a 10 horas por semana, es decir, de 10 a 20 horas por sprint.
 - Estimación inicial: **1 punto ≈ 1,5 horas**, así que caben **de 7 a 13 puntos por sprint**; el plan apunta a la parte alta y se recorta si no da tiempo.
-- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0, 1, 2, 3 y 4 terminaron completos con 8, 13, 13, 12 y 13 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
+- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0 a 5 terminaron completos con 8, 13, 13, 12, 13 y 12 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
 - Total de la fase: 21 historias y 15 tareas técnicas, **124 puntos** en 11 sprints.
 
 ## Sprints
@@ -109,6 +109,31 @@ Terminado el 2026-11-28 con 13 de 13 puntos; objetivo cumplido.
   - Las horas viajan en UTC y los días se cuentan en la hora de Canarias, siempre con `ClubTime` en el backend y `club-time.ts` en el panel, nunca con la zona del servidor ni la del navegador. Queda en la regla 7 de Java, antes de que la fase 3 calcule la clasificación con las fechas de los partidos.
   - Al terminar, la nueva página de clasificación tenía un borde de más bajo el nombre del último equipo: `crud-panel.scss` no contemplaba cabeceras de fila (`<th scope="row">`) en el cuerpo de la tabla. Corregido en el cierre; las tablas de las páginas públicas tendrán que tenerlo en cuenta.
 
+### Sprint 5: noticias e imágenes
+
+Terminado el 2026-11-28 con 12 de 12 puntos; objetivo cumplido. Antes del cierre se añadió el #136 (quitar imágenes, escudo del club en los equipos de la semilla y avisos visibles en el editor), pedido al revisar la demo.
+
+- **Demo:** `/gestion/noticias` es ahora la primera pantalla del panel: todas las noticias, las publicadas o los borradores, con la estrella de las destacadas y su estado (Borrador, Programada si su fecha aún no ha llegado, Publicada). El editor guarda borradores, publica y retira; el cuerpo en Markdown se guarda tal cual y la API lo devuelve en HTML saneado (un `<script>` desaparece). La imagen de una noticia, la foto de una persona y el escudo de un equipo se eligen o se arrastran, se suben al momento sin perder lo que se está escribiendo y se pueden quitar; un GIF con nombre de PNG da 400 y una de más de 5 MB, 413. En `dev` se guardan en disco y en `staging` y `prod` en Cloudinary, probado con la cuenta real. Tras cada despliegue, `scripts/smoke.sh` comprueba en segundos que la API, el SSR, el proxy y el `noindex` funcionan:
+
+  ```text
+  ✔ 1. La API está viva y llega a la base de datos
+  ✔ 2. La portada se renderiza en el servidor (trae su <h1>)
+  ✔ 3. El proxy del SSR llega a la API y la API a la base (GET /api/v1/teams)
+  ✔ 4. La portada de dev lleva noindex: no sale en los buscadores
+  Smoke de dev: todo bien
+  ```
+
+  <img src="../assets/demos/sprint-5-noticias-escritorio.png" width="640" alt="Demo del sprint 5: listado de noticias del panel con borradores, programadas y publicadas">
+  <img src="../assets/demos/sprint-5-editor-escritorio.png" width="640" alt="Demo del sprint 5: editor de noticia con su imagen y el aviso de imagen cambiada abajo">
+  <img src="../assets/demos/sprint-5-foto-movil.png" width="200" alt="Demo del sprint 5: foto de una persona en el panel en móvil">
+
+- **Qué mejorar:**
+  - Con un servicio externo, probar con la cuenta real antes del PR: los tests con un servidor simulado pasaban, pero las cuentas nuevas de Cloudinary usan carpetas dinámicas y la carpeta va aparte (`asset_folder`); solo se vio subiendo una imagen de verdad.
+  - Al copiar un valor de ejemplo de un panel externo se pueden quedar los huecos (`<your_api_key>`): la API ya lo detecta al arrancar, y cualquier variable nueva debe rechazar los valores de ejemplo con un mensaje claro.
+  - Los avisos tienen que verse donde se está mirando: el del editor salía arriba del todo y no se veía al pulsar los botones del final; ahora sale abajo, fijo.
+  - Al copiar ficheros a la carpeta del usuario se comprueba siempre el md5: una vez llegó una versión anterior, y las imágenes cambian de bytes (metadatos) aunque no de píxeles.
+  - Un tiempo de espera por paso se multiplica por los pasos: el smoke esperaba 5 minutos por comprobación y, con todo apagado, tardaba 15; ahora son 5 minutos en total.
+
 ## Tareas técnicas
 
 | Id | Tarea | Puntos | Sprint |
@@ -131,7 +156,7 @@ Terminado el 2026-11-28 con 13 de 13 puntos; objetivo cumplido.
 
 ## Decisiones
 
-- **1 punto ≈ 1,5 horas** como punto de partida, a recalibrar tras el sprint 1. Se mantuvo al cerrar el sprint 1 (decidido el 2026-11-23) porque los dos primeros sprints no son representativos. Al cerrar el sprint 2 (decidido el 2026-11-24) se deja de recalibrar en horas y **se planifica por velocidad** (puntos terminados por sprint, ahora 13); las horas por punto quedan solo como referencia. Al cerrar el sprint 3 (decidido el 2026-11-26) la velocidad sigue en 13: un sprint que termina todo lo planificado no la baja aunque llevara menos puntos. Al cerrar el sprint 4 (2026-11-28) se mantiene en 13.
+- **1 punto ≈ 1,5 horas** como punto de partida, a recalibrar tras el sprint 1. Se mantuvo al cerrar el sprint 1 (decidido el 2026-11-23) porque los dos primeros sprints no son representativos. Al cerrar el sprint 2 (decidido el 2026-11-24) se deja de recalibrar en horas y **se planifica por velocidad** (puntos terminados por sprint, ahora 13); las horas por punto quedan solo como referencia. Al cerrar el sprint 3 (decidido el 2026-11-26) la velocidad sigue en 13: un sprint que termina todo lo planificado no la baja aunque llevara menos puntos. Al cerrar el sprint 4 (2026-11-28) se mantiene en 13, y al cerrar el sprint 5 (2026-11-28), también.
 - **Sprint 0** para cerrar la fase 0 con las herramientas de calidad (Spotless, Checkstyle, Husky, JaCoCo) y los datos de ejemplo antes de escribir código de negocio.
 - **Sprint y puntos como campos del tablero**, no como etiquetas: un campo de selección «Sprint» y un campo numérico «Puntos».
 - **El despliegue va al final**, en los sprints 9 y 10; hasta entonces la demo de cada sprint se hace en local. El sprint 10 es corto a propósito, para dejar margen a los arreglos de la release.
