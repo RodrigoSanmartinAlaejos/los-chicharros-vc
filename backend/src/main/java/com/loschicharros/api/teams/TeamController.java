@@ -167,4 +167,17 @@ class TeamController {
           MultipartFile file) {
     return teams.replaceCrest(id, ImageUpload.of(file));
   }
+
+  // Quitar la imagen no choca con nada: 204 aunque no tuviera, nunca 409
+  @PreAuthorize(Roles.ONLY_ADMIN)
+  @Operation(summary = "Quitar el escudo o la foto de un equipo")
+  @ApiResponse(responseCode = "204", description = "Sin contenido")
+  @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @ApiResponse(responseCode = "403", ref = "#/components/responses/Forbidden")
+  @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFound")
+  @DeleteMapping("/{id}/crest")
+  ResponseEntity<Void> removeImage(@PathVariable Long id) {
+    teams.removeCrest(id);
+    return ResponseEntity.noContent().build();
+  }
 }

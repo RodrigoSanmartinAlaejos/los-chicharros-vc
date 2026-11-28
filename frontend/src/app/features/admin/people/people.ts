@@ -189,6 +189,28 @@ export class People implements OnInit {
     });
   }
 
+  /** Quita la foto sin tocar el formulario. */
+  protected removePhoto(): void {
+    const id = this.editingId();
+    if (id === null) {
+      return;
+    }
+    this.uploadingPhoto.set(true);
+    this.photoError.set(null);
+    this.api.removePhoto(id).subscribe({
+      next: () => {
+        this.uploadingPhoto.set(false);
+        this.photoUrl.set(null);
+        this.notice.set('Se ha quitado la foto.');
+        this.reload();
+      },
+      error: (error: unknown) => {
+        this.uploadingPhoto.set(false);
+        this.photoError.set(imageUploadError(error));
+      },
+    });
+  }
+
   protected askDelete(person: Person): void {
     this.listError.set(null);
     this.confirmingId.set(person.id);

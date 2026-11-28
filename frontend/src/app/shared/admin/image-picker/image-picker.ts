@@ -39,9 +39,12 @@ export class ImagePicker {
   readonly error = input<string | null>(null);
   /** Fichero elegido, ya comprobado (tipo y tamaño). */
   readonly picked = output<File>();
+  /** Se pide quitar la imagen actual, ya confirmado. */
+  readonly removed = output<void>();
 
   protected readonly id = `image-picker-${nextId++}`;
   protected readonly dragging = signal(false);
+  protected readonly confirmingRemove = signal(false);
   private readonly localError = signal<string | null>(null);
   protected readonly message = computed(() => this.localError() ?? this.error());
 
@@ -50,6 +53,11 @@ export class ImagePicker {
     this.check(input.files?.[0]);
     // Permite volver a elegir el mismo fichero
     input.value = '';
+  }
+
+  protected confirmRemove(): void {
+    this.confirmingRemove.set(false);
+    this.removed.emit();
   }
 
   protected drop(event: DragEvent): void {

@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable, switchMap } from 'rxjs';
@@ -65,8 +65,16 @@ export class NewsEditor implements OnInit {
   protected readonly uploadingImage = signal(false);
   protected readonly imageError = signal<string | null>(null);
   protected readonly formError = signal<string | null>(null);
-  /** Aviso para lectores de pantalla y para quien mira la pantalla tras guardar. */
+  /**
+   * Aviso tras guardar, publicar o cambiar la imagen. Sale abajo, fijo en la pantalla, porque los
+   * botones quedan al final del formulario; se va solo a los pocos segundos.
+   */
   protected readonly notice = signal('');
+  private noticeTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.noticeTimer));
+  }
 
   ngOnInit(): void {
     const param = this.route.snapshot.paramMap.get('id');
@@ -119,12 +127,12 @@ export class NewsEditor implements OnInit {
     }
     this.uploadingImage.set(true);
     this.imageError.set(null);
-    this.notice.set('');
+    this.showNotice('');
     this.api.uploadImage(news.id, file).subscribe({
       next: (saved) => {
         this.uploadingImage.set(false);
         this.news.update((current) => current && { ...current, imageUrl: saved.imageUrl });
-        this.notice.set('Se ha cambiado la imagen.');
+        this.showNotice('Se ha cambiado la imagen.');
       },
       error: (error: unknown) => {
         this.uploadingImage.set(false);
@@ -149,6 +157,27 @@ export class NewsEditor implements OnInit {
             ? error.error.detail
             : 'No se ha podido borrar la noticia.',
         );
+      },
+    });
+  }
+
+  /** Quita la imagen sin tocar el formulario. */
+  protected removeImage(): void {
+    const news = this.news();
+    if (news === null) {
+      return;
+    }
+    this.uploadingImage.set(true);
+    this.imageError.set(null);
+    this.api.removeImage(news.id).subscribe({
+      next: () => {
+        this.uploadingImage.set(false);
+        this.news.update((current) => current && { ...current, imageUrl: null });
+        this.showNotice('Se ha quitado la imagen.');
+      },
+      error: (error: unknown) => {
+        this.uploadingImage.set(false);
+        this.imageError.set(imageUploadError(error));
       },
     });
   }
@@ -188,13 +217,13 @@ export class NewsEditor implements OnInit {
     }
     this.saving.set(true);
     this.formError.set(null);
-    this.notice.set('');
+    this.showNotice('');
     call.subscribe({
       next: (news) => {
         const wasNew = this.news() === null;
         this.saving.set(false);
         this.load(news);
-        this.notice.set(message);
+        this.showNotice(message);
         if (wasNew) {
           // A partir de ahora, editar esta noticia: la URL ya es la suya
           this.location.replaceState(`/gestion/noticias/${news.id}`);
@@ -205,6 +234,15 @@ export class NewsEditor implements OnInit {
         this.formError.set(applyProblem(this.form, error) ?? 'Revisa los campos marcados.');
       },
     });
+  }
+
+  /** Muestra el aviso unos segundos; uno nuevo sustituye al anterior. */
+  private showNotice(message: string): void {
+    clearTimeout(this.noticeTimer);
+    this.notice.set(message);
+    if (message) {
+      this.noticeTimer = setTimeout(() => this.notice.set(''), 6000);
+    }
   }
 
   private load(news: News): void {

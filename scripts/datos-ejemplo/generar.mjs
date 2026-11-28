@@ -138,7 +138,7 @@ for (const cat of categories) {
       category: cat.code,
       name: club.name,
       own_club: own ? 'true' : 'false',
-      crest_url: own ? '/assets/imagenes/equipo.svg' : '',
+      crest_url: own ? '/escudo.svg' : '',
       competition: compCode,
       sigla: club.sigla,
       cat,

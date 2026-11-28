@@ -126,7 +126,13 @@ writeSeed(
     '(docs/04-datos/datos-ejemplo/). No se edita a mano: la escribe scripts/datos-ejemplo/semillas.mjs.',
     'Es repetible e idempotente: INSERT IGNORE sobre las claves únicas de los equipos y las plantillas.',
   ],
-  [...teams, ...memberships],
+  [
+    ...teams,
+    // Hasta el sprint 5 los equipos del club llevaban la camiseta (equipo.svg) como escudo: en las
+    // bases que ya tienen la semilla, INSERT IGNORE no lo cambiaría
+    "UPDATE teams SET crest_url = '/escudo.svg' WHERE crest_url = '/assets/imagenes/equipo.svg';",
+    ...memberships,
+  ],
 );
 
 // ---------- competitions y matchdays (H18) ----------

@@ -54,6 +54,39 @@ class ImageUploadIT extends AbstractIntegrationTest {
   }
 
   @Test
+  void shouldRemoveImagesAndTheirFiles() throws Exception {
+    var news =
+        create(
+            "/api/v1/news",
+            "{\"title\":\"Campus\",\"summary\":\"R\",\"content\":\"T\",\"type\":\"EVENT\"}");
+    var image = url(upload("/api/v1/news/" + news + "/image", png("foto.png")));
+    var person = create("/api/v1/people", "{\"firstName\":\"Lucía\",\"lastName\":\"Marrero\"}");
+    var photo = url(upload("/api/v1/people/" + person + "/photo", png("lucia.png")), "$.photoUrl");
+
+    mockMvc
+        .perform(admin(delete("/api/v1/news/" + news + "/image")))
+        .andExpect(status().isNoContent());
+    mockMvc
+        .perform(admin(delete("/api/v1/people/" + person + "/photo")))
+        .andExpect(status().isNoContent());
+
+    assertThat(storage.pathOf(image)).doesNotExist();
+    assertThat(storage.pathOf(photo)).doesNotExist();
+    mockMvc
+        .perform(admin(get("/api/v1/news/" + news)))
+        .andExpect(jsonPath("$.imageUrl").doesNotExist());
+    mockMvc
+        .perform(admin(get("/api/v1/people/" + person)))
+        .andExpect(jsonPath("$.photoUrl").doesNotExist());
+    // Sin imagen, quitarla no falla; sin sesión o sin noticia, sí
+    mockMvc
+        .perform(admin(delete("/api/v1/news/" + news + "/image")))
+        .andExpect(status().isNoContent());
+    mockMvc.perform(admin(delete("/api/v1/teams/999999/crest"))).andExpect(status().isNotFound());
+    mockMvc.perform(delete("/api/v1/news/" + news + "/image")).andExpect(status().isUnauthorized());
+  }
+
+  @Test
   void shouldRejectFilesThatAreNotImages() throws Exception {
     var news =
         create(

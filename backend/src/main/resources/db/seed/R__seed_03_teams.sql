@@ -2,7 +2,7 @@
 -- (docs/04-datos/datos-ejemplo/). No se edita a mano: la escribe scripts/datos-ejemplo/semillas.mjs.
 -- Es repetible e idempotente: INSERT IGNORE sobre las claves únicas de los equipos y las plantillas.
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
-  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Alevín' AND gender = 'MALE'), 'Los Chicharros V.C.', TRUE, '/assets/imagenes/equipo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
+  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Alevín' AND gender = 'MALE'), 'Los Chicharros V.C.', TRUE, '/escudo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Alevín' AND gender = 'MALE'), 'Club Voleibol Alisios', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
@@ -14,7 +14,7 @@ INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, cre
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Alevín' AND gender = 'MALE'), 'Club Voleibol Tabaiba', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
-  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Alevín' AND gender = 'FEMALE'), 'Los Chicharros V.C.', TRUE, '/assets/imagenes/equipo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
+  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Alevín' AND gender = 'FEMALE'), 'Los Chicharros V.C.', TRUE, '/escudo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Alevín' AND gender = 'FEMALE'), 'Club Voleibol Alisios', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
@@ -26,7 +26,7 @@ INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, cre
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Alevín' AND gender = 'FEMALE'), 'Club Voleibol Tabaiba', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
-  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Infantil' AND gender = 'MALE'), 'Los Chicharros V.C.', TRUE, '/assets/imagenes/equipo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
+  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Infantil' AND gender = 'MALE'), 'Los Chicharros V.C.', TRUE, '/escudo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Infantil' AND gender = 'MALE'), 'Club Voleibol Alisios', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
@@ -38,7 +38,7 @@ INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, cre
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Infantil' AND gender = 'MALE'), 'Club Voleibol Tabaiba', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
-  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Infantil' AND gender = 'FEMALE'), 'Los Chicharros V.C.', TRUE, '/assets/imagenes/equipo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
+  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Infantil' AND gender = 'FEMALE'), 'Los Chicharros V.C.', TRUE, '/escudo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Infantil' AND gender = 'FEMALE'), 'Club Voleibol Alisios', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
@@ -50,7 +50,7 @@ INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, cre
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Infantil' AND gender = 'FEMALE'), 'Club Voleibol Tabaiba', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
-  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Cadete' AND gender = 'MALE'), 'Los Chicharros V.C.', TRUE, '/assets/imagenes/equipo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
+  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Cadete' AND gender = 'MALE'), 'Los Chicharros V.C.', TRUE, '/escudo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Cadete' AND gender = 'MALE'), 'Club Voleibol Alisios', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
@@ -66,7 +66,7 @@ INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, cre
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Cadete' AND gender = 'MALE'), 'Club Voleibol Cardonal Alto', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
-  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Cadete' AND gender = 'FEMALE'), 'Los Chicharros V.C.', TRUE, '/assets/imagenes/equipo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
+  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Cadete' AND gender = 'FEMALE'), 'Los Chicharros V.C.', TRUE, '/escudo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Cadete' AND gender = 'FEMALE'), 'Club Voleibol Alisios', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
@@ -82,7 +82,7 @@ INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, cre
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Cadete' AND gender = 'FEMALE'), 'Club Voleibol Cardonal Alto', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
-  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Juvenil' AND gender = 'MALE'), 'Los Chicharros V.C.', TRUE, '/assets/imagenes/equipo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
+  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Juvenil' AND gender = 'MALE'), 'Los Chicharros V.C.', TRUE, '/escudo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Juvenil' AND gender = 'MALE'), 'Club Voleibol Alisios', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
@@ -94,7 +94,7 @@ INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, cre
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Juvenil' AND gender = 'MALE'), 'Club Voleibol Tabaiba', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
-  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Juvenil' AND gender = 'FEMALE'), 'Los Chicharros V.C.', TRUE, '/assets/imagenes/equipo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
+  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Juvenil' AND gender = 'FEMALE'), 'Los Chicharros V.C.', TRUE, '/escudo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Juvenil' AND gender = 'FEMALE'), 'Club Voleibol Alisios', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
@@ -106,7 +106,7 @@ INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, cre
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Juvenil' AND gender = 'FEMALE'), 'Club Voleibol Tabaiba', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
-  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Sénior' AND gender = 'MALE'), 'Los Chicharros V.C.', TRUE, '/assets/imagenes/equipo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
+  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Sénior' AND gender = 'MALE'), 'Los Chicharros V.C.', TRUE, '/escudo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Sénior' AND gender = 'MALE'), 'Club Voleibol Alisios', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
@@ -122,7 +122,7 @@ INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, cre
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Sénior' AND gender = 'MALE'), 'Club Voleibol Cardonal Alto', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
-  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Sénior' AND gender = 'FEMALE'), 'Los Chicharros V.C.', TRUE, '/assets/imagenes/equipo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
+  SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Sénior' AND gender = 'FEMALE'), 'Los Chicharros V.C.', TRUE, '/escudo.svg', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Sénior' AND gender = 'FEMALE'), 'Club Voleibol Alisios', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
@@ -137,6 +137,7 @@ INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, cre
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Sénior' AND gender = 'FEMALE'), 'Atlántico Norte Vóley', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
 INSERT IGNORE INTO teams (season_id, category_id, name, own_club, crest_url, created_at, updated_at)
   SELECT (SELECT id FROM seasons WHERE name = '2026-27'), (SELECT id FROM categories WHERE name = 'Sénior' AND gender = 'FEMALE'), 'Club Voleibol Cardonal Alto', FALSE, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6);
+UPDATE teams SET crest_url = '/escudo.svg' WHERE crest_url = '/assets/imagenes/equipo.svg';
 INSERT IGNORE INTO team_memberships (team_id, person_id, type, shirt_number, position, created_at, updated_at)
   SELECT t.id, p.id, 'PLAYER', 8, NULL, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)
   FROM teams t, people p WHERE t.season_id = (SELECT id FROM seasons WHERE name = '2026-27') AND t.category_id = (SELECT id FROM categories WHERE name = 'Alevín' AND gender = 'MALE') AND t.name = 'Los Chicharros V.C.' AND p.first_name = 'Tanausú' AND p.last_name = 'Ramos Suárez' AND p.birth_date <=> '2015-08-24' AND p.deleted_at IS NULL;

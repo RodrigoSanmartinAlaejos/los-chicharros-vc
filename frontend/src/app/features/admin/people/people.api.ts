@@ -38,6 +38,11 @@ export class PeopleApi {
     return this.http.put<Person>(`${URL}/${id}/photo`, body);
   }
 
+  /** Quita la foto; la API borra también el fichero. */
+  removePhoto(id: number): Observable<void> {
+    return this.http.delete<void>(`${URL}/${id}/photo`);
+  }
+
   remove(id: number): Observable<void> {
     return this.http.delete<void>(`${URL}/${id}`);
   }

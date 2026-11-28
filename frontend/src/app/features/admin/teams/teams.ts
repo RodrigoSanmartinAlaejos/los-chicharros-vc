@@ -187,6 +187,30 @@ export class Teams implements OnInit {
     });
   }
 
+  /** Quita el escudo sin tocar el formulario. */
+  protected removeCrest(): void {
+    const id = this.editingId();
+    if (id === null) {
+      return;
+    }
+    this.uploadingCrest.set(true);
+    this.crestError.set(null);
+    this.api.removeCrest(id).subscribe({
+      next: () => {
+        this.uploadingCrest.set(false);
+        this.crestUrl.set(null);
+        this.teams.update((teams) =>
+          teams.map((team) => (team.id === id ? { ...team, crestUrl: null } : team)),
+        );
+        this.notice.set('Se ha quitado el escudo.');
+      },
+      error: (error: unknown) => {
+        this.uploadingCrest.set(false);
+        this.crestError.set(imageUploadError(error));
+      },
+    });
+  }
+
   protected askDelete(team: TeamSummary): void {
     this.listError.set(null);
     this.confirmingId.set(team.id);
