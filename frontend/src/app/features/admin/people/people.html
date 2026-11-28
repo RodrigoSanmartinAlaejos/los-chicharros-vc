@@ -92,6 +92,7 @@
             [uploading]="uploadingPhoto()"
             [error]="photoError()"
             (picked)="uploadPhoto($event)"
+            (removed)="removePhoto()"
           />
         </div>
       }

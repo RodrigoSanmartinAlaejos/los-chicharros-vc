@@ -208,6 +208,32 @@ describe('NewsEditor', () => {
     expect(page.textContent).toContain('Guarda el borrador para poder añadirle la imagen');
   });
 
+  it('quita la imagen y avisa abajo, y el aviso se va solo', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const { fixture, page } = await render('7', { ...DRAFT, imageUrl: '/api/images/news/x.png' });
+
+      button(page, 'Quitar la imagen: Imagen').click();
+      await fixture.whenStable();
+      button(page, 'Sí, quitar').click();
+      const remove = http.expectOne('/api/v1/news/7/image');
+      expect(remove.request.method).toBe('DELETE');
+      remove.flush(null, { status: 204, statusText: 'No Content' });
+      await fixture.whenStable();
+
+      expect(page.querySelector('.picker__preview')).toBeNull();
+      const notice = page.querySelector('.notice') as HTMLElement;
+      expect(notice.textContent).toContain('Se ha quitado la imagen.');
+      expect(notice.classList).toContain('notice--visible');
+
+      vi.advanceTimersByTime(6000);
+      await fixture.whenStable();
+      expect(notice.classList).not.toContain('notice--visible');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('muestra el error de la API al subir la imagen', async () => {
     const { fixture, page } = await render('7', DRAFT);
     const input = page.querySelector('input[type=file]') as HTMLInputElement;

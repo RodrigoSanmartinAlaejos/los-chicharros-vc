@@ -32,14 +32,9 @@
       </p>
     }
 
-    @if (notice(); as message) {
-      <p class="notice" role="status">{{ message }}</p>
-    }
+    <p class="notice" role="status" [class.notice--visible]="notice()">{{ notice() }}</p>
 
     <form class="form editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      @if (formError(); as message) {
-        <p class="alert" role="alert">{{ message }}</p>
-      }
       <div class="field field--wide">
         <label for="news-title">Título</label>
         <input
@@ -101,6 +96,7 @@
             [uploading]="uploadingImage()"
             [error]="imageError()"
             (picked)="uploadImage($event)"
+            (removed)="removeImage()"
           />
         } @else {
           <p class="field__hint image-later">
@@ -123,6 +119,10 @@
         >
         <p id="news-content-error" class="field__error">{{ errorOf('content') }}</p>
       </div>
+      <!-- Junto a los botones: es donde se mira al pulsar Guardar o Publicar -->
+      @if (formError(); as message) {
+        <p class="alert" role="alert">{{ message }}</p>
+      }
       <div class="form__buttons editor__buttons">
         @if (news() !== null) {
           @if (confirmingDelete()) {

@@ -162,6 +162,19 @@ public class NewsService {
   }
 
   /**
+   * Quita la imagen principal; el fichero se borra al confirmar el cambio. Sin imagen, no hace
+   * nada.
+   *
+   * @throws ResourceNotFoundException si no existe o está borrada
+   */
+  @Transactional
+  public void removeImage(Long id) {
+    var article = get(id);
+    images.deleteAfterCommit(article.getImageUrl());
+    article.changeImage(null);
+  }
+
+  /**
    * Borrado lógico: la noticia desaparece de la web y del panel, pero su slug no se vuelve a usar.
    *
    * @throws ResourceNotFoundException si no existe o ya está borrada

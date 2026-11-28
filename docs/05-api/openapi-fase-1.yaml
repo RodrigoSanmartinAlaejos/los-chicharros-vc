@@ -323,6 +323,22 @@ paths:
           $ref: '#/components/responses/NotFound'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
+    delete:
+      tags:
+      - Noticias
+      summary: Quitar la imagen de una noticia
+      description: Borra también el fichero. Si no tenía, no hace nada.
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Sin contenido
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /seasons:
     get:
       tags:
@@ -793,6 +809,22 @@ paths:
           $ref: '#/components/responses/NotFound'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
+    delete:
+      tags:
+      - Personas
+      summary: Quitar la foto de una persona
+      description: Borra también el fichero. Si no tenía, no hace nada.
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Sin contenido
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /teams:
     get:
       tags:
@@ -963,6 +995,22 @@ paths:
           $ref: '#/components/responses/NotFound'
         '413':
           $ref: '#/components/responses/PayloadTooLarge'
+    delete:
+      tags:
+      - Equipos
+      summary: Quitar el escudo o la foto de un equipo
+      description: Borra también el fichero. Si no tenía, no hace nada.
+      security:
+      - bearerAuth: []
+      responses:
+        '204':
+          description: Sin contenido
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /teams/{id}/roster:
     parameters:
     - $ref: '#/components/parameters/Id'

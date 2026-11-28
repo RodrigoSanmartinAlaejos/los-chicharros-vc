@@ -109,6 +109,19 @@ public class TeamService {
   }
 
   /**
+   * Quita el escudo o la foto; el fichero se borra al confirmar el cambio. Sin escudo, no hace
+   * nada.
+   *
+   * @throws ResourceNotFoundException si no existe
+   */
+  @Transactional
+  public void removeCrest(Long id) {
+    var team = get(id);
+    images.deleteAfterCommit(team.getCrestUrl());
+    team.changeCrest(null);
+  }
+
+  /**
    * Borra un equipo, su plantilla y su escudo.
    *
    * @throws ResourceNotFoundException si no existe

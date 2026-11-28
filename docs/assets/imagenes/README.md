@@ -11,12 +11,12 @@ Obra propia del proyecto, con la misma licencia que el repositorio: [MIT](../../
 | Fichero | Tamaño | Uso | Licencia |
 | --- | --- | --- | --- |
 | [`portada.svg`](portada.svg) | 1600 × 900 | Cabecera de la portada y noticia de presentación de equipos | Propia, MIT |
-| [`equipo.svg`](equipo.svg) | 800 × 600 | Foto de equipo cuando no hay foto (`teams.crest_url` de los equipos del club) | Propia, MIT |
+| [`equipo.svg`](equipo.svg) | 800 × 600 | Foto de equipo cuando no hay foto (la página de cada equipo, #48). Hasta el sprint 5 era también el escudo de los equipos del club en la semilla | Propia, MIT |
 | [`persona.svg`](persona.svg) | 400 × 400 | Silueta para personas sin foto o sin consentimiento de imagen | Propia, MIT |
 | [`noticia-cronica.svg`](noticia-cronica.svg) | 1200 × 675 | Imagen de las crónicas de partido (`MATCH_REPORT`) | Propia, MIT |
 | [`noticia-evento.svg`](noticia-evento.svg) | 1200 × 675 | Imagen de los eventos (`EVENT`) | Propia, MIT |
 | [`noticia-comunicado.svg`](noticia-comunicado.svg) | 1200 × 675 | Imagen de los comunicados (`STATEMENT`) | Propia, MIT |
-| [`../escudo.svg`](../escudo.svg) | 200 × 240 | Escudo del club | Propia, MIT |
+| [`../escudo.svg`](../escudo.svg) | 200 × 240 | Escudo del club, y desde el sprint 5 el de los equipos del club en la semilla (`teams.crest_url` = `/escudo.svg`, servido desde `frontend/public/`) | Propia, MIT |
 
 Cada SVG lleva un `<title>` que describe la imagen, para lectores de pantalla.
 

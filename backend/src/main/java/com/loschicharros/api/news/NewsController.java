@@ -178,4 +178,17 @@ class NewsController {
           MultipartFile file) {
     return news.replaceImage(id, ImageUpload.of(file));
   }
+
+  // Quitar la imagen no choca con nada: 204 aunque no tuviera, nunca 409
+  @PreAuthorize(Roles.ONLY_ADMIN)
+  @Operation(summary = "Quitar la imagen de una noticia")
+  @ApiResponse(responseCode = "204", description = "Sin contenido")
+  @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
+  @ApiResponse(responseCode = "403", ref = "#/components/responses/Forbidden")
+  @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFound")
+  @DeleteMapping("/{id}/image")
+  ResponseEntity<Void> removeImage(@PathVariable Long id) {
+    news.removeImage(id);
+    return ResponseEntity.noContent().build();
+  }
 }

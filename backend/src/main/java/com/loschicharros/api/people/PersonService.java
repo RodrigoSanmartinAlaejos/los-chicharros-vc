@@ -104,6 +104,18 @@ public class PersonService {
   }
 
   /**
+   * Quita la foto; el fichero se borra al confirmar el cambio. Sin foto, no hace nada.
+   *
+   * @throws ResourceNotFoundException si no existe o está borrada
+   */
+  @Transactional
+  public void removePhoto(Long id) {
+    var person = get(id);
+    images.deleteAfterCommit(person.getPhotoUrl());
+    person.changePhoto(null);
+  }
+
+  /**
    * Borrado lógico: la persona deja de aparecer, pero su fila se conserva para el historial. Avisa
    * con {@link PersonDeletedEvent} para que las plantillas de las temporadas en curso la quiten;
    * las de temporadas pasadas la conservan.

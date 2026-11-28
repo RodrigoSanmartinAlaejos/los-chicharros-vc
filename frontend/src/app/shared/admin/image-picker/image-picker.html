@@ -32,5 +32,26 @@
       <span class="picker__hint">JPG, PNG o WebP, 5 MB como máximo</span>
     </label>
   </div>
+  @if (imageUrl() && !uploading()) {
+    @if (confirmingRemove()) {
+      <div class="picker__remove" role="group" [attr.aria-label]="'Quitar ' + label()">
+        <span>¿Quitar la imagen? Se borra el fichero.</span>
+        <button type="button" class="button button--danger" (click)="confirmRemove()">
+          Sí, quitar
+        </button>
+        <button type="button" class="button" (click)="confirmingRemove.set(false)">Cancelar</button>
+      </div>
+    } @else {
+      <div class="picker__remove">
+        <button
+          type="button"
+          class="link-button link-button--danger"
+          (click)="confirmingRemove.set(true)"
+        >
+          Quitar la imagen<span class="visually-hidden">: {{ label() }}</span>
+        </button>
+      </div>
+    }
+  }
   <p [id]="id + '-error'" class="field__error" role="alert">{{ message() }}</p>
 </div>

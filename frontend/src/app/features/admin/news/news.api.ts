@@ -47,6 +47,11 @@ export class NewsApi {
     return this.http.put<News>(`${URL}/${id}/image`, body);
   }
 
+  /** Quita la imagen principal; la API borra también el fichero. */
+  removeImage(id: number): Observable<void> {
+    return this.http.delete<void>(`${URL}/${id}/image`);
+  }
+
   remove(id: number): Observable<void> {
     return this.http.delete<void>(`${URL}/${id}`);
   }

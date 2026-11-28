@@ -43,6 +43,11 @@ export class TeamsApi {
     return this.http.put<Team>(`${URL}/${id}/crest`, body);
   }
 
+  /** Quita el escudo o la foto; la API borra también el fichero. */
+  removeCrest(id: number): Observable<void> {
+    return this.http.delete<void>(`${URL}/${id}/crest`);
+  }
+
   remove(id: number): Observable<void> {
     return this.http.delete<void>(`${URL}/${id}`);
   }

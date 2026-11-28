@@ -61,4 +61,30 @@ describe('ImagePicker', () => {
     await fixture.whenStable();
     expect(page.querySelector('.field__error')?.textContent).toContain('JPG, PNG o WebP');
   });
+
+  it('quita la imagen tras confirmarlo', async () => {
+    const { fixture, page } = await render('/api/images/teams/escudo.png');
+    let removed = 0;
+    fixture.componentInstance.removed.subscribe(() => removed++);
+    const button = (text: string) =>
+      Array.from(page.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+        b.textContent?.trim().startsWith(text),
+      ) as HTMLButtonElement;
+
+    button('Quitar la imagen').click();
+    await fixture.whenStable();
+    button('Cancelar').click();
+    await fixture.whenStable();
+    expect(removed).toBe(0);
+
+    button('Quitar la imagen').click();
+    await fixture.whenStable();
+    button('Sí, quitar').click();
+    expect(removed).toBe(1);
+  });
+
+  it('no ofrece quitar si no hay imagen', async () => {
+    const { page } = await render();
+    expect(page.textContent).not.toContain('Quitar la imagen');
+  });
 });
