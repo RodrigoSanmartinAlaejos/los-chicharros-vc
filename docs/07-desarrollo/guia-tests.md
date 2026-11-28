@@ -373,13 +373,14 @@ pnpm exec playwright show-report                      # informe del último pase
 | 3 | `GET <web>/api/v1/teams` | 200 y JSON: el proxy del SSR llega a la API y la API a la base |
 | 4 | El HTML de la portada | En `staging` contiene `noindex`; en `prod` no lo contiene |
 
-**Arranque en frío:** en el plan gratuito, Render duerme los servicios tras unos minutos sin tráfico y la primera petición puede tardar cerca de un minuto. Por eso el script reintenta cada comprobación cada 10 segundos durante un máximo de 5 minutos antes de darla por fallida.
+**Arranque en frío:** en el plan gratuito, Render duerme los servicios tras unos minutos sin tráfico y la primera petición puede tardar cerca de un minuto. Por eso el script reintenta las comprobaciones cada 10 segundos durante un máximo de 5 minutos en total; agotado ese tiempo, las que quedan se intentan una sola vez, para que un servicio caído no alargue el smoke a 15 minutos.
 
 **Dónde y cuándo:**
 
 - Script `scripts/smoke.sh <web> <api> <entorno>` con `curl`. En Windows se ejecuta desde Git Bash.
 - Workflow `.github/workflows/smoke.yml`. Como el despliegue se lanza desde GitHub Actions (migraciones y después el *deploy hook* de Render), el smoke es el job siguiente al despliegue. También se puede lanzar a mano (`workflow_dispatch`, eligiendo el entorno).
-- En local sirve para comprobar el entorno recién levantado: `./scripts/smoke.sh http://localhost:4000 http://localhost:8080 dev`.
+- En local sirve para comprobar el entorno recién levantado: `./scripts/smoke.sh http://localhost:4000 http://localhost:8080 dev` (el frontend compilado con `node dist/frontend/server/server.mjs`; con `pnpm start` la web va en el 4200). `SMOKE_TIMEOUT` y `SMOKE_INTERVAL` (segundos) acortan la espera. Termina con 0 si todo va bien, 1 si falla alguna comprobación y 2 si los argumentos no valen.
+- El workflow lee las URLs de las variables `WEB_URL` y `API_URL` de cada entorno de GitHub (Settings → Environments → `staging` o `prod`), que se crean con el primer despliegue (#94). Sin ellas falla con un mensaje que lo dice.
 - No sustituye al monitor externo de caídas del plan: el smoke se ejecuta una vez tras desplegar, y el monitor vigila `prod` de forma continua.
 
 **Si falla:** en `staging`, la release no sigue. En `prod`, se vuelve a la versión anterior con el *Rollback* de Render y se abre un issue para el `hotfix/*`.
@@ -470,5 +471,5 @@ Cada punto es un issue propio:
 - [x] `AuthTokens`, con el login (#53)
 - [x] Workflows de la CI: `backend-build`, `backend-test`, `frontend-lint` y `frontend-test` (#12)
 - [ ] Playwright: dependencia, `playwright.config.ts`, proyecto de *setup*, los E2E de la fase 1 y el job `e2e` en el PR de release (#93)
-- [ ] `scripts/smoke.sh` y `.github/workflows/smoke.yml` (#92)
+- [x] `scripts/smoke.sh` y `.github/workflows/smoke.yml` (#92)
 - [ ] `perf/public-read.js`, cuando exista `staging` (#125, fase 2)
