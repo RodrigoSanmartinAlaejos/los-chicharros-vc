@@ -1,6 +1,6 @@
 # Plan de sprints de la fase 1
 
-Última revisión: 2026-11-26.
+Última revisión: 2026-11-29.
 
 Cómo se reparte el trabajo de la fase 1 (MVP público) en sprints de dos semanas, sin fechas. Es el entregable del paso 12 de la planificación y cierra la fase 0. Las historias están en [historias de la fase 1](../02-requisitos/historias-fase-1.md); las tareas técnicas, que no son historias, se crean como issues con la plantilla de tarea técnica.
 
@@ -8,7 +8,7 @@ Cómo se reparte el trabajo de la fase 1 (MVP público) en sprints de dos semana
 
 - Dedicación: de 5 a 10 horas por semana, es decir, de 10 a 20 horas por sprint.
 - Estimación inicial: **1 punto ≈ 1,5 horas**, así que caben **de 7 a 13 puntos por sprint**; el plan apunta a la parte alta y se recorta si no da tiempo.
-- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0 a 5 terminaron completos con 8, 13, 13, 12, 13 y 12 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
+- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0 a 6 terminaron completos con 8, 13, 13, 12, 13, 12 y 13 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
 - Total de la fase: 21 historias y 15 tareas técnicas, **124 puntos** en 11 sprints.
 
 ## Sprints
@@ -133,6 +133,22 @@ Terminado el 2026-11-28 con 12 de 12 puntos; objetivo cumplido. Antes del cierre
   - Los avisos tienen que verse donde se está mirando: el del editor salía arriba del todo y no se veía al pulsar los botones del final; ahora sale abajo, fijo.
   - Al copiar ficheros a la carpeta del usuario se comprueba siempre el md5: una vez llegó una versión anterior, y las imágenes cambian de bytes (metadatos) aunque no de píxeles.
   - Un tiempo de espera por paso se multiplica por los pasos: el smoke esperaba 5 minutos por comprobación y, con todo apagado, tardaba 15; ahora son 5 minutos en total.
+
+### Sprint 6: editor y portada
+
+Terminado el 2026-11-29 con 13 de 13 puntos; objetivo cumplido.
+
+- **Demo:** la portada (`/`) ya es la de verdad: la noticia principal (las destacadas primero) y dos más, los 5 próximos partidos del club y sus 5 últimos resultados, cada sección con su propio aviso si falla o está vacía y una bienvenida si aún no hay nada. Al compartirla, las redes ven el nombre y la descripción del club con la imagen `og-image.png`. `/noticias` lista las publicadas de 10 en 10 con filtros por tipo y paginación en la URL (`?tipo=cronicas&pagina=2`), y una página que no existe responde 404. Las dos se pintan en el servidor y el navegador no repite las peticiones al cargar. En el panel, el editor enseña al lado la vista previa del cuerpo, con el mismo HTML saneado que se publicará (`POST /news/preview`), y guarda en el navegador lo que no se ha guardado: al volver a abrir la noticia, ofrece recuperarlo.
+
+  <img src="../assets/demos/sprint-6-portada-escritorio.png" width="640" alt="Demo del sprint 6: portada con la noticia principal, más noticias, próximos partidos y últimos resultados">
+  <img src="../assets/demos/sprint-6-noticias-movil.png" width="200" alt="Demo del sprint 6: listado público de noticias con los filtros por tipo en móvil">
+  <img src="../assets/demos/sprint-6-editor-escritorio.png" width="640" alt="Demo del sprint 6: editor de noticia con el Markdown a la izquierda y la vista previa a la derecha">
+
+- **Qué mejorar:**
+  - Comprobar en el navegador que una página pintada en el servidor no repite sus peticiones al hidratar: los tests pasaban, pero Angular no guardaba las respuestas porque Spring Security las marca con `no-store` y porque la URL absoluta de la API cambiaba la clave. Queda en la regla 8 de SSR.
+  - Las primeras páginas públicas usan modelos del panel (partidos y equipos): las historias de equipos (#48) y calendario (#49) los pasan a `features/` antes de añadir más páginas que dependan de ellos.
+  - Los datos de ejemplo de `dev` se generan con la fecha de corte por defecto (20 de diciembre): hoy hay partidos de diciembre ya finalizados y los próximos de la portada empiezan en enero. Para una demo con la fecha real, regenerar los datos con `node scripts/datos-ejemplo/generar.mjs --corte=<hoy>` y después las semillas.
+  - Las imágenes nuevas para la carpeta del usuario se copian como texto en base64 y se decodifican allí: escribir el base64 a mano en un comando perdió caracteres.
 
 ## Tareas técnicas
 
