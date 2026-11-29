@@ -1,0 +1,91 @@
+// Tarjeta del wireframe 02: imagen arriba y texto debajo, esquinas de 10 px
+:host {
+  display: block;
+  height: 100%;
+}
+
+.news-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  transition: border-color 0.15s;
+
+  &:hover {
+    border-color: var(--color-border-strong);
+  }
+
+  // El foco del enlace se marca en toda la tarjeta, que es lo que se pulsa
+  &:has(.news-card__link:focus-visible) {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.news-card__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--color-muted);
+}
+
+.news-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.news-card__type {
+  align-self: flex-start;
+  padding: 2px var(--space-2);
+  border-radius: 4px;
+  background: var(--color-primary);
+  color: var(--color-background);
+  font-size: var(--font-size-tag);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.news-card__title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h3);
+  line-height: var(--line-height-heading);
+}
+
+.news-card__link {
+  color: var(--color-text);
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  // Toda la tarjeta lleva al detalle
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+}
+
+.news-card:hover .news-card__link {
+  text-decoration: underline;
+}
+
+.news-card__date {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.news-card__summary {
+  margin: 0;
+}

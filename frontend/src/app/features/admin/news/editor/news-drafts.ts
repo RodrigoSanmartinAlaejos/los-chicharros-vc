@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
-import { NewsType } from '../news.models';
+import { NewsType } from '../../../news/news.models';
 
 /** Copia del formulario del editor guardada en el navegador mientras se escribe (H13). */
 export interface NewsDraft {

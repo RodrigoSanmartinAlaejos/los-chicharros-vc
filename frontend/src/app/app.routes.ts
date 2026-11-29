@@ -79,8 +79,17 @@ export const routes: Routes = [
         pathMatch: 'full',
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
-      // Provisionales: H02-H03 (#46, #47), H04 (#48), H05 (#49), H06 (#50), H07 (#51), H08 (#52)
-      { path: 'noticias', title: 'Noticias', loadComponent: comingSoon },
+      {
+        path: 'noticias',
+        title: 'Noticias',
+        data: {
+          description: 'Crónicas de los partidos, eventos y comunicados de Los Chicharros V.C.',
+        },
+        loadComponent: () =>
+          import('./features/news/news-list/news-list').then((m) => m.PublicNewsList),
+      },
+      // Provisionales: H03 (#47), H04 (#48), H05 (#49), H06 (#50), H07 (#51), H08 (#52)
+      { path: 'noticias/:slug', title: 'Noticia', loadComponent: comingSoon },
       { path: 'equipos', title: 'Equipos', loadComponent: comingSoon },
       { path: 'calendario', title: 'Calendario', loadComponent: comingSoon },
       { path: 'clasificacion', title: 'Clasificación', loadComponent: comingSoon },

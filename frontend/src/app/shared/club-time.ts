@@ -1,5 +1,5 @@
-// Hora del club (Canarias). La API guarda las fechas con hora en UTC; el panel las muestra y las
-// pide en la hora de Canarias, esté donde esté quien lo usa.
+// Hora del club (Canarias). La API guarda las fechas con hora en UTC; la web y el panel las muestran
+// (y el panel las pide) en la hora de Canarias, esté donde esté quien lo usa.
 
 export const CLUB_ZONE = 'Atlantic/Canary';
 
@@ -16,6 +16,13 @@ const DATE_TIME = new Intl.DateTimeFormat('es-ES', {
 const DATE = new Intl.DateTimeFormat('es-ES', {
   day: '2-digit',
   month: '2-digit',
+  year: 'numeric',
+  timeZone: CLUB_ZONE,
+});
+
+const DATE_TEXT = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'short',
   year: 'numeric',
   timeZone: CLUB_ZONE,
 });
@@ -42,13 +49,18 @@ export function formatClubDateTime(iso: string): string {
 }
 
 /** «14/11/2026»: el día del club en que cae ese instante. */
+export function formatClubDate(iso: string): string {
+  return DATE.format(new Date(iso));
+}
+
+/** «14 nov 2026»: el día del club, como se escribe en la web pública. */
+export function formatClubDateText(iso: string): string {
+  return DATE_TEXT.format(new Date(iso)).replace('.', '');
+}
+
 /** «21:10»: la hora del club en que cae ese instante. */
 export function formatClubTime(iso: string): string {
   return TIME.format(new Date(iso));
-}
-
-export function formatClubDate(iso: string): string {
-  return DATE.format(new Date(iso));
 }
 
 /** Valor para un `<input type="datetime-local">`: «2026-10-03T09:30» en la hora del club. */

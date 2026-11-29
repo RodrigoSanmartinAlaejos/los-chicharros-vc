@@ -1,0 +1,30 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { Page } from '../../shared/page';
+import { NewsSummary, NewsType } from './news.models';
+
+/** Noticias por página en la web pública (H02). */
+export const PUBLIC_NEWS_PAGE_SIZE = 10;
+
+/**
+ * Noticias de la web pública: solo las publicadas, de la más reciente a la más antigua. Son
+ * peticiones sin sesión, así que también se hacen en el servidor (SSR).
+ */
+@Injectable({ providedIn: 'root' })
+export class PublicNewsApi {
+  private readonly http = inject(HttpClient);
+
+  /** Página de noticias publicadas (`page` empieza en 0); sin `type`, de todos los tipos. */
+  list(
+    type: NewsType | null,
+    page: number,
+    size = PUBLIC_NEWS_PAGE_SIZE,
+  ): Observable<Page<NewsSummary>> {
+    let params = new HttpParams().set('page', page).set('size', size);
+    if (type !== null) {
+      params = params.set('type', type);
+    }
+    return this.http.get<Page<NewsSummary>>('/api/v1/news', { params });
+  }
+}

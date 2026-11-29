@@ -3,8 +3,8 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Subject, catchError, map, of, switchMap } from 'rxjs';
-import { formatClubDate } from '../../../shared/admin/club-time';
-import { Page } from '../../../shared/admin/page';
+import { formatClubDate } from '../../../shared/club-time';
+import { Page } from '../../../shared/page';
 import { NewsApi } from './news.api';
 import {
   NEWS_STATE_LABELS,
@@ -12,7 +12,7 @@ import {
   NewsStatusFilter,
   NewsSummary,
   newsState,
-} from './news.models';
+} from '../../news/news.models';
 
 /** Lo que pide el listado: estado y página. */
 interface Query {

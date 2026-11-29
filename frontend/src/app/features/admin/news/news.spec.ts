@@ -2,9 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Page } from '../../../shared/admin/page';
+import { Page } from '../../../shared/page';
 import { NewsList } from './news';
-import { NewsSummary } from './news.models';
+import { NewsSummary } from '../../news/news.models';
 
 const PUBLISHED: NewsSummary = {
   id: 1,

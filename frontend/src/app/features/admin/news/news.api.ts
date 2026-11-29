@@ -1,8 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { Page } from '../../../shared/admin/page';
-import { News, NewsPatch, NewsRequest, NewsStatusFilter, NewsSummary } from './news.models';
+import { Page } from '../../../shared/page';
+import {
+  News,
+  NewsPatch,
+  NewsRequest,
+  NewsStatusFilter,
+  NewsSummary,
+} from '../../news/news.models';
 
 const URL = '/api/v1/news';
 
