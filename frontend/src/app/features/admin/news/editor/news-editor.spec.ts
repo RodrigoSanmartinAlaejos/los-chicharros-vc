@@ -67,7 +67,11 @@ describe('NewsEditor', () => {
     return found;
   }
 
-  afterEach(() => http.verify());
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    http.verify();
+    localStorage.clear();
+  });
 
   it('no envía nada si faltan campos y marca cada error junto a su campo', async () => {
     const { fixture, page } = await render('nueva');
@@ -261,5 +265,149 @@ describe('NewsEditor', () => {
     await fixture.whenStable();
 
     expect(page.querySelector('h1')?.textContent).toBe('Noticia no encontrada');
+  });
+
+  describe('vista previa y borrador en el navegador', () => {
+    // Los relojes falsos, después de cargar: con ellos `whenStable` no termina
+    const fakeTimers = () =>
+      vi.useFakeTimers({
+        toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+      });
+    afterEach(() => vi.useRealTimers());
+
+    const SAVED_DRAFT = {
+      title: 'Título escrito sin guardar',
+      summary: DRAFT.summary,
+      type: DRAFT.type,
+      featured: false,
+      content: 'Texto **nuevo**.',
+      savedAt: '2026-11-29T21:10:00Z',
+    };
+
+    it('muestra la vista previa de lo cargado sin pedirla', async () => {
+      const { page } = await render('7', DRAFT);
+      fakeTimers();
+
+      expect(page.querySelector('.preview__title')?.textContent).toBe(DRAFT.title);
+      expect(page.querySelector('.preview .prose')?.innerHTML).toBe(DRAFT.contentHtml);
+    });
+
+    it('pide la vista previa al dejar de escribir y avisa si falla', async () => {
+      const { fixture, page } = await render('nueva');
+      fakeTimers();
+      expect(page.querySelector('.preview__title')?.textContent).toBe('Sin título');
+      expect(page.querySelector('.preview__empty')).not.toBeNull();
+
+      type(page, '#news-title', 'Crónica');
+      type(page, '#news-content', '# Cómo');
+      vi.advanceTimersByTime(200);
+      type(page, '#news-content', '# Cómo llegan');
+      vi.advanceTimersByTime(400);
+      const preview = http.expectOne('/api/v1/news/preview');
+      expect(preview.request.method).toBe('POST');
+      expect(preview.request.body).toEqual({ content: '# Cómo llegan' });
+      preview.flush({ html: '<h2>Cómo llegan</h2>' });
+      fixture.detectChanges();
+
+      expect(page.querySelector('.preview__title')?.textContent).toBe('Crónica');
+      expect(page.querySelector('.preview .prose')?.innerHTML).toBe('<h2>Cómo llegan</h2>');
+
+      type(page, '#news-content', '# Cómo llegan hoy');
+      vi.advanceTimersByTime(400);
+      http
+        .expectOne('/api/v1/news/preview')
+        .flush({ status: 500 }, { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+      expect(page.querySelector('.preview')?.textContent).toContain(
+        'No se ha podido actualizar la vista previa.',
+      );
+      // Se queda la última que salió bien
+      expect(page.querySelector('.preview .prose')?.innerHTML).toBe('<h2>Cómo llegan</h2>');
+
+      type(page, '#news-content', '  ');
+      vi.advanceTimersByTime(400);
+      fixture.detectChanges();
+      expect(page.querySelector('.preview__empty')).not.toBeNull();
+      expect(page.querySelector('.preview')?.textContent).not.toContain('No se ha podido');
+    });
+
+    it('copia en el navegador lo que se escribe y lo borra al guardar', async () => {
+      const { fixture, page } = await render('7', DRAFT);
+      fakeTimers();
+      vi.advanceTimersByTime(1000);
+      expect(localStorage.getItem('cv-news-draft:7')).toBeNull();
+
+      type(page, '#news-title', 'Título escrito sin guardar');
+      vi.advanceTimersByTime(1000);
+      fixture.detectChanges();
+      const saved = JSON.parse(localStorage.getItem('cv-news-draft:7') ?? '{}');
+      expect(saved.title).toBe('Título escrito sin guardar');
+      expect(saved.content).toBe('El **sábado**.');
+      expect(page.textContent).toMatch(/Borrador guardado en el navegador a las \d\d:\d\d\./);
+
+      button(page, 'Guardar borrador').click();
+      http.expectOne('/api/v1/news/7').flush({ ...DRAFT, title: 'Título escrito sin guardar' });
+      fixture.detectChanges();
+      expect(localStorage.getItem('cv-news-draft:7')).toBeNull();
+      expect(page.textContent).not.toContain('Borrador guardado en el navegador');
+    });
+
+    it('ofrece recuperar un borrador distinto de lo guardado', async () => {
+      localStorage.setItem('cv-news-draft:7', JSON.stringify(SAVED_DRAFT));
+      const { fixture, page } = await render('7', DRAFT);
+      fakeTimers();
+
+      expect(page.querySelector('.draft-banner')?.textContent?.replace(/\s+/g, ' ')).toContain(
+        'borrador sin guardar del 29/11/2026 a las 21:10',
+      );
+      button(page, 'Recuperar el borrador').click();
+      fixture.detectChanges();
+
+      expect(page.querySelector('.draft-banner')).toBeNull();
+      expect((page.querySelector('#news-title') as HTMLInputElement).value).toBe(
+        'Título escrito sin guardar',
+      );
+      expect((page.querySelector('#news-content') as HTMLTextAreaElement).value).toBe(
+        'Texto **nuevo**.',
+      );
+      expect(page.querySelector('.notice')?.textContent).toContain('Se ha recuperado el borrador');
+      vi.advanceTimersByTime(400);
+      http
+        .expectOne('/api/v1/news/preview')
+        .flush({ html: '<p>Texto <strong>nuevo</strong>.</p>' });
+    });
+
+    it('descarta el borrador si no se quiere', async () => {
+      localStorage.setItem('cv-news-draft:nueva', JSON.stringify(SAVED_DRAFT));
+      const { fixture, page } = await render('nueva');
+      fakeTimers();
+
+      button(page, 'Descartarlo').click();
+      fixture.detectChanges();
+
+      expect(page.querySelector('.draft-banner')).toBeNull();
+      expect(localStorage.getItem('cv-news-draft:nueva')).toBeNull();
+      expect((page.querySelector('#news-title') as HTMLInputElement).value).toBe('');
+    });
+
+    it('olvida en silencio un borrador igual a lo guardado', async () => {
+      const { title, summary, type: kind, featured, contentMarkdown } = DRAFT;
+      localStorage.setItem(
+        'cv-news-draft:7',
+        JSON.stringify({
+          title,
+          summary,
+          type: kind,
+          featured,
+          content: contentMarkdown,
+          savedAt: SAVED_DRAFT.savedAt,
+        }),
+      );
+      const { page } = await render('7', DRAFT);
+      fakeTimers();
+
+      expect(page.querySelector('.draft-banner')).toBeNull();
+      expect(localStorage.getItem('cv-news-draft:7')).toBeNull();
+    });
   });
 });

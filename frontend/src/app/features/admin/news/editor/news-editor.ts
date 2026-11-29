@@ -1,13 +1,27 @@
 import { Location } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { Observable, switchMap } from 'rxjs';
-import { formatClubDateTime } from '../../../../shared/admin/club-time';
+import {
+  Observable,
+  catchError,
+  debounceTime,
+  distinctUntilChanged,
+  map,
+  of,
+  switchMap,
+} from 'rxjs';
+import {
+  formatClubDate,
+  formatClubDateTime,
+  formatClubTime,
+} from '../../../../shared/admin/club-time';
 import { ImagePicker, imageUploadError } from '../../../../shared/admin/image-picker/image-picker';
 import { applyProblem, errorMessage } from '../../../../shared/admin/problem';
 import { NewsApi } from '../news.api';
+import { NewsDraft, NewsDrafts } from './news-drafts';
 import {
   NEWS_STATE_LABELS,
   NEWS_TYPES,
@@ -24,8 +38,11 @@ export const NEW_NEWS = 'nueva';
 /**
  * Editor de una noticia (H12, wireframe 09): título, resumen, tipo, destacada y cuerpo en Markdown.
  * Se guarda como borrador y se publica o se retira desde aquí; publicar guarda antes los cambios.
- * La imagen (H14) se sube aparte, en cuanto se elige, cuando la noticia ya está guardada. La vista
- * previa y la copia del borrador en el navegador llegan con H13.
+ * La imagen (H14) se sube aparte, en cuanto se elige, cuando la noticia ya está guardada.
+ *
+ * H13: la vista previa la convierte y la sanea la API mientras se escribe (el navegador no sanea por
+ * su cuenta), y lo escrito se copia en el navegador cada segundo sin guardar: si la sesión caduca o
+ * se cierra la pestaña, al volver se ofrece recuperarlo.
  */
 @Component({
   selector: 'cv-news-editor',
@@ -38,6 +55,7 @@ export class NewsEditor implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+  private readonly drafts = inject(NewsDrafts);
 
   protected readonly types = NEWS_TYPES;
   protected readonly stateLabels = NEWS_STATE_LABELS;
@@ -72,26 +90,97 @@ export class NewsEditor implements OnInit {
   protected readonly notice = signal('');
   private noticeTimer: ReturnType<typeof setTimeout> | undefined;
 
+  /** Cuerpo convertido por la API para la vista previa. */
+  protected readonly previewHtml = signal('');
+  protected readonly previewFailed = signal(false);
+  /** Título que se ve en la vista previa, mientras se escribe. */
+  protected readonly previewTitle = signal('');
+  /** Borrador del navegador distinto de lo guardado, pendiente de recuperar o descartar. */
+  protected readonly pendingDraft = signal<NewsDraft | null>(null);
+  protected readonly pendingDraftDate = computed(() => {
+    const draft = this.pendingDraft();
+    return draft ? `${formatClubDate(draft.savedAt)} a las ${formatClubTime(draft.savedAt)}` : null;
+  });
+  /** Hora de la última copia en el navegador, para decirlo bajo el cuerpo. */
+  protected readonly draftSavedAt = signal<string | null>(null);
+
   constructor() {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.noticeTimer));
+
+    this.form.controls.title.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((title) => this.previewTitle.set(title));
+
+    // Vista previa: la API convierte y sanea; una petición anterior que llegue tarde se descarta
+    this.form.controls.content.valueChanges
+      .pipe(
+        debounceTime(400),
+        distinctUntilChanged(),
+        switchMap((content) =>
+          content.trim()
+            ? this.api.preview(content).pipe(
+                map((html): string | null => html),
+                catchError(() => of(null)),
+              )
+            : of(''),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((html) => {
+        this.previewFailed.set(html === null);
+        if (html !== null) {
+          this.previewHtml.set(html);
+        }
+      });
+
+    // Copia en el navegador de lo que se escribe, solo si hay cambios sin guardar
+    this.form.valueChanges.pipe(debounceTime(1000), takeUntilDestroyed()).subscribe(() => {
+      if (!this.form.dirty || this.status() !== 'ready') {
+        return;
+      }
+      const savedAt = new Date().toISOString();
+      if (this.drafts.save(this.draftKey(), { ...this.form.getRawValue(), savedAt })) {
+        this.draftSavedAt.set(formatClubTime(savedAt));
+      }
+    });
   }
 
   ngOnInit(): void {
     const param = this.route.snapshot.paramMap.get('id');
     if (param === NEW_NEWS) {
       this.status.set('ready');
+      this.offerDraft();
       return;
     }
     this.api.get(Number(param)).subscribe({
       next: (news) => {
         this.load(news);
         this.status.set('ready');
+        this.offerDraft();
       },
       error: (error: unknown) =>
         this.status.set(
           error instanceof HttpErrorResponse && error.status === 404 ? 'not-found' : 'error',
         ),
     });
+  }
+
+  /** Pasa al formulario lo que se había escrito en este navegador sin guardar. */
+  protected recoverDraft(): void {
+    const draft = this.pendingDraft();
+    if (draft === null) {
+      return;
+    }
+    const { title, summary, type, featured, content } = draft;
+    this.form.patchValue({ title, summary, type, featured, content });
+    this.form.markAsDirty();
+    this.pendingDraft.set(null);
+    this.showNotice('Se ha recuperado el borrador: revísalo y guarda.');
+  }
+
+  protected discardDraft(): void {
+    this.drafts.clear(this.draftKey());
+    this.pendingDraft.set(null);
   }
 
   /** Guarda sin cambiar si está publicada o no. */
@@ -148,7 +237,10 @@ export class NewsEditor implements OnInit {
     }
     this.saving.set(true);
     this.api.remove(news.id).subscribe({
-      next: () => void this.router.navigate(['/gestion/noticias']),
+      next: () => {
+        this.drafts.clear(news.id);
+        void this.router.navigate(['/gestion/noticias']);
+      },
       error: (error: unknown) => {
         this.saving.set(false);
         this.confirmingDelete.set(false);
@@ -222,6 +314,10 @@ export class NewsEditor implements OnInit {
       next: (news) => {
         const wasNew = this.news() === null;
         this.saving.set(false);
+        // Lo guardado ya está en la API: la copia del navegador sobra
+        this.drafts.clear(wasNew ? NEW_NEWS : news.id);
+        this.draftSavedAt.set(null);
+        this.pendingDraft.set(null);
         this.load(news);
         this.showNotice(message);
         if (wasNew) {
@@ -245,14 +341,40 @@ export class NewsEditor implements OnInit {
     }
   }
 
+  private draftKey(): string | number {
+    return this.news()?.id ?? NEW_NEWS;
+  }
+
+  /** Si este navegador tiene una copia distinta de lo guardado, la ofrece. */
+  private offerDraft(): void {
+    const draft = this.drafts.load(this.draftKey());
+    if (draft === null) {
+      return;
+    }
+    const current = this.form.getRawValue();
+    const fields = ['title', 'summary', 'type', 'featured', 'content'] as const;
+    if (fields.some((field) => draft[field] !== current[field])) {
+      this.pendingDraft.set(draft);
+    } else {
+      this.drafts.clear(this.draftKey());
+    }
+  }
+
   private load(news: News): void {
     this.news.set(news);
-    this.form.reset({
-      title: news.title,
-      summary: news.summary,
-      type: news.type,
-      featured: news.featured,
-      content: news.contentMarkdown ?? '',
-    });
+    this.form.reset(
+      {
+        title: news.title,
+        summary: news.summary,
+        type: news.type,
+        featured: news.featured,
+        content: news.contentMarkdown ?? '',
+      },
+      // Lo cargado ya trae el HTML de la API: no hace falta pedir la vista previa ni copiarlo
+      { emitEvent: false },
+    );
+    this.previewTitle.set(news.title);
+    this.previewHtml.set(news.contentHtml);
+    this.previewFailed.set(false);
   }
 }

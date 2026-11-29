@@ -1,4 +1,10 @@
-import { formatClubDate, formatClubDateTime, fromClubInput, toClubInput } from './club-time';
+import {
+  formatClubDate,
+  formatClubDateTime,
+  formatClubTime,
+  fromClubInput,
+  toClubInput,
+} from './club-time';
 
 describe('club-time', () => {
   it('pasa de UTC a la hora de Canarias en invierno y en verano', () => {
@@ -23,5 +29,11 @@ describe('club-time', () => {
     expect(formatClubDate('2026-11-14T10:00:00Z')).toBe('14/11/2026');
     // A las 23:30 UTC del 24 de octubre ya es día 25 en Canarias
     expect(formatClubDate('2026-10-24T23:30:00Z')).toBe('25/10/2026');
+  });
+
+  it('escribe solo la hora del club', () => {
+    // En invierno Canarias va con UTC; en verano, una hora más
+    expect(formatClubTime('2026-11-29T21:10:00Z')).toBe('21:10');
+    expect(formatClubTime('2026-07-01T09:05:00Z')).toBe('10:05');
   });
 });

@@ -20,6 +20,12 @@ const DATE = new Intl.DateTimeFormat('es-ES', {
   timeZone: CLUB_ZONE,
 });
 
+const TIME = new Intl.DateTimeFormat('es-ES', {
+  hour: '2-digit',
+  minute: '2-digit',
+  timeZone: CLUB_ZONE,
+});
+
 const PARTS = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
   month: '2-digit',
@@ -36,6 +42,11 @@ export function formatClubDateTime(iso: string): string {
 }
 
 /** «14/11/2026»: el día del club en que cae ese instante. */
+/** «21:10»: la hora del club en que cae ese instante. */
+export function formatClubTime(iso: string): string {
+  return TIME.format(new Date(iso));
+}
+
 export function formatClubDate(iso: string): string {
   return DATE.format(new Date(iso));
 }

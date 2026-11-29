@@ -34,140 +34,172 @@
 
     <p class="notice" role="status" [class.notice--visible]="notice()">{{ notice() }}</p>
 
-    <form class="form editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <div class="field field--wide">
-        <label for="news-title">Título</label>
-        <input
-          id="news-title"
-          formControlName="title"
-          maxlength="150"
-          autocomplete="off"
-          aria-describedby="news-title-error"
-          [attr.aria-invalid]="errorOf('title') ? 'true' : null"
-        />
-        <p id="news-title-error" class="field__error">{{ errorOf('title') }}</p>
+    @if (pendingDraft()) {
+      <div class="draft-banner" role="group" aria-label="Borrador sin guardar">
+        <p>
+          Este navegador tiene un borrador sin guardar del {{ pendingDraftDate()
+          }}{{ news() ? ', distinto de lo guardado' : '' }}.
+        </p>
+        <button type="button" class="button button--primary" (click)="recoverDraft()">
+          Recuperar el borrador
+        </button>
+        <button type="button" class="button" (click)="discardDraft()">Descartarlo</button>
       </div>
-      <div class="field field--wide">
-        <label for="news-summary">Resumen</label>
-        <input
-          id="news-summary"
-          formControlName="summary"
-          maxlength="300"
-          autocomplete="off"
-          aria-describedby="news-summary-hint news-summary-error"
-          [attr.aria-invalid]="errorOf('summary') ? 'true' : null"
-        />
-        <span id="news-summary-hint" class="field__hint"
-          >Sale en los listados y en la vista previa al compartir el enlace.</span
-        >
-        <p id="news-summary-error" class="field__error">{{ errorOf('summary') }}</p>
-      </div>
-      <div class="field">
-        <label for="news-type">Tipo</label>
-        <select
-          id="news-type"
-          formControlName="type"
-          aria-describedby="news-type-error"
-          [attr.aria-invalid]="errorOf('type') ? 'true' : null"
-        >
-          <option value="" disabled>Elige el tipo</option>
-          @for (type of types; track type.value) {
-            <option [value]="type.value">{{ type.label }}</option>
-          }
-        </select>
-        <p id="news-type-error" class="field__error">{{ errorOf('type') }}</p>
-      </div>
-      <div class="field field--check featured">
-        <input
-          id="news-featured"
-          type="checkbox"
-          formControlName="featured"
-          aria-describedby="news-featured-hint"
-        />
-        <label for="news-featured">Destacada</label>
-        <span id="news-featured-hint" class="field__hint">Sale primero en la portada.</span>
-      </div>
-      <div class="field--wide">
-        @if (news(); as current) {
-          <cv-image-picker
-            label="Imagen"
-            alt="Imagen actual de la noticia"
-            [imageUrl]="current.imageUrl"
-            [uploading]="uploadingImage()"
-            [error]="imageError()"
-            (picked)="uploadImage($event)"
-            (removed)="removeImage()"
+    }
+
+    <div class="editor-layout">
+      <form class="form editor" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <div class="field field--wide">
+          <label for="news-title">Título</label>
+          <input
+            id="news-title"
+            formControlName="title"
+            maxlength="150"
+            autocomplete="off"
+            aria-describedby="news-title-error"
+            [attr.aria-invalid]="errorOf('title') ? 'true' : null"
           />
-        } @else {
-          <p class="field__hint image-later">
-            Guarda el borrador para poder añadirle la imagen principal.
-          </p>
+          <p id="news-title-error" class="field__error">{{ errorOf('title') }}</p>
+        </div>
+        <div class="field field--wide">
+          <label for="news-summary">Resumen</label>
+          <input
+            id="news-summary"
+            formControlName="summary"
+            maxlength="300"
+            autocomplete="off"
+            aria-describedby="news-summary-hint news-summary-error"
+            [attr.aria-invalid]="errorOf('summary') ? 'true' : null"
+          />
+          <span id="news-summary-hint" class="field__hint"
+            >Sale en los listados y en la vista previa al compartir el enlace.</span
+          >
+          <p id="news-summary-error" class="field__error">{{ errorOf('summary') }}</p>
+        </div>
+        <div class="field">
+          <label for="news-type">Tipo</label>
+          <select
+            id="news-type"
+            formControlName="type"
+            aria-describedby="news-type-error"
+            [attr.aria-invalid]="errorOf('type') ? 'true' : null"
+          >
+            <option value="" disabled>Elige el tipo</option>
+            @for (type of types; track type.value) {
+              <option [value]="type.value">{{ type.label }}</option>
+            }
+          </select>
+          <p id="news-type-error" class="field__error">{{ errorOf('type') }}</p>
+        </div>
+        <div class="field field--check featured">
+          <input
+            id="news-featured"
+            type="checkbox"
+            formControlName="featured"
+            aria-describedby="news-featured-hint"
+          />
+          <label for="news-featured">Destacada</label>
+          <span id="news-featured-hint" class="field__hint">Sale primero en la portada.</span>
+        </div>
+        <div class="field--wide">
+          @if (news(); as current) {
+            <cv-image-picker
+              label="Imagen"
+              alt="Imagen actual de la noticia"
+              [imageUrl]="current.imageUrl"
+              [uploading]="uploadingImage()"
+              [error]="imageError()"
+              (picked)="uploadImage($event)"
+              (removed)="removeImage()"
+            />
+          } @else {
+            <p class="field__hint image-later">
+              Guarda el borrador para poder añadirle la imagen principal.
+            </p>
+          }
+        </div>
+        <div class="field field--wide">
+          <label for="news-content">Cuerpo (Markdown)</label>
+          <textarea
+            id="news-content"
+            formControlName="content"
+            rows="14"
+            maxlength="50000"
+            aria-describedby="news-content-hint news-content-error"
+            [attr.aria-invalid]="errorOf('content') ? 'true' : null"
+          ></textarea>
+          <span id="news-content-hint" class="field__hint"
+            >**negrita**, *cursiva*, ## Subtítulo, - lista, [enlace](https://…) y tablas.
+            @if (draftSavedAt(); as time) {
+              Borrador guardado en el navegador a las {{ time }}.
+            }
+          </span>
+          <p id="news-content-error" class="field__error">{{ errorOf('content') }}</p>
+        </div>
+        <!-- Junto a los botones: es donde se mira al pulsar Guardar o Publicar -->
+        @if (formError(); as message) {
+          <p class="alert" role="alert">{{ message }}</p>
         }
-      </div>
-      <div class="field field--wide">
-        <label for="news-content">Cuerpo (Markdown)</label>
-        <textarea
-          id="news-content"
-          formControlName="content"
-          rows="14"
-          maxlength="50000"
-          aria-describedby="news-content-hint news-content-error"
-          [attr.aria-invalid]="errorOf('content') ? 'true' : null"
-        ></textarea>
-        <span id="news-content-hint" class="field__hint"
-          >**negrita**, *cursiva*, ## Subtítulo, - lista, [enlace](https://…) y tablas.</span
-        >
-        <p id="news-content-error" class="field__error">{{ errorOf('content') }}</p>
-      </div>
-      <!-- Junto a los botones: es donde se mira al pulsar Guardar o Publicar -->
-      @if (formError(); as message) {
-        <p class="alert" role="alert">{{ message }}</p>
-      }
-      <div class="form__buttons editor__buttons">
-        @if (news() !== null) {
-          @if (confirmingDelete()) {
-            <div class="confirm delete" role="group" aria-label="Borrar la noticia">
-              <span>¿Borrar la noticia? Dejará de verse en la web y en el panel.</span>
+        <div class="form__buttons editor__buttons">
+          @if (news() !== null) {
+            @if (confirmingDelete()) {
+              <div class="confirm delete" role="group" aria-label="Borrar la noticia">
+                <span>¿Borrar la noticia? Dejará de verse en la web y en el panel.</span>
+                <button
+                  type="button"
+                  class="button button--danger"
+                  [disabled]="saving()"
+                  (click)="confirmDelete()"
+                >
+                  Sí, borrar
+                </button>
+                <button type="button" class="button" (click)="confirmingDelete.set(false)">
+                  Cancelar
+                </button>
+              </div>
+            } @else {
               <button
                 type="button"
-                class="button button--danger"
-                [disabled]="saving()"
-                (click)="confirmDelete()"
+                class="link-button link-button--danger delete"
+                (click)="confirmingDelete.set(true)"
               >
-                Sí, borrar
+                Borrar noticia
               </button>
-              <button type="button" class="button" (click)="confirmingDelete.set(false)">
-                Cancelar
-              </button>
-            </div>
-          } @else {
+            }
+          }
+          <button type="submit" class="button" [disabled]="saving()">
+            {{ state() === 'draft' ? 'Guardar borrador' : 'Guardar cambios' }}
+          </button>
+          @if (state() === 'draft') {
             <button
               type="button"
-              class="link-button link-button--danger delete"
-              (click)="confirmingDelete.set(true)"
+              class="button button--primary"
+              [disabled]="saving()"
+              (click)="publish()"
             >
-              Borrar noticia
+              Publicar
+            </button>
+          } @else {
+            <button type="button" class="button" [disabled]="saving()" (click)="withdraw()">
+              Retirar
             </button>
           }
+        </div>
+      </form>
+
+      <!-- La vista previa la convierte y la sanea la API: el navegador solo la muestra -->
+      <aside class="preview" aria-labelledby="news-preview-title">
+        <h2 id="news-preview-title" class="preview__label">Vista previa</h2>
+        @if (previewFailed()) {
+          <p class="field__error">No se ha podido actualizar la vista previa.</p>
         }
-        <button type="submit" class="button" [disabled]="saving()">
-          {{ state() === 'draft' ? 'Guardar borrador' : 'Guardar cambios' }}
-        </button>
-        @if (state() === 'draft') {
-          <button
-            type="button"
-            class="button button--primary"
-            [disabled]="saving()"
-            (click)="publish()"
-          >
-            Publicar
-          </button>
+        <p class="preview__title">{{ previewTitle() || 'Sin título' }}</p>
+        @if (previewHtml()) {
+          <div class="prose" [innerHTML]="previewHtml()"></div>
         } @else {
-          <button type="button" class="button" [disabled]="saving()" (click)="withdraw()">
-            Retirar
-          </button>
+          <p class="preview__empty">El cuerpo aparecerá aquí con su formato.</p>
         }
-      </div>
-    </form>
+      </aside>
+    </div>
   }
 }
