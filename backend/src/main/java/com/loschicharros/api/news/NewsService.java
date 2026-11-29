@@ -97,6 +97,14 @@ public class NewsService {
     return forEditor(get(id));
   }
 
+  /**
+   * Vista previa del editor (H13): el Markdown convertido y saneado igual que al publicarlo, sin
+   * guardar nada. El navegador no sanea por su cuenta (reglas técnicas, regla 15 de Java).
+   */
+  public String preview(String content) {
+    return markdown.toSafeHtml(content);
+  }
+
   /** Crea la noticia como borrador, con un slug a partir del título que no usa ninguna otra. */
   @Transactional
   public NewsResponse create(NewsRequest request) {

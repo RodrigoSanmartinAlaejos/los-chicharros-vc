@@ -265,6 +265,42 @@ class NewsControllerIT extends AbstractIntegrationTest {
   }
 
   @Test
+  void shouldPreviewTheBodyWithoutSavingIt() throws Exception {
+    mockMvc
+        .perform(
+            admin(post(NEWS + "/preview"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"content\":\"## Cómo llegan\\n\\n- **Segundas**\\n\\n<script>x()</script>\"}"))
+        .andExpect(status().isOk())
+        .andExpect(
+            jsonPath("$.html")
+                .value("<h2>Cómo llegan</h2>\n<ul><li><strong>Segundas</strong></li></ul>\n\n"));
+    mockMvc
+        .perform(
+            admin(post(NEWS + "/preview"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"content\":\"\"}"))
+        .andExpect(jsonPath("$.html").value(""));
+    mockMvc
+        .perform(
+            admin(post(NEWS + "/preview"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"content\":\"" + "x".repeat(50_001) + "\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("content"));
+    mockMvc
+        .perform(
+            post(NEWS + "/preview")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"content\":\"x\"}"))
+        .andExpect(status().isUnauthorized());
+    mockMvc
+        .perform(admin(get(NEWS)).param("status", "all"))
+        .andExpect(jsonPath("$.content", hasSize(0)));
+  }
+
+  @Test
   void shouldDeleteLogically() throws Exception {
     var id = create("Noticia que sobra", "EVENT");
     publish(id, "2026-11-01T09:00:00Z");

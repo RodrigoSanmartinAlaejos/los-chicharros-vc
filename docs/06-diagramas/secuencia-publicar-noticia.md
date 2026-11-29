@@ -15,7 +15,9 @@ sequenceDiagram
     participant V as Visitante o red social
     participant P as Frontend SSR
     A->>N: Escribe título, resumen, tipo y cuerpo en Markdown
-    N->>N: Vista previa y copia del borrador en el navegador
+    N->>N: Copia del borrador en el navegador (localStorage)
+    N->>API: POST /api/v1/news/preview (al dejar de escribir)
+    API-->>N: 200 con el HTML saneado, sin guardar nada
     N->>API: POST /api/v1/news
     API->>API: Valida (Bean Validation) y genera el slug
     API->>DB: Guarda sin published_at (borrador)

@@ -163,6 +163,33 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /news/preview:
+    post:
+      tags:
+      - Noticias
+      summary: Vista previa del cuerpo
+      description: Convierte y sanea el Markdown igual que al publicar, sin guardar nada (H13).
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsPreviewRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsPreviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /news/by-slug/{slug}:
     get:
       tags:
@@ -1818,6 +1845,23 @@ components:
         featured:
           type: boolean
           default: false
+    NewsPreviewRequest:
+      type: object
+      required:
+      - content
+      properties:
+        content:
+          type: string
+          maxLength: 50000
+          description: Markdown
+    NewsPreviewResponse:
+      type: object
+      required:
+      - html
+      properties:
+        html:
+          type: string
+          description: HTML saneado
     NewsPatchRequest:
       type: object
       description: Solo se cambian los campos enviados.

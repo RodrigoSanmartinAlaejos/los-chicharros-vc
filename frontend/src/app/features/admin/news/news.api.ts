@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { Page } from '../../../shared/admin/page';
 import { News, NewsPatch, NewsRequest, NewsStatusFilter, NewsSummary } from './news.models';
 
@@ -38,6 +38,13 @@ export class NewsApi {
   /** Publica, retira o destaca: solo cambia lo que se envía. */
   change(id: number, patch: NewsPatch): Observable<News> {
     return this.http.patch<News>(`${URL}/${id}`, patch);
+  }
+
+  /** El cuerpo en HTML saneado por la API, igual que al publicar, sin guardar nada (H13). */
+  preview(content: string): Observable<string> {
+    return this.http
+      .post<{ html: string }>(`${URL}/preview`, { content })
+      .pipe(map((response) => response.html));
   }
 
   /** Sube la imagen principal (multipart, campo `file`); la anterior la borra la API (H14). */

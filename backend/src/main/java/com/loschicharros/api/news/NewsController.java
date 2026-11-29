@@ -2,6 +2,8 @@ package com.loschicharros.api.news;
 
 import com.loschicharros.api.common.web.PageResponse;
 import com.loschicharros.api.news.dto.NewsPatchRequest;
+import com.loschicharros.api.news.dto.NewsPreviewRequest;
+import com.loschicharros.api.news.dto.NewsPreviewResponse;
 import com.loschicharros.api.news.dto.NewsRequest;
 import com.loschicharros.api.news.dto.NewsResponse;
 import com.loschicharros.api.news.dto.NewsSummary;
@@ -90,6 +92,20 @@ class NewsController {
   @GetMapping("/by-slug/{slug}")
   NewsResponse findBySlug(@PathVariable @Size(max = 170) String slug) {
     return news.findPublishedBySlug(slug);
+  }
+
+  // No crea nada: 200 con el HTML, nunca 201 ni 409
+  @PreAuthorize(Roles.ONLY_ADMIN)
+  @Operation(
+      summary = "Vista previa del cuerpo",
+      description = "Convierte y sanea el Markdown igual que al publicar, sin guardar nada.")
+  @ApiResponse(responseCode = "200", description = "OK")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @PostMapping("/preview")
+  NewsPreviewResponse preview(@Valid @RequestBody NewsPreviewRequest request) {
+    return new NewsPreviewResponse(news.preview(request.content()));
   }
 
   @PreAuthorize(Roles.ONLY_ADMIN)
