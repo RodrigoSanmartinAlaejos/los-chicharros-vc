@@ -13,11 +13,7 @@ import {
   of,
   switchMap,
 } from 'rxjs';
-import {
-  formatClubDate,
-  formatClubDateTime,
-  formatClubTime,
-} from '../../../../shared/admin/club-time';
+import { formatClubDate, formatClubDateTime, formatClubTime } from '../../../../shared/club-time';
 import { ImagePicker, imageUploadError } from '../../../../shared/admin/image-picker/image-picker';
 import { applyProblem, errorMessage } from '../../../../shared/admin/problem';
 import { NewsApi } from '../news.api';
@@ -30,7 +26,7 @@ import {
   NewsRequest,
   NewsType,
   newsState,
-} from '../news.models';
+} from '../../../news/news.models';
 
 /** Ruta del editor para una noticia nueva (`/gestion/noticias/nueva`). */
 export const NEW_NEWS = 'nueva';

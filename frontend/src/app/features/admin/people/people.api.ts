@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Page } from '../../../shared/admin/page';
+import { Page } from '../../../shared/page';
 import { Person, PersonRequest } from './people.models';
 
 const URL = '/api/v1/people';

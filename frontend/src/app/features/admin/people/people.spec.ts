@@ -5,7 +5,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Page } from '../../../shared/admin/page';
+import { Page } from '../../../shared/page';
 import { People } from './people';
 import { Person } from './people.models';
 

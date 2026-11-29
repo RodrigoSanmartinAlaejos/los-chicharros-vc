@@ -11,7 +11,7 @@ import {
 } from '@angular/forms';
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { ImagePicker, imageUploadError } from '../../../shared/admin/image-picker/image-picker';
-import { Page } from '../../../shared/admin/page';
+import { Page } from '../../../shared/page';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
 import { PeopleApi } from './people.api';
 import { Person, PersonRequest } from './people.models';

@@ -1,0 +1,113 @@
+<h1>Noticias</h1>
+
+<nav class="filters" aria-label="Tipo de noticia">
+  <a
+    class="chip"
+    routerLink="/noticias"
+    [queryParams]="filterParams(null)"
+    [attr.aria-current]="query().type === null ? 'page' : null"
+    >Todas</a
+  >
+  <a
+    class="chip"
+    routerLink="/noticias"
+    [queryParams]="filterParams('MATCH_REPORT')"
+    [attr.aria-current]="query().type === 'MATCH_REPORT' ? 'page' : null"
+    >Crónicas</a
+  >
+  <a
+    class="chip"
+    routerLink="/noticias"
+    [queryParams]="filterParams('EVENT')"
+    [attr.aria-current]="query().type === 'EVENT' ? 'page' : null"
+    >Eventos</a
+  >
+  <a
+    class="chip"
+    routerLink="/noticias"
+    [queryParams]="filterParams('STATEMENT')"
+    [attr.aria-current]="query().type === 'STATEMENT' ? 'page' : null"
+    >Comunicados</a
+  >
+</nav>
+
+@switch (state().status) {
+  @case ('loading') {
+    <p class="state" role="status">Cargando noticias…</p>
+  }
+  @case ('error') {
+    <div class="state" role="alert">
+      <p>No se han podido cargar las noticias. Prueba otra vez dentro de un momento.</p>
+      <button type="button" class="button" (click)="reload()">Reintentar</button>
+    </div>
+  }
+}
+
+@if (page(); as page) {
+  @if (outOfRange()) {
+    <div class="state">
+      <p>Esta página de noticias no existe.</p>
+      <a
+        class="button"
+        routerLink="/noticias"
+        [queryParams]="pageParams(1)"
+        queryParamsHandling="merge"
+        >Ir a la primera página</a
+      >
+    </div>
+  } @else if (page.totalElements === 0) {
+    <div class="state">
+      @if (query().type === null) {
+        <p>Todavía no hay noticias publicadas.</p>
+      } @else {
+        <p>Todavía no hay noticias de este tipo.</p>
+        <a class="button" routerLink="/noticias">Ver todas las noticias</a>
+      }
+    </div>
+  } @else {
+    <ul class="news-grid">
+      @for (news of page.content; track news.id; let first = $first) {
+        <li><cv-news-card [news]="news" [eager]="first" /></li>
+      }
+    </ul>
+
+    @if (page.totalPages > 1) {
+      <nav class="pagination" aria-label="Páginas de noticias">
+        @if (query().page > 1) {
+          <a
+            class="pagination__item"
+            routerLink="/noticias"
+            [queryParams]="pageParams(query().page - 1)"
+            queryParamsHandling="merge"
+            aria-label="Página anterior"
+            >‹</a
+          >
+        }
+        @for (number of pages(); track $index) {
+          @if (number === null) {
+            <span class="pagination__gap" aria-hidden="true">…</span>
+          } @else {
+            <a
+              class="pagination__item"
+              routerLink="/noticias"
+              [queryParams]="pageParams(number)"
+              queryParamsHandling="merge"
+              [attr.aria-current]="number === query().page ? 'page' : null"
+              ><span class="visually-hidden">Página </span>{{ number }}</a
+            >
+          }
+        }
+        @if (query().page < page.totalPages) {
+          <a
+            class="pagination__item"
+            routerLink="/noticias"
+            [queryParams]="pageParams(query().page + 1)"
+            queryParamsHandling="merge"
+            aria-label="Página siguiente"
+            >›</a
+          >
+        }
+      </nav>
+    }
+  }
+}

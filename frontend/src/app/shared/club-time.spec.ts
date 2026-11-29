@@ -1,5 +1,6 @@
 import {
   formatClubDate,
+  formatClubDateText,
   formatClubDateTime,
   formatClubTime,
   fromClubInput,
@@ -35,5 +36,10 @@ describe('club-time', () => {
     // En invierno Canarias va con UTC; en verano, una hora más
     expect(formatClubTime('2026-11-29T21:10:00Z')).toBe('21:10');
     expect(formatClubTime('2026-07-01T09:05:00Z')).toBe('10:05');
+  });
+
+  it('escribe el día del club como en la web pública', () => {
+    expect(formatClubDateText('2026-11-14T10:00:00Z')).toBe('14 nov 2026');
+    expect(formatClubDateText('2026-10-24T23:30:00Z')).toBe('25 oct 2026');
   });
 });

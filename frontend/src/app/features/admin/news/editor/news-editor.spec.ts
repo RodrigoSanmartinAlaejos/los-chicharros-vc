@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
-import { News } from '../news.models';
+import { News } from '../../../news/news.models';
 import { NewsEditor } from './news-editor';
 
 const DRAFT: News = {
