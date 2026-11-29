@@ -36,7 +36,8 @@ public class NewsService {
   private static final Set<String> STATUSES = Set.of("published", "draft", "all");
 
   /** Campos por los que se puede ordenar el listado. */
-  private static final Set<String> SORTABLE = Set.of("publishedAt", "createdAt", "title");
+  private static final Set<String> SORTABLE =
+      Set.of("publishedAt", "createdAt", "title", "featured");
 
   private final NewsRepository news;
   private final MarkdownRenderer markdown;

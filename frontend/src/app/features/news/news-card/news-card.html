@@ -22,6 +22,8 @@
     @if (date(); as date) {
       <time class="news-card__date" [attr.datetime]="news().publishedAt">{{ date }}</time>
     }
-    <p class="news-card__summary">{{ news().summary }}</p>
+    @if (variant() !== 'compact') {
+      <p class="news-card__summary">{{ news().summary }}</p>
+    }
   </div>
 </article>

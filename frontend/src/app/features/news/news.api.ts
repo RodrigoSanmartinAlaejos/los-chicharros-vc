@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { Page } from '../../shared/page';
 import { NewsSummary, NewsType } from './news.models';
 
@@ -26,5 +26,16 @@ export class PublicNewsApi {
       params = params.set('type', type);
     }
     return this.http.get<Page<NewsSummary>>('/api/v1/news', { params });
+  }
+
+  /** Las últimas noticias publicadas para la portada (H01), con las destacadas primero. */
+  latest(size: number): Observable<NewsSummary[]> {
+    const params = new HttpParams()
+      .set('size', size)
+      .append('sort', 'featured,desc')
+      .append('sort', 'publishedAt,desc');
+    return this.http
+      .get<Page<NewsSummary>>('/api/v1/news', { params })
+      .pipe(map((page) => page.content));
   }
 }

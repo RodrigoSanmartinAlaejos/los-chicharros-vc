@@ -1,4 +1,6 @@
 import {
+  clubDayMonth,
+  clubToday,
   formatClubDate,
   formatClubDateText,
   formatClubDateTime,
@@ -36,6 +38,17 @@ describe('club-time', () => {
     // En invierno Canarias va con UTC; en verano, una hora más
     expect(formatClubTime('2026-11-29T21:10:00Z')).toBe('21:10');
     expect(formatClubTime('2026-07-01T09:05:00Z')).toBe('10:05');
+  });
+
+  it('separa el día y el mes del club', () => {
+    expect(clubDayMonth('2026-11-21T17:30:00Z')).toEqual({ day: '21', month: 'nov' });
+    expect(clubDayMonth('2026-10-24T23:30:00Z')).toEqual({ day: '25', month: 'oct' });
+  });
+
+  it('sabe qué día es hoy en el club', () => {
+    expect(clubToday(new Date('2026-11-29T21:00:00Z'))).toBe('2026-11-29');
+    // En verano, a las 23:30 UTC en Canarias ya es el día siguiente
+    expect(clubToday(new Date('2026-07-01T23:30:00Z'))).toBe('2026-07-02');
   });
 
   it('escribe el día del club como en la web pública', () => {

@@ -53,6 +53,16 @@ describe('NewsCard', () => {
     expect(image.getAttribute('loading')).toBeNull();
   });
 
+  it('en la versión compacta no lleva resumen', () => {
+    const { card, ref, fixture } = render(NEWS);
+    ref.setInput('variant', 'compact');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.classList).toContain('compact');
+    expect(card.querySelector('.news-card__summary')).toBeNull();
+    expect(card.querySelector('time')?.textContent).toBe('14 nov 2026');
+  });
+
   it('pone el título como h3 dentro de una sección', () => {
     const { card, ref, fixture } = render(NEWS);
     ref.setInput('headingLevel', 3);

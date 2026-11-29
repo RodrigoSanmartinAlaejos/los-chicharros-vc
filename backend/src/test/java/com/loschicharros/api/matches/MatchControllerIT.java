@@ -367,7 +367,7 @@ class MatchControllerIT extends AbstractIntegrationTest {
     create(jornada1, chicharros, roque, pabellon, "2026-10-03T09:30:00Z");
     create(jornada2, anaga, roque, null, "2026-10-17T16:00:00Z");
     // A las 23:30 UTC del 24 de octubre ya es día 25 en Canarias (UTC+1 hasta el último domingo)
-    create(jornada2, chicharros, tegueste(), null, "2026-10-24T23:30:00Z");
+    create(jornada2, tegueste(), chicharros, null, "2026-10-24T23:30:00Z");
 
     mockMvc
         .perform(get(MATCHES).param("teamId", String.valueOf(chicharros)))
@@ -375,6 +375,15 @@ class MatchControllerIT extends AbstractIntegrationTest {
     mockMvc
         .perform(get(MATCHES).param("venueId", String.valueOf(pabellon)))
         .andExpect(jsonPath("$.totalElements").value(1));
+    // Los del club, de local o de visitante, y los que no tienen ningún equipo del club
+    mockMvc
+        .perform(get(MATCHES).param("ownClub", "true"))
+        .andExpect(
+            jsonPath(
+                "$.content[*].startsAt", contains("2026-10-03T09:30:00Z", "2026-10-24T23:30:00Z")));
+    mockMvc
+        .perform(get(MATCHES).param("ownClub", "false"))
+        .andExpect(jsonPath("$.content[*].startsAt", contains("2026-10-17T16:00:00Z")));
     mockMvc
         .perform(get(MATCHES).param("from", "2026-10-17").param("to", "2026-10-24"))
         .andExpect(jsonPath("$.content[*].startsAt", contains("2026-10-17T16:00:00Z")));

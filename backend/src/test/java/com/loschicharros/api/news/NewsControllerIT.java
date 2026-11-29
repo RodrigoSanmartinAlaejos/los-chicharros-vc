@@ -158,6 +158,27 @@ class NewsControllerIT extends AbstractIntegrationTest {
   }
 
   @Test
+  void shouldPutFeaturedNewsFirstWhenAsked() throws Exception {
+    var horarios = create("Horarios de entrenamiento", "STATEMENT");
+    publish(horarios, "2026-09-07T09:00:00Z");
+    publish(create("Victoria del cadete", "MATCH_REPORT"), "2026-11-02T12:00:00Z");
+    publish(create("Victoria del juvenil", "MATCH_REPORT"), "2026-11-16T12:00:00Z");
+    mockMvc.perform(patch(NEWS + "/" + horarios, "{\"featured\":true}"));
+
+    // Como la pide la portada: las destacadas primero y, dentro de cada grupo, las más recientes
+    mockMvc
+        .perform(
+            get(NEWS)
+                .param("sort", "featured,desc")
+                .param("sort", "publishedAt,desc")
+                .param("size", "2"))
+        .andExpect(
+            jsonPath(
+                "$.content[*].title",
+                contains("Horarios de entrenamiento", "Victoria del juvenil")));
+  }
+
+  @Test
   void shouldRejectInvalidNewsAndFilters() throws Exception {
     mockMvc
         .perform(
