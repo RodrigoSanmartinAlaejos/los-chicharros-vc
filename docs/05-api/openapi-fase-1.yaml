@@ -1443,6 +1443,11 @@ paths:
         in: query
         schema:
           $ref: '#/components/schemas/MatchStatus'
+      - name: ownClub
+        in: query
+        description: 'true: solo partidos con un equipo del club; false: solo sin ninguno'
+        schema:
+          type: boolean
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/Size'
       - $ref: '#/components/parameters/Sort'

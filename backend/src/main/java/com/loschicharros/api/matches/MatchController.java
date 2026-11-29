@@ -63,8 +63,12 @@ class MatchController {
           @DateTimeFormat(iso = ISO.DATE)
           LocalDate to,
       @RequestParam(required = false) MatchStatus status,
+      @Parameter(
+              description = "true: solo partidos con un equipo del club; false: solo sin ninguno")
+          @RequestParam(required = false)
+          Boolean ownClub,
       @ParameterObject Pageable pageable) {
-    return matches.search(teamId, venueId, from, to, status, pageable);
+    return matches.search(teamId, venueId, from, to, status, ownClub, pageable);
   }
 
   @Operation(summary = "Obtener un partido")

@@ -355,7 +355,7 @@ frontend/src/app/
 
 1. Las páginas públicas (inicio, noticias, equipos, calendario, clasificación, club) se renderizan en el servidor. Las áreas privadas y el panel de administración se renderizan solo en el navegador.
 2. Prohibido usar `window`, `document`, `localStorage` o `navigator` directamente: el código que solo vale en el navegador va en `afterNextRender` o tras comprobar `isPlatformBrowser`.
-3. Cada página pública pone su título y su descripción; el detalle de noticia añade las etiquetas Open Graph (título, resumen, imagen) con los servicios `Title` y `Meta`.
+3. Cada página pública pone su título y su descripción (`title` y `data.description` de su ruta, que aplica `PageTitleStrategy`); la portada y el detalle de noticia añaden las etiquetas Open Graph (título, descripción, URL e imagen absolutas) con `core/seo/OpenGraphService`. La imagen general para compartir es `public/og-image.png` (1200 × 630, PNG: las redes no muestran SVG).
 4. El servidor nunca hace peticiones autenticadas: en SSR solo se llama a endpoints públicos.
 5. El frontend se despliega como un proceso Node, no como ficheros estáticos.
 6. El servidor Node del SSR hace de proxy: reenvía `/api/**` a la API con `X-Forwarded-For` y el mismo tamaño máximo de cuerpo que la API (subida de imágenes). En local lo hace el `proxy.conf.json` del servidor de desarrollo. Así el navegador nunca llama a otro dominio: la cookie de refresco es de primera parte y no hace falta CORS. Motivo: `onrender.com` está en la Public Suffix List, y dos subdominios suyos cuentan como sitios distintos (ADR-004).

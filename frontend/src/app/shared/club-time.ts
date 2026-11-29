@@ -58,6 +58,18 @@ export function formatClubDateText(iso: string): string {
   return DATE_TEXT.format(new Date(iso)).replace('.', '');
 }
 
+/** Día y mes del club por separado, para apilarlos: `{ day: '21', month: 'nov' }`. */
+export function clubDayMonth(iso: string): { day: string; month: string } {
+  const parts = DATE_TEXT.formatToParts(new Date(iso));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return { day: part('day'), month: part('month').replace('.', '') };
+}
+
+/** Hoy en el club, «2026-11-29»: para los filtros `from` y `to` de la API, que van por días. */
+export function clubToday(now = new Date()): string {
+  return toClubInput(now.toISOString()).slice(0, 10);
+}
+
 /** «21:10»: la hora del club en que cae ese instante. */
 export function formatClubTime(iso: string): string {
   return TIME.format(new Date(iso));

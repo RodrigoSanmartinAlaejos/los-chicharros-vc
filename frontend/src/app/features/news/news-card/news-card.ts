@@ -11,7 +11,8 @@ const DEFAULT_IMAGES: Record<NewsType, string> = {
 };
 
 /**
- * Tarjeta de una noticia de la web pública: imagen, tipo, título, fecha y resumen (wireframe 02).
+ * Tarjeta de una noticia de la web pública: imagen, tipo, título, fecha y resumen (wireframes 01
+ * y 02).
  * Toda la tarjeta lleva al detalle, pero el único enlace es el título, para que los lectores de
  * pantalla no lo lean dos veces. La usan el listado (H02) y la portada (H01).
  */
@@ -20,6 +21,10 @@ const DEFAULT_IMAGES: Record<NewsType, string> = {
   imports: [RouterLink],
   templateUrl: './news-card.html',
   styleUrl: './news-card.scss',
+  host: {
+    '[class.large]': "variant() === 'large'",
+    '[class.compact]': "variant() === 'compact'",
+  },
 })
 export class NewsCard {
   /** La noticia que se enseña. */
@@ -28,6 +33,11 @@ export class NewsCard {
   readonly headingLevel = input<2 | 3>(2);
   /** Carga la imagen enseguida: solo para la primera tarjeta, que se ve sin bajar. */
   readonly eager = input(false);
+  /**
+   * Tamaño: `large` para la noticia principal de la portada y `compact` (miniatura a la izquierda,
+   * sin resumen) para «Más noticias» (wireframe 01).
+   */
+  readonly variant = input<'default' | 'large' | 'compact'>('default');
 
   protected readonly typeLabels = NEWS_TYPE_LABELS;
   protected readonly image = computed(

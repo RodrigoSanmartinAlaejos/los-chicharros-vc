@@ -57,7 +57,8 @@ public class MatchService {
 
   /**
    * Página de partidos con los filtros que lleguen: equipo (de local o de visitante), pabellón,
-   * días del club de {@code from} a {@code to} (incluidos) y estado. Por defecto, por fecha y hora.
+   * días del club de {@code from} a {@code to} (incluidos), estado y si juega algún equipo del club
+   * ({@code ownClub}). Por defecto, por fecha y hora.
    *
    * @throws InvalidFieldException si {@code to} es anterior a {@code from} o se pide ordenar por un
    *     campo que no es ordenable
@@ -68,6 +69,7 @@ public class MatchService {
       LocalDate from,
       LocalDate to,
       MatchStatus status,
+      Boolean ownClub,
       Pageable pageable) {
     if (from != null && to != null && to.isBefore(from)) {
       throw new InvalidFieldException("to", "La fecha final no puede ser anterior a la inicial");
@@ -79,6 +81,7 @@ public class MatchService {
             from == null ? null : ClubTime.startOf(from),
             to == null ? null : ClubTime.startOf(to.plusDays(1)),
             status,
+            ownClub,
             withDefaultSort(pageable));
     return PageResponse.from(page, MatchResponse::from);
   }

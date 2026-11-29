@@ -14,6 +14,8 @@ interface MatchRepository extends JpaRepository<Match, Long> {
 
   /**
    * Partidos con los filtros que lleguen (cualquiera puede ser {@code null}); {@code to} excluido.
+   * Con {@code ownClub}, los que tienen algún equipo del club ({@code true}) o ninguno ({@code
+   * false}).
    */
   @EntityGraph(attributePaths = {"matchday", "homeTeam.category", "awayTeam.category", "venue"})
   @Query(
@@ -22,13 +24,16 @@ interface MatchRepository extends JpaRepository<Match, Long> {
           + " AND (:venueId IS NULL OR m.venue.id = :venueId)"
           + " AND (:from IS NULL OR m.startsAt >= :from)"
           + " AND (:to IS NULL OR m.startsAt < :to)"
-          + " AND (:status IS NULL OR m.status = :status)")
+          + " AND (:status IS NULL OR m.status = :status)"
+          + " AND (:ownClub IS NULL OR (CASE WHEN m.homeTeam.ownClub = true"
+          + " OR m.awayTeam.ownClub = true THEN true ELSE false END) = :ownClub)")
   Page<Match> search(
       @Param("teamId") Long teamId,
       @Param("venueId") Long venueId,
       @Param("from") Instant from,
       @Param("to") Instant to,
       @Param("status") MatchStatus status,
+      @Param("ownClub") Boolean ownClub,
       Pageable pageable);
 
   /** Partidos de unas jornadas, por fecha y hora. */

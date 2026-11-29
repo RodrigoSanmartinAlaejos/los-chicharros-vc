@@ -1,2 +1,145 @@
-<h1>Los Chicharros V.C.</h1>
-<p>Club de voleibol de Santa Cruz de Tenerife.</p>
+<h1 class="visually-hidden">Los Chicharros V.C., club de voleibol de Santa Cruz de Tenerife</h1>
+
+@if (empty()) {
+  <div class="welcome">
+    <p class="welcome__title">Bienvenido a Los Chicharros V.C.</p>
+    <p>
+      Todavía no hay noticias ni partidos publicados. Muy pronto encontrarás aquí las crónicas, el
+      calendario y los resultados del club.
+    </p>
+  </div>
+} @else {
+  <div class="home">
+    <section class="home__news" aria-labelledby="home-news">
+      <h2 id="home-news" class="visually-hidden">Última noticia</h2>
+      @switch (news().status) {
+        @case ('loading') {
+          <p class="state" role="status">Cargando noticias…</p>
+        }
+        @case ('error') {
+          <p class="state" role="alert">No se han podido cargar las noticias.</p>
+        }
+        @default {
+          @if (mainNews(); as news) {
+            <cv-news-card [news]="news" [headingLevel]="3" variant="large" [eager]="true" />
+          } @else {
+            <p class="state">Todavía no hay noticias publicadas.</p>
+          }
+        }
+      }
+
+      @if (moreNews().length > 0) {
+        <section class="block" aria-labelledby="home-more-news">
+          <div class="block__header">
+            <h2 id="home-more-news">Más noticias</h2>
+            <a routerLink="/noticias">Todas las noticias</a>
+          </div>
+          <ul class="list list--plain">
+            @for (news of moreNews(); track news.id) {
+              <li><cv-news-card [news]="news" [headingLevel]="3" variant="compact" /></li>
+            }
+          </ul>
+        </section>
+      }
+    </section>
+
+    <div class="home__matches">
+      <section class="block" aria-labelledby="home-upcoming">
+        <div class="block__header">
+          <h2 id="home-upcoming">Próximos partidos</h2>
+          <a routerLink="/calendario">Ver calendario</a>
+        </div>
+        @switch (upcoming().status) {
+          @case ('loading') {
+            <p class="state" role="status">Cargando partidos…</p>
+          }
+          @case ('error') {
+            <p class="state" role="alert">No se han podido cargar los partidos.</p>
+          }
+          @default {
+            @if (items(upcoming()).length === 0) {
+              <p class="state">No hay partidos programados.</p>
+            } @else {
+              <ul class="list">
+                @for (match of items(upcoming()); track match.id) {
+                  <li class="fixture">
+                    <time class="fixture__when" [attr.datetime]="match.startsAt">
+                      <span class="fixture__day">{{ day(match).day }}</span>&ngsp;
+                      <span>{{ day(match).month }}</span>&ngsp;
+                      <span>{{ time(match) }}</span>
+                    </time>
+                    <div class="fixture__info">
+                      <span class="meta">{{ competitionLine(match) }}</span>
+                      <span class="team" [class.team--own]="match.homeTeam.ownClub">{{
+                        match.homeTeam.name
+                      }}</span>
+                      <span class="team" [class.team--own]="match.awayTeam.ownClub">{{
+                        match.awayTeam.name
+                      }}</span>
+                      <span class="meta">{{ match.venue?.name ?? 'Fuera de casa' }}</span>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        }
+      </section>
+
+      <section class="block" aria-labelledby="home-results">
+        <div class="block__header">
+          <h2 id="home-results">Últimos resultados</h2>
+          <a routerLink="/clasificacion">Clasificaciones</a>
+        </div>
+        @switch (results().status) {
+          @case ('loading') {
+            <p class="state" role="status">Cargando resultados…</p>
+          }
+          @case ('error') {
+            <p class="state" role="alert">No se han podido cargar los resultados.</p>
+          }
+          @default {
+            @if (items(results()).length === 0) {
+              <p class="state">Todavía no hay resultados esta temporada.</p>
+            } @else {
+              <ul class="list">
+                @for (match of items(results()); track match.id) {
+                  <li class="result">
+                    <span class="meta">
+                      {{ competitionLine(match) }} ·
+                      <time [attr.datetime]="match.startsAt"
+                        >{{ day(match).day }} {{ day(match).month }}</time
+                      >
+                    </span>
+                    <span
+                      class="result__row"
+                      [class.result__row--winner]="winner(match) === 'home'"
+                    >
+                      <span class="team" [class.team--own]="match.homeTeam.ownClub">{{
+                        match.homeTeam.name
+                      }}</span>&ngsp;
+                      <span class="result__sets"
+                        >{{ match.homeSets }}<span class="visually-hidden"> sets</span></span
+                      >
+                    </span>
+                    <span
+                      class="result__row"
+                      [class.result__row--winner]="winner(match) === 'away'"
+                    >
+                      <span class="team" [class.team--own]="match.awayTeam.ownClub">{{
+                        match.awayTeam.name
+                      }}</span>&ngsp;
+                      <span class="result__sets"
+                        >{{ match.awaySets }}<span class="visually-hidden"> sets</span></span
+                      >
+                    </span>
+                  </li>
+                }
+              </ul>
+            }
+          }
+        }
+      </section>
+    </div>
+  </div>
+}

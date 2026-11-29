@@ -1,0 +1,149 @@
+@use '../../../styles/tokens' as *;
+
+// Móvil: una columna como en el wireframe 01. Escritorio: noticias a la izquierda y partidos a la
+// derecha.
+.home {
+  display: grid;
+  gap: var(--space-6);
+
+  @include from($breakpoint-lg) {
+    grid-template-columns: 3fr 2fr;
+    align-items: start;
+  }
+}
+
+.home__news,
+.home__matches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.block__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+
+  h2 {
+    margin: 0;
+  }
+
+  a {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-small);
+  }
+}
+
+// Lista dentro de una tarjeta, con separadores entre filas
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+
+  > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+// «Más noticias»: cada noticia ya es una tarjeta
+.list--plain {
+  display: grid;
+  gap: var(--space-3);
+  background: none;
+  border: none;
+
+  > li + li {
+    border-top: none;
+  }
+}
+
+.meta {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.team {
+  font-weight: 400;
+}
+
+.team--own {
+  font-weight: 600;
+}
+
+.fixture {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr;
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-3) var(--space-4);
+}
+
+.fixture__when {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: var(--font-size-small);
+  line-height: 1.3;
+}
+
+.fixture__day {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h2);
+  font-weight: 700;
+}
+
+.fixture__info,
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.result {
+  padding: var(--space-3) var(--space-4);
+}
+
+.result__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.result__sets {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h3);
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.result__row--winner .result__sets {
+  color: var(--color-text);
+}
+
+.state {
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+
+.welcome {
+  max-width: 40rem;
+  padding: var(--space-6) 0;
+
+  p {
+    margin: 0 0 var(--space-3);
+  }
+}
+
+.welcome__title {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h2);
+  font-weight: 700;
+}
