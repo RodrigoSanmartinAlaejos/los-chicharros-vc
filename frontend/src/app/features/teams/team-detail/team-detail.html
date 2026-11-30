@@ -90,7 +90,11 @@
       [queryParams]="{ equipo: page.team.id }"
       >Ver calendario</a
     >
-    <a class="button" routerLink="/clasificacion">Clasificación</a>
+    <a
+      class="button"
+      [routerLink]="page.competitionId ? ['/clasificacion', page.competitionId] : '/clasificacion'"
+      >Clasificación</a
+    >
   </div>
 }
 

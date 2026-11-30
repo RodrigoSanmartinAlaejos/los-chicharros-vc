@@ -1,0 +1,133 @@
+<h1>Clasificación</h1>
+
+@switch (state().status) {
+  @case ('loading') {
+    <p class="state" role="status">Cargando la clasificación…</p>
+  }
+  @case ('empty') {
+    <p class="state">Todavía no hay competiciones esta temporada.</p>
+  }
+  @case ('not-found') {
+    <div class="state">
+      <p>Esta competición no existe o no es de esta temporada.</p>
+      <a class="button" routerLink="/clasificacion">Ver las clasificaciones</a>
+    </div>
+  }
+  @case ('error') {
+    <p class="state" role="alert">
+      No se ha podido cargar la clasificación. Prueba otra vez dentro de un momento.
+    </p>
+  }
+}
+
+@if (page(); as page) {
+  <div class="field competition">
+    <label for="standings-competition">Competición</label>
+    <select id="standings-competition" (change)="selectCompetition($any($event.target).value)">
+      @for (competition of page.competitions; track competition.id) {
+        <option [value]="competition.id" [selected]="competition.id === page.competition.id">
+          {{ competition.name }}
+        </option>
+      }
+    </select>
+  </div>
+
+  <div class="table-card">
+    <table class="standings">
+      <caption class="visually-hidden">
+        Clasificación de
+        {{
+          page.competition.name
+        }}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col"><abbr title="Posición">#</abbr></th>
+          <th scope="col" class="standings__team">Equipo</th>
+          <th scope="col"><abbr title="Partidos jugados">PJ</abbr></th>
+          <th scope="col"><abbr title="Ganados">G</abbr></th>
+          <th scope="col"><abbr title="Perdidos">P</abbr></th>
+          <th scope="col">Sets</th>
+          @if (showPenalty()) {
+            <th scope="col"><abbr title="Puntos de sanción">Sanc.</abbr></th>
+          }
+          <th scope="col"><abbr title="Puntos">Pts</abbr></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of page.standings; track row.team.id) {
+          <tr [class.own]="row.team.ownClub">
+            <td>{{ row.position }}</td>
+            <th scope="row" class="standings__team">{{ row.team.name }}</th>
+            <td>{{ row.played }}</td>
+            <td>{{ row.won }}</td>
+            <td>{{ row.lost }}</td>
+            <td>{{ row.setsWon }}-{{ row.setsLost }}</td>
+            @if (showPenalty()) {
+              <td>{{ row.penaltyPoints > 0 ? '−' + row.penaltyPoints : '' }}</td>
+            }
+            <td class="standings__points">{{ row.points }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Desempate: puntos, partidos ganados y cociente de sets.</p>
+
+  @if (matchday(); as matchday) {
+    <section class="matchday" aria-labelledby="standings-matchday">
+      <h2 id="standings-matchday">Jornada {{ matchday.number }}</h2>
+      <nav class="matchday__nav" aria-label="Jornadas">
+        @if (previous(); as previous) {
+          <a class="chip" routerLink="." [queryParams]="{ jornada: previous.number }"
+            >‹ J{{ previous.number }}</a
+          >
+        }
+        <span class="chip chip--current" aria-current="page">J{{ matchday.number }}</span>
+        @if (next(); as next) {
+          <a class="chip" routerLink="." [queryParams]="{ jornada: next.number }"
+            >J{{ next.number }} ›</a
+          >
+        }
+      </nav>
+      @if (matchday.matches.length === 0) {
+        <p class="state">Esta jornada aún no tiene partidos.</p>
+      } @else {
+        <ul class="results">
+          @for (match of matchday.matches; track match.id) {
+            <li class="result">
+              <span class="meta">
+                <time [attr.datetime]="match.startsAt">{{ day(match) }}</time>
+                @if (match.venue; as venue) {
+                  · {{ venue.name }}
+                }
+              </span>
+              <span class="result__teams">
+                <span [class.own]="match.homeTeam.ownClub">{{ match.homeTeam.name }}</span>&ngsp;
+                <span [class.own]="match.awayTeam.ownClub">{{ match.awayTeam.name }}</span>
+              </span>
+              <span class="result__score">
+                @switch (match.status) {
+                  @case ('FINISHED') {
+                    <span class="visually-hidden">Resultado: </span>
+                    <span>{{ match.homeSets }}</span>&ngsp;
+                    <span>{{ match.awaySets }}</span>
+                  }
+                  @case ('POSTPONED') {
+                    <span class="badge badge--warning">Aplazado</span>
+                  }
+                  @case ('CANCELLED') {
+                    <span class="badge badge--muted">Cancelado</span>
+                  }
+                  @default {
+                    <span class="result__time">{{ time(match) }}</span>
+                  }
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+}

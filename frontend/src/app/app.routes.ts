@@ -121,8 +121,21 @@ export const routes: Routes = [
         },
         loadComponent: () => import('./features/matches/calendar/calendar').then((m) => m.Calendar),
       },
-      // Provisionales: H06 (#50), H07 (#51), H08 (#52)
-      { path: 'clasificacion', title: 'Clasificación', loadComponent: comingSoon },
+      {
+        path: 'clasificacion',
+        title: 'Clasificación',
+        data: { ownMeta: true },
+        loadComponent: () =>
+          import('./features/competitions/standings/standings-page').then((m) => m.StandingsPage),
+      },
+      {
+        path: 'clasificacion/:id',
+        title: 'Clasificación',
+        data: { ownMeta: true },
+        loadComponent: () =>
+          import('./features/competitions/standings/standings-page').then((m) => m.StandingsPage),
+      },
+      // Provisionales: H07 (#51), H08 (#52)
       { path: 'club', title: 'Club', loadComponent: comingSoon },
       { path: 'privacidad', title: 'Privacidad', loadComponent: comingSoon },
       { path: 'aviso-legal', title: 'Aviso legal', loadComponent: comingSoon },
