@@ -1,0 +1,89 @@
+@use '../../../../styles/tokens' as *;
+
+// Una columna de lectura cómoda; la imagen ocupa el ancho del texto
+.article {
+  max-width: 46rem;
+  margin: 0 auto;
+}
+
+.article__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--color-muted);
+  border-radius: var(--radius-card);
+}
+
+.article__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+}
+
+.article__type {
+  align-self: flex-start;
+  padding: 2px var(--space-2);
+  border-radius: 4px;
+  background: var(--color-primary);
+  color: var(--color-background);
+  font-size: var(--font-size-tag);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.article__title {
+  margin: 0;
+}
+
+.article__date {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+// La entradilla: el resumen, en negrita antes del cuerpo
+.article__summary {
+  margin: var(--space-2) 0 0;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.article__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.article__back {
+  color: var(--color-text-secondary);
+}
+
+.article__notice {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5) 0;
+
+  h1,
+  p {
+    margin: 0;
+  }
+}
+
+@include from($breakpoint-md) {
+  .article__body {
+    padding-top: var(--space-6);
+  }
+}

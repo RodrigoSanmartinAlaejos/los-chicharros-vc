@@ -2,6 +2,7 @@ import {
   clubDayMonth,
   clubToday,
   formatClubDate,
+  formatClubDateLong,
   formatClubDateText,
   formatClubDateTime,
   formatClubTime,
@@ -49,6 +50,11 @@ describe('club-time', () => {
     expect(clubToday(new Date('2026-11-29T21:00:00Z'))).toBe('2026-11-29');
     // En verano, a las 23:30 UTC en Canarias ya es el día siguiente
     expect(clubToday(new Date('2026-07-01T23:30:00Z'))).toBe('2026-07-02');
+  });
+
+  it('escribe el día del club entero', () => {
+    expect(formatClubDateLong('2026-11-14T10:00:00Z')).toBe('14 de noviembre de 2026');
+    expect(formatClubDateLong('2026-10-24T23:30:00Z')).toBe('25 de octubre de 2026');
   });
 
   it('escribe el día del club como en la web pública', () => {

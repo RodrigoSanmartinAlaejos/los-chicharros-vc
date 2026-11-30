@@ -27,6 +27,13 @@ const DATE_TEXT = new Intl.DateTimeFormat('es-ES', {
   timeZone: CLUB_ZONE,
 });
 
+const DATE_LONG = new Intl.DateTimeFormat('es-ES', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: CLUB_ZONE,
+});
+
 const TIME = new Intl.DateTimeFormat('es-ES', {
   hour: '2-digit',
   minute: '2-digit',
@@ -56,6 +63,11 @@ export function formatClubDate(iso: string): string {
 /** «14 nov 2026»: el día del club, como se escribe en la web pública. */
 export function formatClubDateText(iso: string): string {
   return DATE_TEXT.format(new Date(iso)).replace('.', '');
+}
+
+/** «14 de noviembre de 2026»: el día del club, escrito entero (detalle de noticia). */
+export function formatClubDateLong(iso: string): string {
+  return DATE_LONG.format(new Date(iso));
 }
 
 /** Día y mes del club por separado, para apilarlos: `{ day: '21', month: 'nov' }`. */
