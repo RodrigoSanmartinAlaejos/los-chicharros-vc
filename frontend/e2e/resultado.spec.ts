@@ -1,0 +1,65 @@
+import { expect, test } from './fixtures';
+
+interface Named {
+  id: number;
+  name: string;
+}
+interface Season extends Named {
+  active: boolean;
+}
+interface Team extends Named {
+  category: Named;
+}
+
+/** Hoy en Canarias, `AAAA-MM-DD` (las jornadas van por días del club). */
+function clubToday(): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Atlantic/Canary' }).format(new Date());
+}
+
+test('el resultado puesto en el panel sale en su jornada de la clasificación', async ({
+  admin: page,
+  api,
+}) => {
+  // Una competición nueva de la temporada activa, con una jornada y un partido de hace una hora,
+  // entre dos equipos de la semilla de la misma categoría
+  const season = (await api.get<Season[]>('/seasons')).find((s) => s.active);
+  expect(season, 'temporada activa en la semilla').toBeDefined();
+  const teams = await api.get<Team[]>(`/teams?seasonId=${season!.id}`);
+  const home = teams[0];
+  const away = teams.find((t) => t.category.id === home.category.id && t.id !== home.id);
+  expect(away, 'dos equipos de la misma categoría').toBeDefined();
+
+  const name = `Liga E2E ${Date.now()}`;
+  const competition = await api.post<Named>('/competitions', {
+    seasonId: season!.id,
+    categoryId: home.category.id,
+    name,
+  });
+  api.cleanup(`/competitions/${competition.id}`);
+  const matchday = await api.post<Named>('/matchdays', {
+    competitionId: competition.id,
+    number: 1,
+    scheduledDate: clubToday(),
+  });
+  const match = await api.post<Named>('/matches', {
+    matchdayId: matchday.id,
+    homeTeamId: home.id,
+    awayTeamId: away!.id,
+    startsAt: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+  });
+  api.cleanup(`/matches/${match.id}`);
+
+  await page.goto('/gestion/partidos');
+  await page.getByLabel('Competición').selectOption({ label: name });
+  await page.getByRole('button', { name: /^Resultado/ }).click();
+  await page.getByLabel(`Sets de ${home.name}`, { exact: true }).fill('3');
+  await page.getByLabel(`Sets de ${away!.name}`, { exact: true }).fill('1');
+  await page.getByRole('button', { name: 'Guardar resultado' }).click();
+  await expect(page.getByText('Finalizado 3-1')).toBeVisible();
+
+  await page.goto(`/clasificacion/${competition.id}`);
+  await expect(page.getByRole('heading', { level: 2, name: 'Jornada 1' })).toBeVisible();
+  const result = page.getByRole('listitem').filter({ hasText: home.name });
+  await expect(result).toContainText(away!.name);
+  await expect(result).toContainText('Resultado: 3 1');
+});

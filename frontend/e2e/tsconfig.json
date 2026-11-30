@@ -1,0 +1,9 @@
+/* Los E2E van aparte para que Vitest (tsconfig.spec.json) no los recoja. */
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "noEmit": true
+  },
+  "include": ["./**/*.ts", "../playwright.config.ts"]
+}
