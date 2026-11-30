@@ -1,0 +1,42 @@
+<div class="intro">
+  <img
+    class="intro__crest"
+    src="/escudo.svg"
+    alt="Escudo de Los Chicharros V.C."
+    width="120"
+    height="144"
+  />
+  <div>
+    <h1>Los Chicharros V.C.</h1>
+    <p class="intro__lead">Club de voleibol de Santa Cruz de Tenerife desde 1998.</p>
+  </div>
+</div>
+
+<div class="prose">
+  <h2>Nuestra historia</h2>
+  <p>
+    Los Chicharros V.C. nació en 1998 en un pabellón del barrio del Puerto, con un equipo sénior
+    femenino y muchas ganas. Hoy somos diez equipos, de alevín a sénior, masculinos y femeninos, y
+    una cantera que crece cada temporada.
+  </p>
+  <p>
+    El nombre viene del apodo de la gente de Santa Cruz: «chicharreros», por el chicharro, el pez de
+    la costa de la ciudad que lleva nuestro escudo. Los colores, azul petróleo y arena, son los del
+    mar y la playa que vemos desde casa.
+  </p>
+  <p>
+    Entrenamos y jugamos en el Pabellón del Puerto y en el Polideportivo La Marina. Si te apetece
+    probar, en <a routerLink="/club/apuntate">Apúntate</a> tienes las categorías y cómo contactar.
+  </p>
+
+  <h2>Síguenos</h2>
+  <ul class="social">
+    @for (network of club.social; track network.url) {
+      <li>
+        <a [href]="network.url" rel="noopener noreferrer" target="_blank"
+          >{{ network.label }}<span class="visually-hidden"> (se abre en otra pestaña)</span></a
+        >
+      </li>
+    }
+  </ul>
+</div>

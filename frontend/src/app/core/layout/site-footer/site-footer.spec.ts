@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { SiteFooter } from './site-footer';
 
 describe('SiteFooter', () => {
-  it('enlaza las páginas legales', async () => {
+  it('enlaza las redes del club y las páginas legales', async () => {
     await TestBed.configureTestingModule({
       imports: [SiteFooter],
       providers: [provideRouter([])],
@@ -13,6 +13,8 @@ describe('SiteFooter', () => {
     const links = (fixture.nativeElement as HTMLElement).querySelectorAll('a');
 
     expect(Array.from(links, (a) => a.getAttribute('href'))).toEqual([
+      'https://www.instagram.com/loschicharrosvc',
+      'https://www.facebook.com/loschicharrosvc',
       '/privacidad',
       '/aviso-legal',
       '/cookies',

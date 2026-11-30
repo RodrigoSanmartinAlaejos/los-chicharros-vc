@@ -1,0 +1,29 @@
+<h1>Instalaciones</h1>
+
+@switch (state().status) {
+  @case ('loading') {
+    <p role="status">Cargando las instalaciones…</p>
+  }
+  @case ('error') {
+    <p role="alert">
+      No se han podido cargar las instalaciones. Prueba otra vez dentro de un momento.
+    </p>
+  }
+}
+
+@if (state(); as state) {
+  @if (state.status === 'ready') {
+    @if (state.venues.length === 0) {
+      <p>Todavía no hay instalaciones publicadas.</p>
+    } @else {
+      <ul class="venues">
+        @for (venue of state.venues; track venue.id) {
+          <li class="venue">
+            <h2>{{ venue.name }}</h2>
+            <address>{{ venue.address }}</address>
+          </li>
+        }
+      </ul>
+    }
+  }
+}
