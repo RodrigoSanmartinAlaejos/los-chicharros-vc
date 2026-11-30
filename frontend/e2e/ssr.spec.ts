@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 // Sin JavaScript solo se ve lo que manda el servidor: comprueba que las páginas llegan renderizadas
 test.use({ javaScriptEnabled: false });
 
-test('la portada y las noticias llegan renderizados desde el servidor', async ({ page }) => {
+test('la portada y las noticias llegan renderizadas desde el servidor', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Noticias' }).first()).toBeVisible();
   await expect(page.locator('main h1, main h2').first()).toBeVisible();

@@ -8,7 +8,7 @@ Cómo se reparte el trabajo de la fase 1 (MVP público) en sprints de dos semana
 
 - Dedicación: de 5 a 10 horas por semana, es decir, de 10 a 20 horas por sprint.
 - Estimación inicial: **1 punto ≈ 1,5 horas**, así que caben **de 7 a 13 puntos por sprint**; el plan apunta a la parte alta y se recorta si no da tiempo.
-- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0 a 7 terminaron completos con 8, 13, 13, 12, 13, 12, 13 y 13 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
+- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0 a 8 terminaron completos con 8, 13, 13, 12, 13, 12, 13, 13 y 12 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
 - Total de la fase: 21 historias y 15 tareas técnicas, **124 puntos** en 11 sprints.
 
 ## Sprints
@@ -166,6 +166,22 @@ Terminado el 2026-11-30 con 13 de 13 puntos; objetivo cumplido.
   - Las ramas locales se acumulaban porque `--delete-branch` solo borra la remota cuando el merge es automático: se borraron 17 y ahora los comandos terminan con `git branch -D`.
   - Mover modelos del panel a la parte pública en tres historias seguidas hizo diffs grandes con muchos `import` cambiados; cuando una pantalla pública vaya a usar algo del panel, conviene moverlo en la primera historia que lo necesite.
 
+### Sprint 8: clasificación, club y pruebas de la release
+
+Terminado el 2026-11-30 con 12 de 12 puntos; objetivo cumplido: la web pública está completa y la release tiene sus E2E.
+
+- **Demo:** `/clasificacion` enseña la tabla de cada liga de la temporada activa con la fila del club resaltada (y la sanción, si alguna la tiene) y debajo los resultados de una jornada, por defecto la última jugada, con flechas a la anterior y la siguiente (`?jornada=`); la ficha de cada equipo enlaza a la clasificación de su liga. `/club` cuenta la historia, el escudo y los colores, con pestañas a `/club/instalaciones` (los pabellones con su dirección) y `/club/apuntate` (categorías de la temporada por año de nacimiento y el correo de contacto); el correo y las redes son ficticios y están en una sola constante que también usa el pie. `/privacidad`, `/aviso-legal` y `/cookies` sustituyen a las últimas páginas provisionales: qué datos se guardan de los menores y que el consentimiento de imagen lo da el tutor, que el club es inventado, y que la web pública no usa cookies. Playwright recorre los flujos de la fase 1 (login, publicar una noticia, poner un resultado y verlo en la clasificación, y páginas pintadas en el servidor sin JavaScript) y el job `e2e` es obligatorio en los PR hacia `main`; se probó con un PR `develop` → `main` en borrador, cerrado sin fusionar.
+
+  <img src="../assets/demos/sprint-8-clasificacion-escritorio.png" width="640" alt="Demo del sprint 8: clasificación de la liga cadete femenina con la fila del club resaltada y los resultados de la jornada 6">
+  <img src="../assets/demos/sprint-8-apuntate-movil.png" width="200" alt="Demo del sprint 8: página Apúntate con las categorías por año de nacimiento en móvil">
+  <img src="../assets/demos/sprint-8-e2e-escritorio.png" width="640" alt="Demo del sprint 8: informe de Playwright con los 6 E2E en verde">
+
+- **Qué mejorar:**
+  - El diseño de los E2E daba por hecho que una sesión guardada (`storageState`) se puede reutilizar, pero el refresh token rota y su reutilización cierra todas las sesiones (H10). Al diseñar una tarea que usa otra parte del sistema, repasar antes las reglas de esa parte: aquí bastaba con leer el diagrama de la sesión.
+  - El límite de 20 peticiones por minuto de `/auth/**` (H11) se nota al repetir los E2E: una pasada gasta unas 10. La CI lo sube con `APP_LOGINPROTECTION_REQUESTSPERMINUTE`; en local, esperar un minuto entre pasadas.
+  - Los textos legales describen un club ficticio y no los ha revisado nadie de derecho: si el proyecto se adapta a un club real, hay que rehacerlos con sus datos y revisarlos antes de publicar.
+  - En PowerShell, un `--jq` con comillas dobles escapadas se rompe en varios argumentos; las comprobaciones de la API se hacen mejor desde la sesión de Claude o con comillas simples.
+
 ## Tareas técnicas
 
 | Id | Tarea | Puntos | Sprint |
@@ -188,7 +204,7 @@ Terminado el 2026-11-30 con 13 de 13 puntos; objetivo cumplido.
 
 ## Decisiones
 
-- **1 punto ≈ 1,5 horas** como punto de partida, a recalibrar tras el sprint 1. Se mantuvo al cerrar el sprint 1 (decidido el 2026-11-23) porque los dos primeros sprints no son representativos. Al cerrar el sprint 2 (decidido el 2026-11-24) se deja de recalibrar en horas y **se planifica por velocidad** (puntos terminados por sprint, ahora 13); las horas por punto quedan solo como referencia. Al cerrar el sprint 3 (decidido el 2026-11-26) la velocidad sigue en 13: un sprint que termina todo lo planificado no la baja aunque llevara menos puntos. Al cerrar el sprint 4 (2026-11-28) se mantiene en 13, y al cerrar el sprint 5 (2026-11-28), también.
+- **1 punto ≈ 1,5 horas** como punto de partida, a recalibrar tras el sprint 1. Se mantuvo al cerrar el sprint 1 (decidido el 2026-11-23) porque los dos primeros sprints no son representativos. Al cerrar el sprint 2 (decidido el 2026-11-24) se deja de recalibrar en horas y **se planifica por velocidad** (puntos terminados por sprint, ahora 13); las horas por punto quedan solo como referencia. Al cerrar el sprint 3 (decidido el 2026-11-26) la velocidad sigue en 13: un sprint que termina todo lo planificado no la baja aunque llevara menos puntos. Al cerrar el sprint 4 (2026-11-28) se mantiene en 13, y al cerrar los sprints 5 (2026-11-28), 6 (2026-11-29), 7 y 8 (2026-11-30), también.
 - **Sprint 0** para cerrar la fase 0 con las herramientas de calidad (Spotless, Checkstyle, Husky, JaCoCo) y los datos de ejemplo antes de escribir código de negocio.
 - **Sprint y puntos como campos del tablero**, no como etiquetas: un campo de selección «Sprint» y un campo numérico «Puntos».
 - **El despliegue va al final**, en los sprints 9 y 10; hasta entonces la demo de cada sprint se hace en local. El sprint 10 es corto a propósito, para dejar margen a los arreglos de la release.
