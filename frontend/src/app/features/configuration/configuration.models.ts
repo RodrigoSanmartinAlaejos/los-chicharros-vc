@@ -36,6 +36,11 @@ export interface Category extends CategoryRequest {
   id: number;
 }
 
+/** Nombre completo de una categoría: «Cadete femenina». */
+export function categoryName(category: Pick<Category, 'name' | 'gender'>): string {
+  return `${category.name} ${CATEGORY_GENDER[category.gender]}`;
+}
+
 export interface VenueRequest {
   name: string;
   address: string;

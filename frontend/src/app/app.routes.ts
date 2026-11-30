@@ -96,8 +96,24 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/news/news-detail/news-detail').then((m) => m.NewsDetail),
       },
-      // Provisionales: H04 (#48), H05 (#49), H06 (#50), H07 (#51), H08 (#52)
-      { path: 'equipos', title: 'Equipos', loadComponent: comingSoon },
+      {
+        path: 'equipos',
+        title: 'Equipos',
+        data: {
+          description:
+            'Los equipos de Los Chicharros V.C., de alevín a sénior, con sus plantillas.',
+        },
+        loadComponent: () =>
+          import('./features/teams/team-list/team-list').then((m) => m.PublicTeamList),
+      },
+      {
+        path: 'equipos/:id',
+        title: 'Equipo',
+        data: { ownMeta: true },
+        loadComponent: () =>
+          import('./features/teams/team-detail/team-detail').then((m) => m.TeamDetail),
+      },
+      // Provisionales: H05 (#49), H06 (#50), H07 (#51), H08 (#52)
       { path: 'calendario', title: 'Calendario', loadComponent: comingSoon },
       { path: 'clasificacion', title: 'Clasificación', loadComponent: comingSoon },
       { path: 'club', title: 'Club', loadComponent: comingSoon },

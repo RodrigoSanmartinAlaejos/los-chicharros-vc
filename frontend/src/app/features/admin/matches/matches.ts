@@ -13,11 +13,11 @@ import { forkJoin } from 'rxjs';
 import { formatClubDateTime, fromClubInput, toClubInput } from '../../../shared/club-time';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
 import { CompetitionsApi } from '../competitions/competitions.api';
-import { Competition } from '../competitions/competitions.models';
+import { Competition } from '../../competitions/competitions.models';
 import { ConfigurationApi } from '../configuration/configuration.api';
-import { Season, Venue } from '../configuration/configuration.models';
+import { Season, Venue } from '../../configuration/configuration.models';
 import { TeamsApi } from '../teams/teams.api';
-import { TeamSummary } from '../teams/teams.models';
+import { TeamSummary } from '../../teams/teams.models';
 import { MatchesApi } from './matches.api';
 import {
   Match,

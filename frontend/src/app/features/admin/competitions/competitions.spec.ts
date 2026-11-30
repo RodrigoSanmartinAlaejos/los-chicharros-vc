@@ -2,9 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { Category, Season } from '../configuration/configuration.models';
+import { Category, Season } from '../../configuration/configuration.models';
 import { Competitions } from './competitions';
-import { Competition } from './competitions.models';
+import { Competition } from '../../competitions/competitions.models';
 
 const SEASONS: Season[] = [
   { id: 1, name: '2025-26', startDate: '2025-09-01', endDate: '2026-06-30', active: false },

@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Person } from '../../people/people.models';
-import { Membership, Team } from '../teams.models';
+import { Membership, Team } from '../../../teams/teams.models';
 import { Roster } from './roster';
 
 const URL = '/api/v1/teams/5';

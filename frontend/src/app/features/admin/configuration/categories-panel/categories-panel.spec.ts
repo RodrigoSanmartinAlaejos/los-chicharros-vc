@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Category } from '../configuration.models';
+import { Category } from '../../../configuration/configuration.models';
 import { CategoriesPanel } from './categories-panel';
 
 const URL = '/api/v1/categories';

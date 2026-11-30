@@ -1,0 +1,44 @@
+<h1>Equipos</h1>
+
+@switch (state().status) {
+  @case ('loading') {
+    <p class="state" role="status">Cargando los equipos…</p>
+  }
+  @case ('error') {
+    <p class="state" role="alert">
+      No se han podido cargar los equipos. Prueba otra vez dentro de un momento.
+    </p>
+  }
+}
+
+@if (club(); as club) {
+  @if (club.season === null || club.teams.length === 0) {
+    <p class="state">Todavía no hay equipos publicados para esta temporada.</p>
+  } @else {
+    <p class="lead">Temporada {{ club.season.name }}</p>
+    @for (group of groups(); track group.name) {
+      <section class="group" [attr.aria-labelledby]="'categoria-' + $index">
+        <h2 [id]="'categoria-' + $index">{{ group.name }}</h2>
+        <ul class="teams">
+          @for (team of group.teams; track team.id) {
+            <li class="team">
+              <img
+                class="team__crest"
+                [src]="team.crestUrl ?? '/escudo.svg'"
+                alt=""
+                width="48"
+                height="58"
+              />
+              <div>
+                <a class="team__link" [routerLink]="['/equipos', team.id]">{{
+                  categoryName(team.category)
+                }}</a>
+                <span class="team__name">{{ team.name }}</span>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}

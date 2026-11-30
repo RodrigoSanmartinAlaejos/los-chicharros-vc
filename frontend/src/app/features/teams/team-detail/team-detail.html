@@ -1,0 +1,108 @@
+@switch (state().status) {
+  @case ('loading') {
+    <p class="state" role="status">Cargando el equipo…</p>
+  }
+  @case ('not-found') {
+    <div class="state">
+      <h1>Este equipo no existe</h1>
+      <p>Puede que el enlace esté mal copiado o que el equipo sea de otra temporada.</p>
+      <a class="button" routerLink="/equipos">Ver los equipos del club</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="state" role="alert">
+      <h1>No se ha podido cargar el equipo</h1>
+      <p>Prueba otra vez dentro de un momento.</p>
+      <a class="button" routerLink="/equipos">Ver los equipos del club</a>
+    </div>
+  }
+}
+
+@if (page(); as page) {
+  <nav class="breadcrumbs" aria-label="Migas de pan">
+    <ol>
+      <li><a routerLink="/equipos">Equipos</a></li>
+      <li aria-current="page">{{ name() }}</li>
+    </ol>
+  </nav>
+
+  <header class="header">
+    <img
+      class="header__crest"
+      [src]="page.team.crestUrl ?? '/escudo.svg'"
+      alt=""
+      width="64"
+      height="77"
+    />
+    <div>
+      <h1>{{ name() }}</h1>
+      @if (page.subtitle) {
+        <p class="header__subtitle">{{ page.subtitle }}</p>
+      }
+    </div>
+  </header>
+
+  @if (page.team.coaches.length > 0) {
+    <section aria-labelledby="team-coaches">
+      <h2 id="team-coaches">Entrenadores</h2>
+      <ul class="people">
+        @for (coach of page.team.coaches; track coach.id) {
+          <li class="person">
+            <ng-container *ngTemplateOutlet="avatar; context: { $implicit: coach }" />
+            <span class="person__name">{{ coach.person.displayName }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <section aria-labelledby="team-players">
+    <h2 id="team-players">Plantilla</h2>
+    @if (players().length === 0) {
+      <p class="state">La plantilla de este equipo aún no está publicada.</p>
+    } @else {
+      <ul class="people">
+        @for (player of players(); track player.id) {
+          <li class="person">
+            <span class="person__number">
+              @if (player.shirtNumber !== null) {
+                <span class="visually-hidden">Dorsal </span>{{ player.shirtNumber }}
+              }
+            </span>
+            <ng-container *ngTemplateOutlet="avatar; context: { $implicit: player }" />
+            <span class="person__text">
+              <span class="person__name">{{ player.person.displayName }}</span>&ngsp;
+              @if (position(player); as position) {
+                <span class="person__role">{{ position }}</span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+      <p class="note">Sin consentimiento de imagen se muestra un avatar genérico.</p>
+    }
+  </section>
+
+  <div class="actions">
+    <a
+      class="button button--primary"
+      routerLink="/calendario"
+      [queryParams]="{ equipo: page.team.id }"
+      >Ver calendario</a
+    >
+    <a class="button" routerLink="/clasificacion">Clasificación</a>
+  </div>
+}
+
+<ng-template #avatar let-member>
+  @if (member.person.photoUrl; as photo) {
+    <img class="avatar" [src]="photo" alt="" width="48" height="48" loading="lazy" />
+  } @else {
+    <span class="avatar avatar--generic" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="24" height="24">
+        <circle cx="12" cy="8" r="4" fill="currentColor" />
+        <path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" fill="currentColor" />
+      </svg>
+    </span>
+  }
+</ng-template>

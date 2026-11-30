@@ -1,6 +1,6 @@
 // Tipos del contrato OpenAPI (etiqueta «Partidos»). Las fechas con hora viajan en UTC (ISO 8601).
-import { Venue } from '../configuration/configuration.models';
-import { TeamSummary } from '../teams/teams.models';
+import { Venue } from '../../configuration/configuration.models';
+import { TeamSummary } from '../../teams/teams.models';
 
 export type MatchStatus =
   'SCHEDULED' | 'IN_PROGRESS' | 'FINISHED' | 'POSTPONED' | 'CANCELLED' | 'FORFEITED';

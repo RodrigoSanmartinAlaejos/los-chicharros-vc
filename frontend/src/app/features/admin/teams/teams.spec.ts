@@ -1,9 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Category, Season } from '../configuration/configuration.models';
+import { Category, Season } from '../../configuration/configuration.models';
 import { Teams } from './teams';
-import { Team, TeamSummary } from './teams.models';
+import { Team, TeamSummary } from '../../teams/teams.models';
 
 const SEASONS: Season[] = [
   { id: 1, name: '2025-26', startDate: '2025-09-01', endDate: '2026-06-30', active: false },

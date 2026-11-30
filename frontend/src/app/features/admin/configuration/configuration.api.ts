@@ -8,7 +8,7 @@ import {
   SeasonRequest,
   Venue,
   VenueRequest,
-} from './configuration.models';
+} from '../../configuration/configuration.models';
 
 /** Operaciones de un recurso con CRUD completo en la API. */
 export interface CrudResource<T, R> {

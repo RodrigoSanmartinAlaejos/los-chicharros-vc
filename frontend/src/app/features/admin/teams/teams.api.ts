@@ -8,7 +8,7 @@ import {
   Team,
   TeamRequest,
   TeamSummary,
-} from './teams.models';
+} from '../../teams/teams.models';
 
 const URL = '/api/v1/teams';
 
