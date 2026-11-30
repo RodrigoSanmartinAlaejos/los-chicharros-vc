@@ -1,12 +1,9 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 
-const comingSoon = () => import('./features/coming-soon/coming-soon').then((m) => m.ComingSoon);
-
 /**
  * Rutas de la web, todas con carga diferida (reglas técnicas, regla 7 de Angular). Hay dos zonas,
- * cada una con su layout: el panel de gestión (`/gestion`, con su `/login`) y la web pública. Las secciones marcadas
- * como provisionales se sustituyen por su página real en su historia.
+ * cada una con su layout: el panel de gestión (`/gestion`, con su `/login`) y la web pública.
  */
 export const routes: Routes = [
   {
@@ -172,10 +169,33 @@ export const routes: Routes = [
           },
         ],
       },
-      // Provisional: H08 (#52)
-      { path: 'privacidad', title: 'Privacidad', loadComponent: comingSoon },
-      { path: 'aviso-legal', title: 'Aviso legal', loadComponent: comingSoon },
-      { path: 'cookies', title: 'Cookies', loadComponent: comingSoon },
+      {
+        path: 'privacidad',
+        title: 'Política de privacidad',
+        data: {
+          description:
+            'Qué datos guarda Los Chicharros V.C., también de los menores, quién da el consentimiento de imagen y cómo ejercer tus derechos.',
+        },
+        loadComponent: () => import('./features/legal/privacy/privacy').then((m) => m.Privacy),
+      },
+      {
+        path: 'aviso-legal',
+        title: 'Aviso legal',
+        data: {
+          description: 'Titular y objeto de la web de Los Chicharros V.C., un club ficticio.',
+        },
+        loadComponent: () =>
+          import('./features/legal/legal-notice/legal-notice').then((m) => m.LegalNotice),
+      },
+      {
+        path: 'cookies',
+        title: 'Política de cookies',
+        data: {
+          description:
+            'La web pública de Los Chicharros V.C. no usa cookies; el panel de gestión, solo una técnica.',
+        },
+        loadComponent: () => import('./features/legal/cookies/cookies').then((m) => m.Cookies),
+      },
       {
         path: '**',
         title: 'Página no encontrada',

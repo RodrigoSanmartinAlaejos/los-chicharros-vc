@@ -1,0 +1,13 @@
+.legal {
+  max-width: 44rem;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.legal__updated {
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
