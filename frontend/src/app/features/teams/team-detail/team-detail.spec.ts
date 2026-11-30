@@ -100,6 +100,9 @@ describe('TeamDetail', () => {
     expect(page.querySelector('a.button--primary')?.getAttribute('href')).toBe(
       '/calendario?equipo=7',
     );
+    expect(page.querySelector('.actions a:last-child')?.getAttribute('href')).toBe(
+      '/clasificacion/1',
+    );
     expect(TestBed.inject(Title).getTitle()).toBe('Cadete femenina · Los Chicharros V.C.');
     expect(TestBed.inject(Meta).getTag('name="description"')?.content).toContain(
       'equipo cadete femenina',

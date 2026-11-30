@@ -14,6 +14,8 @@ import { Membership, Team } from '../teams.models';
 interface TeamPage {
   team: Team;
   subtitle: string;
+  /** Su competición, para el enlace a la clasificación. */
+  competitionId: number | null;
 }
 
 type DetailState =
@@ -101,7 +103,11 @@ export class TeamDetail {
               ...(season ? [`Temporada ${season.name}`] : []),
               ...competitions.map((c) => c.name),
             ];
-            return { team, subtitle: parts.join(' · ') };
+            return {
+              team,
+              subtitle: parts.join(' · '),
+              competitionId: competitions[0]?.id ?? null,
+            };
           }),
         );
       }),
