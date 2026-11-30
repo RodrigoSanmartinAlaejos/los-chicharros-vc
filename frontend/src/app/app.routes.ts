@@ -88,8 +88,15 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/news/news-list/news-list').then((m) => m.PublicNewsList),
       },
-      // Provisionales: H03 (#47), H04 (#48), H05 (#49), H06 (#50), H07 (#51), H08 (#52)
-      { path: 'noticias/:slug', title: 'Noticia', loadComponent: comingSoon },
+      {
+        path: 'noticias/:slug',
+        title: 'Noticia',
+        // Título, descripción y Open Graph los pone la página cuando tiene la noticia
+        data: { ownMeta: true },
+        loadComponent: () =>
+          import('./features/news/news-detail/news-detail').then((m) => m.NewsDetail),
+      },
+      // Provisionales: H04 (#48), H05 (#49), H06 (#50), H07 (#51), H08 (#52)
       { path: 'equipos', title: 'Equipos', loadComponent: comingSoon },
       { path: 'calendario', title: 'Calendario', loadComponent: comingSoon },
       { path: 'clasificacion', title: 'Clasificación', loadComponent: comingSoon },

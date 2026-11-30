@@ -40,11 +40,14 @@ export class NewsCard {
   readonly variant = input<'default' | 'large' | 'compact'>('default');
 
   protected readonly typeLabels = NEWS_TYPE_LABELS;
-  protected readonly image = computed(
-    () => this.news().imageUrl ?? DEFAULT_IMAGES[this.news().type],
-  );
+  protected readonly image = computed(() => newsImage(this.news()));
   protected readonly date = computed(() => {
     const publishedAt = this.news().publishedAt;
     return publishedAt === null ? null : formatClubDateText(publishedAt);
   });
+}
+
+/** La imagen de la noticia o, si no tiene, la ilustración de su tipo. */
+export function newsImage(news: Pick<NewsSummary, 'imageUrl' | 'type'>): string {
+  return news.imageUrl ?? DEFAULT_IMAGES[news.type];
 }

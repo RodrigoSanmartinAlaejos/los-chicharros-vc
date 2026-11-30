@@ -37,6 +37,19 @@ describe('PageTitleStrategy', () => {
     expect(TestBed.inject(Title).getTitle()).toBe('Los Chicharros V.C.');
   });
 
+  it('deja título y descripción a las páginas que los ponen ellas', async () => {
+    const router = TestBed.inject(Router);
+    router.resetConfig([
+      ...router.config,
+      { path: 'propia', title: 'Provisional', data: { ownMeta: true }, component: Empty },
+    ]);
+    TestBed.inject(Title).setTitle('Puesto por la página');
+
+    await router.navigateByUrl('/propia');
+
+    expect(TestBed.inject(Title).getTitle()).toBe('Puesto por la página');
+  });
+
   it('pone la descripción de la página o, si no tiene, la del club', async () => {
     const router = TestBed.inject(Router);
     const meta = TestBed.inject(Meta);

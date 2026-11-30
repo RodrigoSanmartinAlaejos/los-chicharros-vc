@@ -11,7 +11,8 @@ export const DEFAULT_DESCRIPTION =
 /**
  * Título y descripción de cada página (reglas técnicas, regla 3 de SSR). El título es
  * «Noticias · Los Chicharros V.C.» (la portada solo lleva el nombre) y la descripción, la de
- * `data.description` de la ruta más concreta que la tenga, o la del club.
+ * `data.description` de la ruta más concreta que la tenga, o la del club. Una ruta con
+ * `data.ownMeta` los deja a su página, que los conoce cuando llegan sus datos.
  */
 @Injectable({ providedIn: 'root' })
 export class PageTitleStrategy extends TitleStrategy {
@@ -19,10 +20,24 @@ export class PageTitleStrategy extends TitleStrategy {
   private readonly meta = inject(Meta);
 
   override updateTitle(snapshot: RouterStateSnapshot): void {
+    if (ownMeta(snapshot.root)) {
+      // La página los pone cuando tiene sus datos (detalle de noticia): no se pisan
+      return;
+    }
     const pageTitle = this.buildTitle(snapshot);
     this.title.setTitle(pageTitle ? `${pageTitle} · ${SITE_NAME}` : SITE_NAME);
     this.meta.updateTag({ name: 'description', content: description(snapshot.root) });
   }
+}
+
+/** La ruta lleva `data.ownMeta`: su página pone título y descripción con sus datos. */
+function ownMeta(route: ActivatedRouteSnapshot): boolean {
+  for (let current: ActivatedRouteSnapshot | null = route; current; current = current.firstChild) {
+    if (current.data['ownMeta'] === true) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function description(route: ActivatedRouteSnapshot): string {
