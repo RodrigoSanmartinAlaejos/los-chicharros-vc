@@ -2,12 +2,12 @@ import { Component, inject } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ConfigurationApi } from '../configuration.api';
 import {
-  CATEGORY_GENDER,
+  categoryName,
   Category,
   CategoryRequest,
   GENDER_LABELS,
   Gender,
-} from '../configuration.models';
+} from '../../../configuration/configuration.models';
 import { CrudPanel } from '../crud-panel';
 
 /** Categorías por edad y sexo. No se pueden borrar si tienen equipos (409). */
@@ -43,6 +43,6 @@ export class CategoriesPanel extends CrudPanel<Category, CategoryRequest> {
   }
 
   protected override label(category: Category): string {
-    return `${category.name} ${CATEGORY_GENDER[category.gender]}`;
+    return categoryName(category);
   }
 }

@@ -11,10 +11,10 @@ import { forkJoin } from 'rxjs';
 import { ImagePicker, imageUploadError } from '../../../shared/admin/image-picker/image-picker';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
 import { ConfigurationApi } from '../configuration/configuration.api';
-import { CATEGORY_GENDER, Category, Season } from '../configuration/configuration.models';
+import { categoryName, Category, Season } from '../../configuration/configuration.models';
 import { Roster } from './roster/roster';
 import { TeamsApi } from './teams.api';
-import { TeamRequest, TeamSummary } from './teams.models';
+import { TeamRequest, TeamSummary } from '../../teams/teams.models';
 
 /**
  * Equipos del club y rivales (H17), filtrados por temporada y categoría, con su plantilla. Los
@@ -93,7 +93,7 @@ export class Teams implements OnInit {
   }
 
   protected categoryLabel(category: Category): string {
-    return `${category.name} ${CATEGORY_GENDER[category.gender]}`;
+    return categoryName(category);
   }
 
   protected seasonName(id: number): string {

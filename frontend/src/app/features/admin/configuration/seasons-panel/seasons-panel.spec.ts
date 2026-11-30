@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Season } from '../configuration.models';
+import { Season } from '../../../configuration/configuration.models';
 import { SeasonsPanel } from './seasons-panel';
 
 const URL = '/api/v1/seasons';

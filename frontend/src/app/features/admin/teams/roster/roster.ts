@@ -24,7 +24,7 @@ import { applyProblem, errorMessage } from '../../../../shared/admin/problem';
 import { PeopleApi } from '../../people/people.api';
 import { Person } from '../../people/people.models';
 import { TeamsApi } from '../teams.api';
-import { Membership, MembershipType, POSITIONS, Team } from '../teams.models';
+import { Membership, MembershipType, POSITIONS, Team } from '../../../teams/teams.models';
 
 /**
  * Plantilla de un equipo (H17): jugadores con dorsal y posición, y entrenadores. Se añade gente

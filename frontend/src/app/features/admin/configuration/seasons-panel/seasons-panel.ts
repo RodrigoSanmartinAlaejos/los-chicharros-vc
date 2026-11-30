@@ -1,7 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ConfigurationApi } from '../configuration.api';
-import { Season, SeasonRequest } from '../configuration.models';
+import { Season, SeasonRequest } from '../../../configuration/configuration.models';
 import { CrudPanel } from '../crud-panel';
 
 /** Temporadas: solo una puede estar activa; la API desactiva la anterior al activar otra. */

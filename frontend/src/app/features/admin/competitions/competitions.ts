@@ -10,9 +10,9 @@ import {
 import { forkJoin } from 'rxjs';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
 import { ConfigurationApi } from '../configuration/configuration.api';
-import { CATEGORY_GENDER, Category, Season } from '../configuration/configuration.models';
+import { categoryName, Category, Season } from '../../configuration/configuration.models';
 import { CompetitionsApi } from './competitions.api';
-import { Competition, CompetitionRequest } from './competitions.models';
+import { Competition, CompetitionRequest } from '../../competitions/competitions.models';
 import { RouterLink } from '@angular/router';
 import { Matchdays } from './matchdays/matchdays';
 
@@ -109,7 +109,7 @@ export class Competitions implements OnInit {
   }
 
   protected categoryName(category: Category): string {
-    return `${category.name} ${CATEGORY_GENDER[category.gender]}`;
+    return categoryName(category);
   }
 
   protected seasonName(id: number): string {

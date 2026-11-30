@@ -8,7 +8,7 @@ import {
   MatchdayRequest,
   Standing,
   StandingRequest,
-} from './competitions.models';
+} from '../../competitions/competitions.models';
 
 const COMPETITIONS = '/api/v1/competitions';
 const MATCHDAYS = '/api/v1/matchdays';

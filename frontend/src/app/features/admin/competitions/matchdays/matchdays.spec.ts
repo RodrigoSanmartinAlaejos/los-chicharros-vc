@@ -1,8 +1,8 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Season } from '../../configuration/configuration.models';
-import { Matchday } from '../competitions.models';
+import { Season } from '../../../configuration/configuration.models';
+import { Matchday } from '../../../competitions/competitions.models';
 import { Matchdays } from './matchdays';
 
 const SEASON: Season = {

@@ -5,7 +5,7 @@ import { Observable, catchError, map, of, startWith } from 'rxjs';
 import { DEFAULT_DESCRIPTION, SITE_NAME } from '../../core/page-title.strategy';
 import { OpenGraphService } from '../../core/seo/open-graph.service';
 import { clubDayMonth, formatClubTime } from '../../shared/club-time';
-import { CATEGORY_GENDER } from '../admin/configuration/configuration.models';
+import { categoryName } from '../configuration/configuration.models';
 import type { Match } from '../admin/matches/matches.models';
 import { PublicMatchesApi } from '../matches/matches.api';
 import { PublicNewsApi } from '../news/news.api';
@@ -56,8 +56,7 @@ export class Home {
 
   /** «Cadete femenina · J5». */
   protected competitionLine(match: Match): string {
-    const category = match.homeTeam.category;
-    return `${category.name} ${CATEGORY_GENDER[category.gender]} · J${match.matchdayNumber}`;
+    return `${categoryName(match.homeTeam.category)} · J${match.matchdayNumber}`;
   }
 
   protected day(match: Match): { day: string; month: string } {

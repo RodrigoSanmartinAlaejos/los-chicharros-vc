@@ -1,9 +1,9 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
-import { Competition } from '../competitions/competitions.models';
-import { Category, Season, Venue } from '../configuration/configuration.models';
-import { TeamSummary } from '../teams/teams.models';
+import { Competition } from '../../competitions/competitions.models';
+import { Category, Season, Venue } from '../../configuration/configuration.models';
+import { TeamSummary } from '../../teams/teams.models';
 import { Matches } from './matches';
 import { Match, MatchdaySchedule } from './matches.models';
 

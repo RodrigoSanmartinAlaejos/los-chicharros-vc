@@ -20,9 +20,9 @@ import {
   Validators,
 } from '@angular/forms';
 import { applyProblem, errorMessage } from '../../../../shared/admin/problem';
-import { Season } from '../../configuration/configuration.models';
+import { Season } from '../../../configuration/configuration.models';
 import { CompetitionsApi } from '../competitions.api';
-import { Matchday } from '../competitions.models';
+import { Matchday } from '../../../competitions/competitions.models';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE_FORMAT = new Intl.DateTimeFormat('es-ES', {

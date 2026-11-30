@@ -13,9 +13,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, switchMap } from 'rxjs';
 import { errorMessage } from '../../../../shared/admin/problem';
 import { TeamsApi } from '../../teams/teams.api';
-import { TeamSummary } from '../../teams/teams.models';
+import { TeamSummary } from '../../../teams/teams.models';
 import { CompetitionsApi } from '../competitions.api';
-import { Competition, Standing, StandingRequest } from '../competitions.models';
+import { Competition, Standing, StandingRequest } from '../../../competitions/competitions.models';
 
 /** Columnas numéricas de cada fila, en el orden de la tabla. */
 const COLUMNS = [

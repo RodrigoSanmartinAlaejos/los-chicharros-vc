@@ -6,7 +6,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { ConfigurationApi } from '../configuration.api';
-import { Venue, VenueRequest } from '../configuration.models';
+import { Venue, VenueRequest } from '../../../configuration/configuration.models';
 import { CrudPanel } from '../crud-panel';
 
 /** Instalaciones: nombre, dirección y, si se conocen, coordenadas para el mapa. */

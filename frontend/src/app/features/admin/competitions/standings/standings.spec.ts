@@ -2,9 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { Category } from '../../configuration/configuration.models';
-import { TeamSummary } from '../../teams/teams.models';
-import { Competition, Standing } from '../competitions.models';
+import { Category } from '../../../configuration/configuration.models';
+import { TeamSummary } from '../../../teams/teams.models';
+import { Competition, Standing } from '../../../competitions/competitions.models';
 import { Standings } from './standings';
 
 const CADETE_F: Category = { id: 6, name: 'Cadete', gender: 'FEMALE', sortOrder: 6 };
