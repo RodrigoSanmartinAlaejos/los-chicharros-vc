@@ -135,8 +135,44 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/competitions/standings/standings-page').then((m) => m.StandingsPage),
       },
-      // Provisionales: H07 (#51), H08 (#52)
-      { path: 'club', title: 'Club', loadComponent: comingSoon },
+      {
+        path: 'club',
+        loadComponent: () =>
+          import('./features/club/club-shell/club-shell').then((m) => m.ClubShell),
+        children: [
+          {
+            path: '',
+            title: 'El club',
+            data: {
+              description:
+                'Historia, escudo y colores de Los Chicharros V.C., club de voleibol de Santa Cruz de Tenerife desde 1998.',
+            },
+            loadComponent: () =>
+              import('./features/club/club-history/club-history').then((m) => m.ClubHistory),
+          },
+          {
+            path: 'instalaciones',
+            title: 'Instalaciones',
+            data: {
+              description:
+                'Los pabellones donde entrenan y juegan los equipos de Los Chicharros V.C.',
+            },
+            loadComponent: () =>
+              import('./features/club/club-venues/club-venues').then((m) => m.ClubVenues),
+          },
+          {
+            path: 'apuntate',
+            title: 'Apúntate',
+            data: {
+              description:
+                'Categorías de la temporada 2026-27 por año de nacimiento y cómo apuntarse a Los Chicharros V.C.',
+            },
+            loadComponent: () =>
+              import('./features/club/club-join/club-join').then((m) => m.ClubJoin),
+          },
+        ],
+      },
+      // Provisional: H08 (#52)
       { path: 'privacidad', title: 'Privacidad', loadComponent: comingSoon },
       { path: 'aviso-legal', title: 'Aviso legal', loadComponent: comingSoon },
       { path: 'cookies', title: 'Cookies', loadComponent: comingSoon },

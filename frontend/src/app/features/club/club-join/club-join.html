@@ -1,0 +1,35 @@
+<h1>Apúntate</h1>
+<p class="lead">
+  Tenemos equipos masculinos y femeninos en todas las categorías. No hace falta experiencia: los
+  primeros entrenamientos son de prueba.
+</p>
+
+<h2>Categorías de la temporada 2026-27</h2>
+<div class="table-card">
+  <table>
+    <caption class="visually-hidden">
+      Categorías y años de nacimiento
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Categoría</th>
+        <th scope="col">Años de nacimiento</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (category of categories; track category.name) {
+        <tr>
+          <th scope="row">{{ category.name }}</th>
+          <td>{{ category.years }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+<h2>Cómo contactar</h2>
+<p>
+  Escríbenos a <a [href]="'mailto:' + club.email">{{ club.email }}</a> con el nombre, la fecha de
+  nacimiento y, si es menor, los datos de contacto de su padre, madre o tutor. Te diremos el horario
+  de su categoría y en qué <a routerLink="/club/instalaciones">pabellón</a> entrena.
+</p>

@@ -1,0 +1,35 @@
+@use '../../../../styles/tokens' as *;
+
+h1 {
+  margin: 0 0 var(--space-4);
+}
+
+.venues {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include from($breakpoint-md) {
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 50rem;
+  }
+}
+
+.venue {
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+
+  h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-h3);
+  }
+
+  address {
+    color: var(--color-text-secondary);
+    font-style: normal;
+  }
+}

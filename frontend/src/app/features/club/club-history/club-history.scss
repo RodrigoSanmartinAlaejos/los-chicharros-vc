@@ -1,0 +1,36 @@
+.intro {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.intro__crest {
+  flex: none;
+  width: 5rem;
+  height: auto;
+}
+
+.intro__lead {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+}
+
+.prose {
+  max-width: 44rem;
+}
+
+.social {
+  display: flex;
+  gap: var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.prose .social li {
+  margin: 0;
+}
