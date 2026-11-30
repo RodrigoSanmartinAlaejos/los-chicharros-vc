@@ -1,0 +1,33 @@
+<div class="fixture">
+  <time class="fixture__when" [attr.datetime]="match().startsAt">
+    <span class="fixture__day">{{ when().day }}</span>&ngsp; <span>{{ when().month }}</span>&ngsp;
+    <span>{{ when().time }}</span>
+  </time>
+  <div class="fixture__info">
+    <span class="meta">{{ competition() }}</span>
+    <span class="team" [class.team--own]="match().homeTeam.ownClub">{{
+      match().homeTeam.name
+    }}</span>
+    <span class="team" [class.team--own]="match().awayTeam.ownClub">{{
+      match().awayTeam.name
+    }}</span>
+    <span class="meta">{{ match().venue?.name ?? 'Fuera de casa' }}</span>
+  </div>
+  @switch (match().status) {
+    @case ('POSTPONED') {
+      <span class="badge badge--warning">Aplazado</span>
+    }
+    @case ('CANCELLED') {
+      <span class="badge badge--muted">Cancelado</span>
+    }
+    @case ('FINISHED') {
+      @if (finished()) {
+        <span class="fixture__result"
+          ><span class="visually-hidden">Resultado: </span>{{ match().homeSets }}-{{
+            match().awaySets
+          }}</span
+        >
+      }
+    }
+  }
+</div>

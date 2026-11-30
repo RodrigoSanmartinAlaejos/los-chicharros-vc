@@ -113,8 +113,15 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/teams/team-detail/team-detail').then((m) => m.TeamDetail),
       },
-      // Provisionales: H05 (#49), H06 (#50), H07 (#51), H08 (#52)
-      { path: 'calendario', title: 'Calendario', loadComponent: comingSoon },
+      {
+        path: 'calendario',
+        title: 'Calendario',
+        data: {
+          description: 'Próximos partidos de Los Chicharros V.C., con fecha, hora y pabellón.',
+        },
+        loadComponent: () => import('./features/matches/calendar/calendar').then((m) => m.Calendar),
+      },
+      // Provisionales: H06 (#50), H07 (#51), H08 (#52)
       { path: 'clasificacion', title: 'Clasificación', loadComponent: comingSoon },
       { path: 'club', title: 'Club', loadComponent: comingSoon },
       { path: 'privacidad', title: 'Privacidad', loadComponent: comingSoon },
