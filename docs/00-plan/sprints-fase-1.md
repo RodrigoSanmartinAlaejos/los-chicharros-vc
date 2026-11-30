@@ -1,6 +1,6 @@
 # Plan de sprints de la fase 1
 
-Última revisión: 2026-11-29.
+Última revisión: 2026-11-30.
 
 Cómo se reparte el trabajo de la fase 1 (MVP público) en sprints de dos semanas, sin fechas. Es el entregable del paso 12 de la planificación y cierra la fase 0. Las historias están en [historias de la fase 1](../02-requisitos/historias-fase-1.md); las tareas técnicas, que no son historias, se crean como issues con la plantilla de tarea técnica.
 
@@ -8,7 +8,7 @@ Cómo se reparte el trabajo de la fase 1 (MVP público) en sprints de dos semana
 
 - Dedicación: de 5 a 10 horas por semana, es decir, de 10 a 20 horas por sprint.
 - Estimación inicial: **1 punto ≈ 1,5 horas**, así que caben **de 7 a 13 puntos por sprint**; el plan apunta a la parte alta y se recorta si no da tiempo.
-- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0 a 6 terminaron completos con 8, 13, 13, 12, 13, 12 y 13 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
+- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0 a 7 terminaron completos con 8, 13, 13, 12, 13, 12, 13 y 13 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
 - Total de la fase: 21 historias y 15 tareas técnicas, **124 puntos** en 11 sprints.
 
 ## Sprints
@@ -149,6 +149,22 @@ Terminado el 2026-11-29 con 13 de 13 puntos; objetivo cumplido.
   - Las primeras páginas públicas usan modelos del panel (partidos y equipos): las historias de equipos (#48) y calendario (#49) los pasan a `features/` antes de añadir más páginas que dependan de ellos.
   - Los datos de ejemplo de `dev` se generan con la fecha de corte por defecto (20 de diciembre): hoy hay partidos de diciembre ya finalizados y los próximos de la portada empiezan en enero. Para una demo con la fecha real, regenerar los datos con `node scripts/datos-ejemplo/generar.mjs --corte=<hoy>` y después las semillas.
   - Las imágenes nuevas para la carpeta del usuario se copian como texto en base64 y se decodifican allí: escribir el base64 a mano en un comando perdió caracteres.
+
+### Sprint 7: noticia, equipos y calendario públicos
+
+Terminado el 2026-11-30 con 13 de 13 puntos; objetivo cumplido.
+
+- **Demo:** cada noticia tiene su página (`/noticias/{slug}`) con imagen, fecha, entradilla y cuerpo, un botón «Compartir» (el menú del sistema en el móvil o copiar el enlace) y, al compartirla, el título, el resumen y la imagen de la noticia; un borrador o un enlace que no existe responden 404. `/equipos` reúne los diez equipos del club de la temporada activa, de alevín a sénior, y la ficha de cada uno (`/equipos/{id}`) enseña la temporada y la liga, los entrenadores aparte y la plantilla por dorsal con nombre, inicial del apellido y posición; sin consentimiento de imagen sale un avatar genérico. `/calendario` lista los partidos del club desde hoy agrupados por día, con la hora de Canarias, los aplazados y cancelados marcados, filtros de equipo y pabellón en la URL y «Ver más partidos»; «Ver calendario» en la ficha de un equipo lo abre ya filtrado. Todo se pinta en el servidor sin repetir peticiones al cargar, y los modelos de configuración, equipos, competiciones y partidos ya están en la parte pública.
+
+  <img src="../assets/demos/sprint-7-noticia-movil.png" width="200" alt="Demo del sprint 7: detalle de una noticia en móvil">
+  <img src="../assets/demos/sprint-7-equipo-movil.png" width="200" alt="Demo del sprint 7: ficha de equipo con entrenador y plantilla en móvil">
+  <img src="../assets/demos/sprint-7-calendario-escritorio.png" width="640" alt="Demo del sprint 7: calendario filtrado por el cadete femenino, agrupado por días">
+
+- **Qué mejorar:**
+  - Tras `gh pr merge --auto`, `gh pr checks --watch` dice «no checks reported» si la CI aún no ha arrancado y sale al momento; pasó en el #48 y en el #49, y el `git pull` llegó antes del merge. Los comandos de cada PR esperan ahora unos segundos antes de vigilar los checks.
+  - No copiar una historia a la carpeta del usuario sobre un `develop` viejo: el #49 tocaba ficheros del #48 y el `git pull` habría chocado con ellos. Antes de copiar se comprueba que el `develop` local está al día.
+  - Las ramas locales se acumulaban porque `--delete-branch` solo borra la remota cuando el merge es automático: se borraron 17 y ahora los comandos terminan con `git branch -D`.
+  - Mover modelos del panel a la parte pública en tres historias seguidas hizo diffs grandes con muchos `import` cambiados; cuando una pantalla pública vaya a usar algo del panel, conviene moverlo en la primera historia que lo necesite.
 
 ## Tareas técnicas
 
