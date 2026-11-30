@@ -1,0 +1,65 @@
+@use '../../../../styles/tokens' as *;
+
+h1 {
+  margin: 0 0 var(--space-4);
+}
+
+.filters {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+
+  @include from($breakpoint-md) {
+    grid-template-columns: repeat(2, minmax(0, 18rem));
+  }
+}
+
+.day {
+  margin-bottom: var(--space-5);
+
+  h2 {
+    margin: 0 0 var(--space-3);
+  }
+}
+
+// Lista dentro de una tarjeta, con separadores entre partidos
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+
+  @include from($breakpoint-md) {
+    max-width: 40rem;
+  }
+
+  > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.more {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+
+  p {
+    margin: 0;
+  }
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4) 0;
+
+  p {
+    margin: 0;
+  }
+}

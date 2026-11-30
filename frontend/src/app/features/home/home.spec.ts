@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { clubToday } from '../../shared/club-time';
-import type { Match } from '../admin/matches/matches.models';
+import { Match } from '../matches/matches.models';
 import { NewsSummary } from '../news/news.models';
 import { Home } from './home';
 

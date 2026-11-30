@@ -34,6 +34,13 @@ const DATE_LONG = new Intl.DateTimeFormat('es-ES', {
   timeZone: CLUB_ZONE,
 });
 
+const WEEKDAY = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  timeZone: CLUB_ZONE,
+});
+
 const TIME = new Intl.DateTimeFormat('es-ES', {
   hour: '2-digit',
   minute: '2-digit',
@@ -68,6 +75,19 @@ export function formatClubDateText(iso: string): string {
 /** «14 de noviembre de 2026»: el día del club, escrito entero (detalle de noticia). */
 export function formatClubDateLong(iso: string): string {
   return DATE_LONG.format(new Date(iso));
+}
+
+/** «Sábado 21 de noviembre»: el día del club como cabecera del calendario. */
+export function formatClubWeekday(iso: string): string {
+  const parts = WEEKDAY.formatToParts(new Date(iso));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  const weekday = part('weekday');
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${part('day')} de ${part('month')}`;
+}
+
+/** «2026-11-21»: el día del club en que cae ese instante, para agrupar por días. */
+export function clubDay(iso: string): string {
+  return toClubInput(iso).slice(0, 10);
 }
 
 /** Día y mes del club por separado, para apilarlos: `{ day: '21', month: 'nov' }`. */

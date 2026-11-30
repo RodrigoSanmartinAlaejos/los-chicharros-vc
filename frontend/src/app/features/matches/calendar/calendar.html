@@ -1,0 +1,70 @@
+<h1>Calendario</h1>
+
+<div class="filters">
+  <div class="field">
+    <label for="calendar-team">Equipo</label>
+    <select id="calendar-team" (change)="filter('equipo', $any($event.target).value)">
+      <option value="" [selected]="filters().teamId === null">Todos los equipos</option>
+      @for (team of teams(); track team.id) {
+        <option [value]="team.id" [selected]="filters().teamId === team.id">
+          {{ team.label }}
+        </option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="calendar-venue">Pabellón</label>
+    <select id="calendar-venue" (change)="filter('pabellon', $any($event.target).value)">
+      <option value="" [selected]="filters().venueId === null">Todos los pabellones</option>
+      @for (venue of venues(); track venue.id) {
+        <option [value]="venue.id" [selected]="filters().venueId === venue.id">
+          {{ venue.name }}
+        </option>
+      }
+    </select>
+  </div>
+</div>
+
+@switch (state().status) {
+  @case ('loading') {
+    <p class="state" role="status">Cargando partidos…</p>
+  }
+  @case ('error') {
+    <p class="state" role="alert">
+      No se han podido cargar los partidos. Prueba otra vez dentro de un momento.
+    </p>
+  }
+  @default {
+    @if (days().length === 0) {
+      <div class="state">
+        @if (filtered()) {
+          <p>No hay partidos próximos con estos filtros.</p>
+          <a class="button" routerLink="/calendario">Quitar los filtros</a>
+        } @else {
+          <p>No hay partidos programados por ahora.</p>
+        }
+      </div>
+    } @else {
+      @for (day of days(); track day.key) {
+        <section class="day" [attr.aria-labelledby]="'dia-' + day.key">
+          <h2 [id]="'dia-' + day.key">{{ day.label }}</h2>
+          <ul class="list">
+            @for (match of day.matches; track match.id) {
+              <li><cv-match-item [match]="match" /></li>
+            }
+          </ul>
+        </section>
+      }
+      @if (hasMore()) {
+        <div class="more">
+          <button type="button" class="button" [disabled]="loadingMore()" (click)="loadMore()">
+            {{ loadingMore() ? 'Cargando…' : 'Ver más partidos' }}
+          </button>
+          @if (moreFailed()) {
+            <p role="alert">No se han podido cargar más partidos.</p>
+          }
+        </div>
+      }
+    }
+  }
+}

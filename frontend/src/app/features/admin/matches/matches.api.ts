@@ -1,7 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Match, MatchPatchRequest, MatchRequest, MatchdaySchedule } from './matches.models';
+import {
+  Match,
+  MatchPatchRequest,
+  MatchRequest,
+  MatchdaySchedule,
+} from '../../matches/matches.models';
 
 const URL = '/api/v1/matches';
 

@@ -4,11 +4,12 @@ import { RouterLink } from '@angular/router';
 import { Observable, catchError, map, of, startWith } from 'rxjs';
 import { DEFAULT_DESCRIPTION, SITE_NAME } from '../../core/page-title.strategy';
 import { OpenGraphService } from '../../core/seo/open-graph.service';
-import { clubDayMonth, formatClubTime } from '../../shared/club-time';
+import { clubDayMonth } from '../../shared/club-time';
 import { categoryName } from '../configuration/configuration.models';
-import type { Match } from '../admin/matches/matches.models';
+import { Match } from '../matches/matches.models';
 import { PublicMatchesApi } from '../matches/matches.api';
 import { PublicNewsApi } from '../news/news.api';
+import { MatchItem } from '../matches/match-item/match-item';
 import { NewsCard } from '../news/news-card/news-card';
 
 /** Una sección de la portada: cada una carga por su cuenta y, si falla, las demás siguen. */
@@ -25,7 +26,7 @@ const MATCHES = 5;
  */
 @Component({
   selector: 'cv-home',
-  imports: [RouterLink, NewsCard],
+  imports: [RouterLink, MatchItem, NewsCard],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -61,10 +62,6 @@ export class Home {
 
   protected day(match: Match): { day: string; month: string } {
     return clubDayMonth(match.startsAt);
-  }
-
-  protected time(match: Match): string {
-    return formatClubTime(match.startsAt);
   }
 
   /** `home`, `away` o `null` si aún no hay marcador. */

@@ -25,7 +25,7 @@ import {
   MatchStatus,
   MatchdaySchedule,
   STATUS_LABELS,
-} from './matches.models';
+} from '../../matches/matches.models';
 
 /** El visitante no puede ser el mismo equipo que el local. */
 function differentTeams(group: AbstractControl): ValidationErrors | null {

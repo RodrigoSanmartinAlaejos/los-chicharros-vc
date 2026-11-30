@@ -1,4 +1,5 @@
 import {
+  clubDay,
   clubDayMonth,
   clubToday,
   formatClubDate,
@@ -6,6 +7,7 @@ import {
   formatClubDateText,
   formatClubDateTime,
   formatClubTime,
+  formatClubWeekday,
   fromClubInput,
   toClubInput,
 } from './club-time';
@@ -44,6 +46,13 @@ describe('club-time', () => {
   it('separa el día y el mes del club', () => {
     expect(clubDayMonth('2026-11-21T17:30:00Z')).toEqual({ day: '21', month: 'nov' });
     expect(clubDayMonth('2026-10-24T23:30:00Z')).toEqual({ day: '25', month: 'oct' });
+  });
+
+  it('nombra el día del club para el calendario', () => {
+    expect(formatClubWeekday('2026-11-21T10:00:00Z')).toBe('Sábado 21 de noviembre');
+    // 23:30 UTC del 24 de octubre ya es domingo 25 en Canarias (horario de verano)
+    expect(formatClubWeekday('2026-10-24T23:30:00Z')).toBe('Domingo 25 de octubre');
+    expect(clubDay('2026-10-24T23:30:00Z')).toBe('2026-10-25');
   });
 
   it('sabe qué día es hoy en el club', () => {

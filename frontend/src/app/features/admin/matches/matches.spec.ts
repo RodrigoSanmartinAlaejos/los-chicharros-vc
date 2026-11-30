@@ -5,7 +5,7 @@ import { Competition } from '../../competitions/competitions.models';
 import { Category, Season, Venue } from '../../configuration/configuration.models';
 import { TeamSummary } from '../../teams/teams.models';
 import { Matches } from './matches';
-import { Match, MatchdaySchedule } from './matches.models';
+import { Match, MatchdaySchedule } from '../../matches/matches.models';
 
 const SEASONS: Season[] = [
   { id: 2, name: '2026-27', startDate: '2026-09-01', endDate: '2027-06-30', active: true },
