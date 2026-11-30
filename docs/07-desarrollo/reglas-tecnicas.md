@@ -82,7 +82,7 @@ Protección de ramas en GitHub (*Settings → Rules*), igual para `main` y `deve
 - [ ] En `main`: solo merge commit, sin historial lineal, para que cada release y cada hotfix queden como un commit propio, fácil de etiquetar y de revertir de una vez. Un `hotfix/*` entra en `main` con merge commit y vuelve a `develop` con otro PR (squash)
 - [ ] En `main`, además: el despliegue a producción exige aprobación manual (GitHub Environments → *Required reviewers*)
 
-La comprobación `e2e` (Playwright) no se ejecuta en cada PR: es obligatoria solo en el PR de release `develop → main`.
+La comprobación `e2e` (Playwright) no se ejecuta en cada PR: corre solo en los PR hacia `main`, donde es obligatoria (en el ruleset de `main` desde el #93).
 
 Release, paso a paso: se congela `develop`, se prueba en `staging` con la checklist y los E2E, se abre el PR `develop → main`, se fusiona, se crea la etiqueta y la release con el changelog, y se despliega a producción.
 

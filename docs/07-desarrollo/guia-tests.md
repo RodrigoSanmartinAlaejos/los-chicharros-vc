@@ -1,6 +1,6 @@
 # Guía de tests
 
-Última revisión: 2026-11-26.
+Última revisión: 2026-11-30.
 
 Esta guía explica cómo se escribe, dónde vive y cómo se ejecuta cada tipo de test del proyecto. Las [pautas](../00-plan/pautas-proyecto.md) dicen qué tests exige la Definition of Done, y las [reglas técnicas](reglas-tecnicas.md) fijan los nombres y los entornos. La [matriz de permisos](../02-requisitos/matriz-permisos.md) es la fuente de los tests de seguridad.
 
@@ -305,43 +305,40 @@ pnpm test --coverage         # con informe de cobertura en frontend/coverage/
 
 | Fichero | Flujo | Desde la fase |
 | --- | --- | --- |
-| `login.spec.ts` | Entrar, ver el área privada, salir | 1 |
-| `publish-news.spec.ts` | Publicar una noticia y verla en la portada | 1 |
-| `result-standings.spec.ts` | Introducir un resultado y ver la clasificación actualizada | 3 |
-| `callup-response.spec.ts` | Responder a una convocatoria | 3 |
+| `login.spec.ts` | Entrar en el panel, verlo y salir; con una contraseña mala no entra | 1 |
+| `publicar-noticia.spec.ts` | Publicar una noticia en el panel y verla en `/noticias` y en su página | 1 |
+| `resultado.spec.ts` | Poner el marcador de un partido en `/gestion/partidos` y verlo en los resultados de su jornada en `/clasificacion` (en la fase 3, además, la tabla calculada) | 1 |
+| `ssr.spec.ts` | Con `javaScriptEnabled: false`, la portada y `/noticias` llegan renderizadas desde el servidor, y una ruta que no existe da 404 | 1 |
+| `convocatoria.spec.ts` | Responder a una convocatoria | 3 |
 
-Más un test de SSR: abre una página pública con `javaScriptEnabled: false` y comprueba que el contenido viene ya renderizado por el servidor.
-
-**Preparación** (una vez, en su propio issue):
-
-```bash
-pnpm add -D @playwright/test
-pnpm exec playwright install chromium    # en la CI: --with-deps
-```
-
-`frontend/playwright.config.ts` lee la URL de `E2E_BASE_URL` (por defecto `http://localhost:4000`), usa solo Chromium, guarda la traza en el primer reintento (`trace: 'on-first-retry'`) y pone `retries: 0` en local y `1` en la CI. Un test que solo pasa al reintentar sale como *flaky* en el informe y se abre un issue. Los E2E tienen su propio `tsconfig` para que Vitest no los recoja.
+**Montaje** (#93): `@playwright/test` en `frontend`. `frontend/playwright.config.ts` lee la URL de `E2E_BASE_URL` (por defecto `http://localhost:4000`), usa solo Chromium con la zona horaria de Canarias, guarda la traza en el primer reintento (`trace: 'on-first-retry'`) y pone `retries: 0` en local y `1` en la CI. Un test que solo pasa al reintentar sale como *flaky* en el informe y se abre un issue. Los E2E tienen su propio `e2e/tsconfig.json` para que Vitest no los recoja; `pnpm lint` y Prettier sí los revisan.
 
 **Cómo se escriben:**
 
 - Los localizadores, por rol y texto: `getByRole`, `getByLabel`, `getByText`. `data-testid` solo cuando no hay una forma accesible, y entonces probablemente falta una etiqueta.
 - Nunca `waitForTimeout`: las aserciones de Playwright (`await expect(...).toBeVisible()`) ya esperan.
-- La sesión se abre una vez por rol en un proyecto de *setup* que guarda el estado en `e2e/.auth/<rol>.json` (en `.gitignore`), y cada test lo reutiliza con `test.use({ storageState })`. Así no se choca con el límite de intentos del login.
-- Cada test crea lo que necesita con un nombre único (con `Date.now()`) y no depende de otros tests.
-- Usuarios: en la fase 1, el administrador de `ADMIN_EMAIL` y `ADMIN_PASSWORD`. Desde la fase 2, la semilla de `dev` y `staging` tiene un usuario por rol (`<rol>@example.com`) con la contraseña de `E2E_PASSWORD`. En `prod` no existen.
+- Se importan `test` y `expect` de `e2e/fixtures.ts`, que añade dos fixtures:
+  - `admin`: la página con la sesión del administrador abierta. Cada test hace su propio login por la API (una petición) y **no se reutiliza un `storageState` guardado**: el refresh token rota en cada renovación, y dos tests con la misma cookie harían que la API la viera reutilizada y cerrara todas las sesiones (H10).
+  - `api`: llamadas a la API como administrador (un login por worker) para preparar los datos; lo registrado con `api.cleanup(ruta)` se borra al acabar, aunque el test falle.
+- Cada test crea lo que necesita con un nombre único (con `Date.now()`), no depende de otros tests y deja la base como estaba: se puede ejecutar contra la base de `dev` de cada uno.
+- Usuarios: en la fase 1, el administrador de `ADMIN_EMAIL` y `ADMIN_PASSWORD` (en local, del `.env` de la raíz). Desde la fase 2, la semilla de `dev` y `staging` tiene un usuario por rol (`<rol>@example.com`) con la contraseña de `E2E_PASSWORD`. En `prod` no existen.
+- `/auth/**` admite 20 peticiones por minuto por IP (H11) y un pase completo gasta unas 10. Si se repite enseguida, el login responde «Demasiados intentos»: esperar un minuto o arrancar la API con `APP_LOGINPROTECTION_REQUESTSPERMINUTE=200`, como hace la CI.
 - Los emails de los flujos (invitación, recuperar contraseña) se leen de la API de Mailpit (`http://localhost:8025/api/v1/`).
 
 ```ts
-test.use({ storageState: 'e2e/.auth/admin.json' });
+import { expect, test } from './fixtures';
 
-test('should show the news on the home page when an editor publishes it', async ({ page }) => {
+test('una noticia publicada en el panel sale en el listado', async ({ admin: page, api }) => {
   const title = `Victoria en casa ${Date.now()}`;
 
-  await page.goto('/admin/noticias/nueva');
+  await page.goto('/gestion/noticias/nueva');
   await page.getByLabel('Título').fill(title);
-  await page.getByLabel('Cuerpo').fill('Ganamos 3-1.');
+  // … resumen, tipo y cuerpo
   await page.getByRole('button', { name: 'Publicar' }).click();
+  await expect(page.getByText('Publicada', { exact: true })).toBeVisible();
+  api.cleanup(`/news/${page.url().split('/').pop()}`);
 
-  await page.goto('/');
+  await page.goto('/noticias');
   await expect(page.getByRole('link', { name: title })).toBeVisible();
 });
 ```
@@ -351,14 +348,15 @@ test('should show the news on the home page when an editor publishes it', async 
 ```bash
 docker compose up -d                                  # MySQL y Mailpit
 cd backend && ./mvnw spring-boot:run                  # API con perfil dev y semilla
-cd frontend && pnpm build && API_URL=http://localhost:8080 pnpm serve:ssr:frontend
-cd frontend && pnpm exec playwright test              # todos
-pnpm exec playwright test publish-news.spec.ts        # uno
+cd frontend && pnpm build && pnpm serve:ssr:frontend  # SSR en el 4000 (lee el .env de la raíz)
+cd frontend && pnpm exec playwright install chromium  # una vez
+pnpm exec playwright test                             # todos
+pnpm exec playwright test resultado.spec.ts           # uno
 pnpm exec playwright test --ui                        # modo visual para depurar
-pnpm exec playwright show-report                      # informe del último pase
+pnpm exec playwright show-report                      # informe del último pase (en la CI)
 ```
 
-**En la CI:** el job `e2e` solo corre en los PR con base `main`. Levanta MySQL con Docker Compose, arranca el jar de la API y el servidor SSR, ejecuta Playwright y, si falla, sube `playwright-report/` y las trazas como artefacto.
+**En la CI:** el job `e2e` de `ci.yml` solo corre en los PR con base `main` y es una comprobación obligatoria de esa rama (`.github/rulesets/main.json`). Levanta MySQL con Docker Compose, arranca el jar de la API con el perfil `dev` (semillas) y el SSR compilado, instala Chromium y ejecuta Playwright; si falla, sube como artefacto `playwright-report` el informe, las trazas y los logs de la API y del SSR.
 
 ## Smoke
 
@@ -470,6 +468,6 @@ Cada punto es un issue propio:
 - [x] `AbstractIntegrationTest`, `DatabaseCleaner` y las implementaciones de prueba de `EmailSender` e `ImageStorage` (#87)
 - [x] `AuthTokens`, con el login (#53)
 - [x] Workflows de la CI: `backend-build`, `backend-test`, `frontend-lint` y `frontend-test` (#12)
-- [ ] Playwright: dependencia, `playwright.config.ts`, proyecto de *setup*, los E2E de la fase 1 y el job `e2e` en el PR de release (#93)
+- [x] Playwright: dependencia, `playwright.config.ts`, fixtures de sesión y datos, los E2E de la fase 1 y el job `e2e` en el PR de release (#93)
 - [x] `scripts/smoke.sh` y `.github/workflows/smoke.yml` (#92)
 - [ ] `perf/public-read.js`, cuando exista `staging` (#125, fase 2)
