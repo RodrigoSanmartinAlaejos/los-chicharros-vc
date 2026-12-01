@@ -119,7 +119,7 @@ Comprobación: `SELECT (SELECT COUNT(*) FROM club_prod.teams), (SELECT COUNT(*) 
 - Smoke: variables `WEB_URL` y `API_URL` en el entorno `prod` de GitHub (*Settings → Environments → prod → Variables*) y **Actions → Smoke → Run workflow** con `prod`.
 - Login del administrador en `/gestion` y subida de una imagen (llega a `los-chicharros/prod` en Cloudinary).
 - Búsqueda de personas con y sin tildes (colación `utf8mb4_0900_ai_ci`).
-- IP real: tras 5 fallos de login seguidos desde un equipo, otro equipo (o el móvil sin wifi) sigue pudiendo entrar con el mismo email. Si los dos quedan bloqueados, la API no está recibiendo `X-Client-IP`.
+- IP real: 6 intentos de login seguidos con un email inventado; el sexto deja en los logs de la API `Login rechazado: demasiados intentos fallidos desde <IP>`, y esa IP tiene que ser la pública del equipo (https://ifconfig.me). Una `10.x` es el proxy interno de Render y una `104.x` o `172.6x.x` es Cloudflare: `TRUST_PROXY` cuenta mal los saltos. La página siempre dice «Email o contraseña incorrectos», también bloqueada.
 - Memoria de la API en **Metrics** del panel de Render tras navegar un rato: si pasa del 80 % (unos 410 MB), se ajustan las opciones de la JVM del `Dockerfile`.
 
 ## Problemas del primer despliegue
@@ -128,6 +128,7 @@ Comprobación: `SELECT (SELECT COUNT(*) FROM club_prod.teams), (SELECT COUNT(*) 
 - **Despliegue colgado en «in progress» con `Request for: http://…/ was aborted` cada 5 segundos**: la comprobación de salud pedía `/`, que el SSR pinta llamando a la API; si la API está dormida tarda casi un minuto en despertar y Render corta a los 5 segundos. La comprobación pide ahora `/escudo.svg`, que sirve Express sin Angular ni API.
 - **`ADMIN_EMAIL` mal escrito**: el administrador se crea solo en el primer arranque de la API; cambiar después `ADMIN_EMAIL` o `ADMIN_PASSWORD` no cambia la cuenta. Se corrigió el email con un `UPDATE club_prod.users SET email = '<email en minúsculas>', updated_at = NOW(6) WHERE id = 1;` en el SQL Editor (único cambio a mano en `prod`, porque el panel aún no permite cambiar el email del administrador).
 - **«Received "x-forwarded-proto" header but "trustProxyHeaders" was not set up»**: Angular 22 no se fía de las cabeceras del proxy si no se le dice; `server.ts` acepta `x-forwarded-proto` y `x-forwarded-for` (el host lo sigue validando `NG_ALLOWED_HOSTS`).
+- **La API veía `10.24.x.x` como IP de todos los visitantes**: con `TRUST_PROXY=1`, Express se quedaba con la IP del proxy interno de Render; con `2`, con la de Cloudflare (`104.23.x.x`). Delante del SSR hay tres saltos (Cloudflare → proxy de Render → SSR), así que va `TRUST_PROXY=3`, comprobado con la prueba de la IP real. Render no limpia el `X-Forwarded-For` que manda el navegador, pero lo deja a la izquierda y Express cuenta desde la derecha: no se puede falsear.
 
 ## Arranque en frío
 

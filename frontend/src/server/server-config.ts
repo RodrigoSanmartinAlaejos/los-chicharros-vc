@@ -10,8 +10,8 @@ export interface ServerConfig {
   /** Entorno (`APP_ENV`); `dev` si no se indica. */
   readonly appEnv: AppEnv;
   /**
-   * Proxies delante del servidor cuyo `X-Forwarded-For` se acepta (`TRUST_PROXY`): `1` en Render,
-   * que pone uno; `false` en local, donde el cliente llega directo.
+   * Proxies delante del servidor cuyo `X-Forwarded-For` se acepta (`TRUST_PROXY`): `3` en Render
+   * (Cloudflare y su proxy interno); `false` en local, donde el cliente llega directo.
    */
   readonly trustProxy: number | false;
   /**
