@@ -14,7 +14,13 @@ import { wakeApi } from './server/wake-api';
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
 const app = express();
-const angularApp = new AngularNodeAppEngine();
+// Render pone delante un proxy con HTTPS y manda X-Forwarded-Proto y X-Forwarded-For: sin confiar
+// en ellas, Angular construiría las URL de la petición con http (Open Graph, enlaces absolutos) y
+// avisaría en cada visita. El host lo sigue validando NG_ALLOWED_HOSTS, y la IP del cliente la
+// calcula Express con TRUST_PROXY
+const angularApp = new AngularNodeAppEngine({
+  trustProxyHeaders: ['x-forwarded-proto', 'x-forwarded-for'],
+});
 
 // La configuración se lee al usarla: si falta API_URL, el resto de la web sigue funcionando y el
 // error sale en el log y en las peticiones a la API.
