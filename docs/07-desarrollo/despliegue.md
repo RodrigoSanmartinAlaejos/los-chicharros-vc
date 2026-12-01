@@ -109,7 +109,7 @@ Comprobación: `SELECT (SELECT COUNT(*) FROM club_prod.teams), (SELECT COUNT(*) 
    | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Administrador inicial (contraseña de 12 caracteres o más, distinta de la de `dev`) |
    | `CLOUDINARY_URL` | Una clave de API propia de producción (Cloudinary → *Settings* → *API Keys* → *Generate New API Key*), en formato `cloudinary://<key>:<secret>@<cloud>` |
 
-   `JWT_SECRET` y `PROXY_SECRET` los genera Render; `API_URL`, `NG_ALLOWED_HOSTS` y el `PROXY_SECRET` del SSR salen de los propios servicios.
+   `JWT_SECRET` y `PROXY_SECRET` los genera Render; `API_URL` y el `PROXY_SECRET` del SSR salen de la API. `NG_ALLOWED_HOSTS` va escrito en `render.yaml` (`los-chicharros-web.onrender.com`): si el servicio tuviera otro nombre, hay que cambiarlo, porque Angular rechaza las peticiones a cualquier otro host («Header "host" ... is not allowed»).
 3. **Apply**. Render construye y arranca los dos servicios (la API tarda varios minutos en construir la imagen la primera vez).
 4. Comprobar `https://<api>.onrender.com/actuator/health` (`{"status":"UP"}`) y la portada en `https://<web>.onrender.com`.
 5. En cada servicio, **Settings → Deploy Hook**: copiar la URL y guardarla como secreto del entorno `prod` de GitHub (#95). Quien tiene esa URL puede desplegar: no se comparte.
@@ -121,6 +121,13 @@ Comprobación: `SELECT (SELECT COUNT(*) FROM club_prod.teams), (SELECT COUNT(*) 
 - Búsqueda de personas con y sin tildes (colación `utf8mb4_0900_ai_ci`).
 - IP real: tras 5 fallos de login seguidos desde un equipo, otro equipo (o el móvil sin wifi) sigue pudiendo entrar con el mismo email. Si los dos quedan bloqueados, la API no está recibiendo `X-Client-IP`.
 - Memoria de la API en **Metrics** del panel de Render tras navegar un rato: si pasa del 80 % (unos 410 MB), se ajustan las opciones de la JVM del `Dockerfile`.
+
+## Problemas del primer despliegue
+
+- **«Header "host" … is not allowed»**: `NG_ALLOWED_HOSTS` vacía. Se creó sacándola de `RENDER_EXTERNAL_HOSTNAME` del propio servicio y Render la añadió después del primer arranque; ahora va escrita en `render.yaml`. El servidor solo la lee al arrancar: tras cambiarla, hay que volver a desplegar.
+- **Despliegue colgado en «in progress» con `Request for: http://…/ was aborted` cada 5 segundos**: la comprobación de salud pedía `/`, que el SSR pinta llamando a la API; si la API está dormida tarda casi un minuto en despertar y Render corta a los 5 segundos. La comprobación pide ahora `/escudo.svg`, que sirve Express sin Angular ni API.
+- **`ADMIN_EMAIL` mal escrito**: el administrador se crea solo en el primer arranque de la API; cambiar después `ADMIN_EMAIL` o `ADMIN_PASSWORD` no cambia la cuenta. Se corrigió el email con un `UPDATE club_prod.users SET email = '<email en minúsculas>', updated_at = NOW(6) WHERE id = 1;` en el SQL Editor (único cambio a mano en `prod`, porque el panel aún no permite cambiar el email del administrador).
+- **«Received "x-forwarded-proto" header but "trustProxyHeaders" was not set up»**: Angular 22 no se fía de las cabeceras del proxy si no se le dice; `server.ts` acepta `x-forwarded-proto` y `x-forwarded-for` (el host lo sigue validando `NG_ALLOWED_HOSTS`).
 
 ## Arranque en frío
 
