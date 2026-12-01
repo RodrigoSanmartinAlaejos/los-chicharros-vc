@@ -1,6 +1,6 @@
 # Registro de decisiones de arquitectura (ADR)
 
-Última revisión: 2026-11-22.
+Última revisión: 2026-12-01.
 
 Cada decisión técnica importante se escribe en un ADR corto (menos de una página) con la plantilla de Michael Nygard. Un ADR aceptado no se edita: si la decisión cambia, se escribe otro que lo sustituye y el antiguo pasa a «Sustituido por ADR-NNN».
 
@@ -10,6 +10,7 @@ Cada decisión técnica importante se escribe en un ADR corto (menos de una pág
 | [002](002-angular-ssr.md) | Angular con renderizado en servidor (SSR) | Aceptado | 2026-11-10 |
 | [003](003-person-user-split.md) | `Person` separada de `User`; la cuenta es opcional | Aceptado | 2026-11-10 |
 | [004](004-ssr-api-proxy.md) | El servidor SSR hace de proxy de la API | Aceptado | 2026-11-12 |
+| [005](005-migraciones-compatibles-tidb.md) | Migraciones y carga de datos compatibles con MySQL y TiDB | Aceptado | 2026-12-01 |
 
 ## Plantilla
 
