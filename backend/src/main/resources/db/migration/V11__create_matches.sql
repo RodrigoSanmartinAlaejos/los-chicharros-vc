@@ -30,10 +30,10 @@ CREATE TABLE matches (
   KEY idx_matches_updated_by (updated_by),
   CONSTRAINT fk_matches_matchdays FOREIGN KEY (matchday_id) REFERENCES matchdays (id)
     ON DELETE RESTRICT,
-  CONSTRAINT fk_matches_home_team FOREIGN KEY (home_team_id) REFERENCES teams (id)
-    ON DELETE RESTRICT,
-  CONSTRAINT fk_matches_away_team FOREIGN KEY (away_team_id) REFERENCES teams (id)
-    ON DELETE RESTRICT,
+  -- Sin ON DELETE explícito (el de por defecto, NO ACTION, también impide borrar el equipo): TiDB no
+  -- deja usar en un CHECK (ck_matches_teams) columnas con acción referencial declarada (#94)
+  CONSTRAINT fk_matches_home_team FOREIGN KEY (home_team_id) REFERENCES teams (id),
+  CONSTRAINT fk_matches_away_team FOREIGN KEY (away_team_id) REFERENCES teams (id),
   CONSTRAINT fk_matches_venues FOREIGN KEY (venue_id) REFERENCES venues (id) ON DELETE RESTRICT,
   CONSTRAINT fk_matches_created_by FOREIGN KEY (created_by) REFERENCES users (id)
     ON DELETE RESTRICT,

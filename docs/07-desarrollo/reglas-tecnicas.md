@@ -113,7 +113,7 @@ Reglas de la base de datos:
 
 **Usuarios en TiDB.** En TiDB Cloud Starter todos los usuarios llevan delante el prefijo de la instancia (`<prefijo>.root`), y con él `club_prod_migrator` pasaría del límite de 32 caracteres. Por eso cada instancia, que solo tiene una base, usa `<prefijo>.app`, `<prefijo>.migrator` y `<prefijo>.readonly` (decidido el 2026-12-01, #94; detalle en la [guía de despliegue](despliegue.md)).
 
-**Datos de ejemplo en `prod` (excepción a la regla 4).** La web es un portfolio y no puede salir vacía: en el primer despliegue se cargan **una sola vez** los datos de `db/seed`, tal como están, con Flyway y su propia tabla de historial (`flyway_seed_history`). Desde ese momento son datos de producción: se tratan como reales y no se vuelven a cargar (decidido el 2026-12-01, #94).
+**Datos de ejemplo en `prod` (excepción a la regla 4).** La web es un portfolio y no puede salir vacía: en el primer despliegue se cargan **una sola vez** los datos de `db/seed`, tal como están, con el cliente `mysql` y sin historial de Flyway ([ADR-005](../adr/005-migraciones-compatibles-tidb.md)). Desde ese momento son datos de producción: se tratan como reales y no se vuelven a cargar (decidido el 2026-12-01, #94).
 
 **TiDB en `staging` y `prod`.** Las bases de los entornos desplegados viven en TiDB Cloud Starter, que habla el protocolo de MySQL pero no es MySQL idéntico. En local y en los tests se sigue usando MySQL 8.4.
 
@@ -121,7 +121,7 @@ Reglas de la base de datos:
 - En el primer despliegue se comprueba que TiDB Cloud Starter permite activar esa variable. Si no lo permite, los `CHECK` se comprueban solo en Java y se anota en un ADR. Comprobado el 2026-12-01 en `club-prod` (v8.5.3): `SET GLOBAL tidb_enable_check_constraint = ON` funciona si se ejecuta sola en el SQL Editor.
 - En `staging` y `prod` las migraciones las ejecuta el workflow de despliegue de GitHub Actions (`./mvnw flyway:migrate` con el usuario migrator, credenciales en GitHub Environments; en el primer despliegue, a mano). La API arranca con Flyway desactivado en el perfil `prod`. Solo si terminan bien, el workflow llama al deploy hook de Render; el auto-deploy de Render está desactivado. El pre-deploy command de Render no existe en el plan gratuito.
 - Antes de cada release, las migraciones se ejecutan contra TiDB: en `staging`, o en una instancia de pruebas mientras no exista.
-- Si algo de las migraciones no funciona en TiDB, se busca una forma compatible con los dos y se anota en un ADR; nunca se escriben migraciones distintas por entorno.
+- Si algo de las migraciones no funciona en TiDB, se busca una forma compatible con los dos y se anota en un ADR; nunca se escriben migraciones distintas por entorno. Diferencias encontradas ([ADR-005](../adr/005-migraciones-compatibles-tidb.md)): una columna usada en un `CHECK` no puede estar en una clave ajena con `ON DELETE`/`ON UPDATE` declarado (se deja el de por defecto), y TiDB no admite `CREATE TABLE ... SELECT`. Si una migración falla en TiDB, su DDL no se deshace: se arregla, `flyway:repair` y se vuelve a migrar.
 
 ## Reglas comunes a todos los lenguajes
 

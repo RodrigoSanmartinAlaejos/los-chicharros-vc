@@ -70,10 +70,12 @@ El perfil `prod` de la API no ejecuta Flyway al arrancar (su usuario no puede ca
 cd backend
 $env:FLYWAY_URL = "jdbc:mysql://<host>:4000/club_prod?sslMode=VERIFY_IDENTITY"
 $env:FLYWAY_USER = "<prefijo>.migrator"
-$env:FLYWAY_PASSWORD = Read-Host "Contraseña de migrator"
+$env:FLYWAY_PASSWORD = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString "Contraseña de migrator")).Password
 .\mvnw.cmd -B flyway:migrate
-.\mvnw.cmd -B flyway:info
+Remove-Item Env:FLYWAY_PASSWORD, Env:FLYWAY_USER, Env:FLYWAY_URL
 ```
+
+TiDB no deshace el DDL de una migración que falla: Flyway deja la fila fallida en el historial. Tras arreglar la migración, se quita con `.\mvnw.cmd -B flyway:repair` (con las mismas variables) y se vuelve a migrar. Las diferencias con MySQL encontradas hasta ahora están en el [ADR-005](../adr/005-migraciones-compatibles-tidb.md).
 
 Después, en el SQL Editor, comprobar que los `CHECK` se han creado (si TiDB los ignorara, no aparecerían):
 
@@ -85,11 +87,15 @@ SELECT COUNT(*) FROM information_schema.check_constraints WHERE constraint_schem
 
 La regla 4 de bases de datos dice que la semilla nunca llega a producción. **Excepción decidida el 2026-12-01:** la web es un portfolio y no puede salir vacía, así que en el primer despliegue se cargan una vez los datos de ejemplo tal como están en `db/seed`. Desde ese momento son datos de producción: se tratan como reales y no se vuelven a cargar.
 
-Se cargan con Flyway en su propia tabla de historial (`flyway_seed_history`), para que el historial de las migraciones de `club_prod` no los incluya y el workflow de producción no los vuelva a buscar:
+Se cargan con el cliente `mysql` de la imagen `mysql:8.4` (la misma de Docker Compose), fichero a fichero y en orden, con TLS. La contraseña pasa por la variable `MYSQL_PWD`, que no queda en el historial de la consola (ADR-005: Flyway no sirve aquí porque TiDB no admite el `CREATE TABLE ... SELECT` de su línea base):
 
 ```powershell
-.\mvnw.cmd -B flyway:migrate "-Dflyway.locations=filesystem:src/main/resources/db/seed" "-Dflyway.table=flyway_seed_history" "-Dflyway.baselineOnMigrate=true"
+$env:MYSQL_PWD = [Net.NetworkCredential]::new('', (Read-Host -AsSecureString "Contraseña de migrator")).Password
+docker run --rm -e MYSQL_PWD -v "${PWD}\backend\src\main\resources\db\seed:/seed:ro" mysql:8.4 sh -c 'for f in /seed/R__seed_*.sql; do echo "$f"; mysql --host=<host> --port=4000 --user=<prefijo>.migrator --ssl-mode=VERIFY_IDENTITY --ssl-ca=/etc/pki/tls/certs/ca-bundle.crt --default-character-set=utf8mb4 club_prod < "$f" || exit 1; done'
+Remove-Item Env:MYSQL_PWD
 ```
+
+Comprobación: `SELECT (SELECT COUNT(*) FROM club_prod.teams), (SELECT COUNT(*) FROM club_prod.matches), (SELECT COUNT(*) FROM club_prod.news_articles);` da 68, 404 y 8.
 
 ## Servicios en Render
 

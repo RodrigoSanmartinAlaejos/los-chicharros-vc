@@ -1,0 +1,31 @@
+# ADR-005: Migraciones y carga de datos compatibles con MySQL y TiDB
+
+Última revisión: 2026-12-01.
+
+- **Estado:** Aceptado
+- **Fecha:** 2026-12-01
+
+## Contexto
+
+En local y en los tests la base es MySQL 8.4; en `staging` y `prod`, TiDB Cloud Starter (v8.5.3). Las reglas técnicas piden las mismas migraciones en todos los entornos y, si algo no funciona en TiDB, una forma compatible con los dos anotada en un ADR. En el primer despliegue (#94) aparecieron dos diferencias:
+
+- `V11__create_matches.sql` falló en TiDB con el error 3823: una columna usada en un `CHECK` (`home_team_id` y `away_team_id` en `ck_matches_teams`) no puede estar en una clave ajena con acción referencial declarada, y las dos tenían `ON DELETE RESTRICT`. MySQL solo lo prohíbe para `CASCADE`, `SET NULL` y `SET DEFAULT`.
+- Flyway con `baselineOnMigrate` crea su tabla de historial con `CREATE TABLE ... SELECT`, que TiDB no admite. Era la forma prevista de cargar una sola vez los datos de ejemplo en `prod` con su propia tabla de historial.
+
+## Decisión
+
+- Las claves ajenas de columnas que usa un `CHECK` no declaran `ON DELETE` ni `ON UPDATE`: el valor por defecto (`NO ACTION`) impide igualmente borrar la fila referenciada, en MySQL y en TiDB. `V11` se corrige así antes de llegar a ninguna base desplegada; las bases locales que ya la tenían alinean su checksum con `flyway:repair` (guía de despliegue).
+- Los datos de ejemplo de `prod` se cargan una sola vez con el cliente `mysql` (imagen `mysql:8.4` de Docker), ejecutando los ficheros de `db/seed` en orden, sin Flyway ni tabla de historial.
+- Los `CHECK` se mantienen: `tidb_enable_check_constraint` se puede activar en TiDB Cloud Starter (comprobado el 2026-12-01).
+
+## Alternativas descartadas
+
+- **Quitar `ck_matches_teams` y validar solo en Java:** la API ya lo valida, pero se perdería la garantía en la base sin necesidad.
+- **Una migración distinta para TiDB:** las reglas lo prohíben; el esquema saldría de dos fuentes.
+- **Cargar la semilla con Flyway en el historial principal:** el workflow de producción, que solo lee `db/migration`, vería esas migraciones como desaparecidas y fallaría al validar.
+
+## Consecuencias
+
+- Las migraciones nuevas se escriben para los dos motores: nada de acciones referenciales en columnas con `CHECK` y nada de `CREATE TABLE ... SELECT`. Antes de cada release, las migraciones nuevas se ejecutan contra TiDB.
+- TiDB no deshace el DDL que falla a medias: si una migración falla, se arregla, se ejecuta `flyway:repair` (quita la fila fallida del historial) y se vuelve a migrar.
+- La carga única de la semilla en `prod` no queda en ningún historial: si hubiera que repetirla, sus sentencias son idempotentes (`INSERT IGNORE` y `NOT EXISTS`).
