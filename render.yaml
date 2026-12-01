@@ -60,9 +60,11 @@ services:
         value: "0"
       - key: APP_ENV
         value: prod
-      # Render pone un proxy delante: la IP del visitante es la que añade ese proxy
+      # Delante del SSR hay tres saltos: Cloudflare, el proxy interno de Render (10.x) y la conexión
+      # de ese proxy. Con 3, Express toma la IP del visitante (comprobado en prod, #94); con 1 salía
+      # la del proxy interno y con 2 la de Cloudflare. Lo que mande el navegador queda a la izquierda
       - key: TRUST_PROXY
-        value: "1"
+        value: "3"
       # URL pública de la API (los servicios gratuitos no reciben tráfico de red privada)
       - key: API_URL
         fromService:
