@@ -47,7 +47,9 @@ services:
     rootDir: frontend
     buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm build
     startCommand: node dist/frontend/server/server.mjs
-    healthCheckPath: /
+    # Un fichero estático: la comprobación de salud de Render llega con un Host interno, que Angular
+    # rechaza (NG_ALLOWED_HOSTS), y express.static lo sirve antes de pasar por Angular (#94)
+    healthCheckPath: /escudo.svg
     autoDeployTrigger: "off"
     envVars:
       # La misma versión que frontend/.nvmrc
@@ -67,12 +69,10 @@ services:
           type: web
           name: los-chicharros-api
           envVarKey: RENDER_EXTERNAL_URL
-      # Hosts que acepta el SSR: el suyo en onrender.com
+      # Hosts que acepta el SSR: el suyo en onrender.com. Va escrito: sacarlo de RENDER_EXTERNAL_HOSTNAME
+      # del propio servicio lo dejó vacío al crearlo y Angular rechazaba todas las peticiones (#94)
       - key: NG_ALLOWED_HOSTS
-        fromService:
-          type: web
-          name: los-chicharros-web
-          envVarKey: RENDER_EXTERNAL_HOSTNAME
+        value: los-chicharros-web.onrender.com
       - key: PROXY_SECRET
         fromService:
           type: web
