@@ -1,0 +1,29 @@
+<article class="news-card">
+  <img
+    class="news-card__image"
+    [src]="image()"
+    alt=""
+    width="640"
+    height="360"
+    [attr.loading]="eager() ? null : 'lazy'"
+    [attr.fetchpriority]="eager() ? 'high' : null"
+  />
+  <div class="news-card__body">
+    <span class="news-card__type">{{ typeLabels[news().type] }}</span>
+    @if (headingLevel() === 3) {
+      <h3 class="news-card__title">
+        <a class="news-card__link" [routerLink]="['/noticias', news().slug]">{{ news().title }}</a>
+      </h3>
+    } @else {
+      <h2 class="news-card__title">
+        <a class="news-card__link" [routerLink]="['/noticias', news().slug]">{{ news().title }}</a>
+      </h2>
+    }
+    @if (date(); as date) {
+      <time class="news-card__date" [attr.datetime]="news().publishedAt">{{ date }}</time>
+    }
+    @if (variant() !== 'compact') {
+      <p class="news-card__summary">{{ news().summary }}</p>
+    }
+  </div>
+</article>

@@ -1,0 +1,206 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/auth/auth.guard';
+
+/**
+ * Rutas de la web, todas con carga diferida (reglas técnicas, regla 7 de Angular). Hay dos zonas,
+ * cada una con su layout: el panel de gestión (`/gestion`, con su `/login`) y la web pública.
+ */
+export const routes: Routes = [
+  {
+    path: 'login',
+    title: 'Iniciar sesión',
+    loadComponent: () => import('./features/login/login').then((m) => m.Login),
+  },
+  {
+    // Panel de gestión: solo con sesión (H09). La API vuelve a comprobar cada petición
+    path: 'gestion',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./core/layout/admin-layout/admin-layout').then((m) => m.AdminLayout),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'noticias' },
+      {
+        path: 'noticias',
+        title: 'Noticias',
+        loadComponent: () => import('./features/admin/news/news').then((m) => m.NewsList),
+      },
+      {
+        // «nueva» o el id de la noticia
+        path: 'noticias/:id',
+        title: 'Editor de noticia',
+        loadComponent: () =>
+          import('./features/admin/news/editor/news-editor').then((m) => m.NewsEditor),
+      },
+      {
+        path: 'equipos',
+        title: 'Equipos',
+        loadComponent: () => import('./features/admin/teams/teams').then((m) => m.Teams),
+      },
+      {
+        path: 'personas',
+        title: 'Personas',
+        loadComponent: () => import('./features/admin/people/people').then((m) => m.People),
+      },
+      {
+        path: 'competiciones',
+        title: 'Competiciones',
+        loadComponent: () =>
+          import('./features/admin/competitions/competitions').then((m) => m.Competitions),
+      },
+      {
+        path: 'competiciones/:id/clasificacion',
+        title: 'Clasificación',
+        loadComponent: () =>
+          import('./features/admin/competitions/standings/standings').then((m) => m.Standings),
+      },
+      {
+        path: 'partidos',
+        title: 'Partidos',
+        loadComponent: () => import('./features/admin/matches/matches').then((m) => m.Matches),
+      },
+      {
+        path: 'configuracion',
+        title: 'Configuración',
+        loadComponent: () =>
+          import('./features/admin/configuration/configuration').then((m) => m.Configuration),
+      },
+    ],
+  },
+  {
+    path: '',
+    loadComponent: () =>
+      import('./core/layout/public-layout/public-layout').then((m) => m.PublicLayout),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () => import('./features/home/home').then((m) => m.Home),
+      },
+      {
+        path: 'noticias',
+        title: 'Noticias',
+        data: {
+          description: 'Crónicas de los partidos, eventos y comunicados de Los Chicharros V.C.',
+        },
+        loadComponent: () =>
+          import('./features/news/news-list/news-list').then((m) => m.PublicNewsList),
+      },
+      {
+        path: 'noticias/:slug',
+        title: 'Noticia',
+        // Título, descripción y Open Graph los pone la página cuando tiene la noticia
+        data: { ownMeta: true },
+        loadComponent: () =>
+          import('./features/news/news-detail/news-detail').then((m) => m.NewsDetail),
+      },
+      {
+        path: 'equipos',
+        title: 'Equipos',
+        data: {
+          description:
+            'Los equipos de Los Chicharros V.C., de alevín a sénior, con sus plantillas.',
+        },
+        loadComponent: () =>
+          import('./features/teams/team-list/team-list').then((m) => m.PublicTeamList),
+      },
+      {
+        path: 'equipos/:id',
+        title: 'Equipo',
+        data: { ownMeta: true },
+        loadComponent: () =>
+          import('./features/teams/team-detail/team-detail').then((m) => m.TeamDetail),
+      },
+      {
+        path: 'calendario',
+        title: 'Calendario',
+        data: {
+          description: 'Próximos partidos de Los Chicharros V.C., con fecha, hora y pabellón.',
+        },
+        loadComponent: () => import('./features/matches/calendar/calendar').then((m) => m.Calendar),
+      },
+      {
+        path: 'clasificacion',
+        title: 'Clasificación',
+        data: { ownMeta: true },
+        loadComponent: () =>
+          import('./features/competitions/standings/standings-page').then((m) => m.StandingsPage),
+      },
+      {
+        path: 'clasificacion/:id',
+        title: 'Clasificación',
+        data: { ownMeta: true },
+        loadComponent: () =>
+          import('./features/competitions/standings/standings-page').then((m) => m.StandingsPage),
+      },
+      {
+        path: 'club',
+        loadComponent: () =>
+          import('./features/club/club-shell/club-shell').then((m) => m.ClubShell),
+        children: [
+          {
+            path: '',
+            title: 'El club',
+            data: {
+              description:
+                'Historia, escudo y colores de Los Chicharros V.C., club de voleibol de Santa Cruz de Tenerife desde 1998.',
+            },
+            loadComponent: () =>
+              import('./features/club/club-history/club-history').then((m) => m.ClubHistory),
+          },
+          {
+            path: 'instalaciones',
+            title: 'Instalaciones',
+            data: {
+              description:
+                'Los pabellones donde entrenan y juegan los equipos de Los Chicharros V.C.',
+            },
+            loadComponent: () =>
+              import('./features/club/club-venues/club-venues').then((m) => m.ClubVenues),
+          },
+          {
+            path: 'apuntate',
+            title: 'Apúntate',
+            data: {
+              description:
+                'Categorías de la temporada 2026-27 por año de nacimiento y cómo apuntarse a Los Chicharros V.C.',
+            },
+            loadComponent: () =>
+              import('./features/club/club-join/club-join').then((m) => m.ClubJoin),
+          },
+        ],
+      },
+      {
+        path: 'privacidad',
+        title: 'Política de privacidad',
+        data: {
+          description:
+            'Qué datos guarda Los Chicharros V.C., también de los menores, quién da el consentimiento de imagen y cómo ejercer tus derechos.',
+        },
+        loadComponent: () => import('./features/legal/privacy/privacy').then((m) => m.Privacy),
+      },
+      {
+        path: 'aviso-legal',
+        title: 'Aviso legal',
+        data: {
+          description: 'Titular y objeto de la web de Los Chicharros V.C., un club ficticio.',
+        },
+        loadComponent: () =>
+          import('./features/legal/legal-notice/legal-notice').then((m) => m.LegalNotice),
+      },
+      {
+        path: 'cookies',
+        title: 'Política de cookies',
+        data: {
+          description:
+            'La web pública de Los Chicharros V.C. no usa cookies; el panel de gestión, solo una técnica.',
+        },
+        loadComponent: () => import('./features/legal/cookies/cookies').then((m) => m.Cookies),
+      },
+      {
+        path: '**',
+        title: 'Página no encontrada',
+        loadComponent: () => import('./features/not-found/not-found').then((m) => m.NotFound),
+      },
+    ],
+  },
+];

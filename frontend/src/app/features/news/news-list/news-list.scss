@@ -1,0 +1,103 @@
+@use '../../../../styles/tokens' as *;
+
+h1 {
+  margin: 0 0 var(--space-4);
+}
+
+// Filtros del wireframe 02: píldoras, la elegida rellena
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.chip {
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-label);
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--color-primary);
+  }
+
+  &[aria-current='page'] {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-background);
+  }
+}
+
+.news-grid {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include from($breakpoint-md) {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-5);
+  }
+
+  @include from($breakpoint-lg) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-5) 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+
+.pagination__item,
+.pagination__gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+}
+
+.pagination__item {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    border-color: var(--color-primary);
+  }
+
+  &[aria-current='page'] {
+    border-color: var(--color-primary);
+    background: var(--color-primary);
+    color: var(--color-background);
+  }
+}
+
+.pagination__gap {
+  color: var(--color-text-secondary);
+}

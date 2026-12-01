@@ -1,0 +1,9 @@
+<article class="legal">
+  <h1>{{ heading() }}</h1>
+  <p class="legal__updated">
+    Última actualización: <time [attr.datetime]="updated()">{{ updatedText() }}</time>
+  </p>
+  <div class="prose">
+    <ng-content />
+  </div>
+</article>

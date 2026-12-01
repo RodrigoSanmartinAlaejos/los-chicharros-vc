@@ -1,0 +1,27 @@
+<footer class="site-footer">
+  <div class="site-footer__inner">
+    <p class="site-footer__copy">© {{ year }} Los Chicharros V.C.</p>
+    <ul class="site-footer__list" aria-label="Redes sociales">
+      @for (network of social; track network.url) {
+        <li>
+          <a
+            class="site-footer__link"
+            [href]="network.url"
+            rel="noopener noreferrer"
+            target="_blank"
+            >{{ network.label }}<span class="visually-hidden"> (se abre en otra pestaña)</span></a
+          >
+        </li>
+      }
+    </ul>
+    <nav aria-label="Información legal">
+      <ul class="site-footer__list">
+        @for (item of legalItems; track item.path) {
+          <li>
+            <a class="site-footer__link" [routerLink]="item.path">{{ item.label }}</a>
+          </li>
+        }
+      </ul>
+    </nav>
+  </div>
+</footer>

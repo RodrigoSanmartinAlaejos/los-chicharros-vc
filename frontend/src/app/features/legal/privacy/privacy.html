@@ -1,0 +1,74 @@
+<cv-legal-page heading="Política de privacidad" [updated]="updated">
+  <p>
+    {{ club.name }} es un club <strong>ficticio</strong>: esta web es un proyecto de portfolio y
+    todas las personas que aparecen en ella son inventadas (más detalles en el
+    <a routerLink="/aviso-legal">aviso legal</a>). Aun así, este texto explica qué se haría con los
+    datos si el club fuera real.
+  </p>
+
+  <h2>Quién es el responsable</h2>
+  <p>
+    El responsable de los datos es {{ club.name }}, con domicilio en Santa Cruz de Tenerife. Puedes
+    escribir al club a <a [href]="'mailto:' + club.email">{{ club.email }}</a>.
+  </p>
+
+  <h2>Qué datos se guardan</h2>
+  <ul>
+    <li>
+      <strong>De los jugadores y entrenadores</strong>, también de los menores: nombre, apellidos,
+      fecha de nacimiento, el equipo, el dorsal y la posición y, solo si hay consentimiento, una
+      foto.
+    </li>
+    <li>
+      <strong>De quienes gestionan la web</strong>: el correo y la contraseña, guardada como un hash
+      que no permite recuperarla.
+    </li>
+    <li>
+      <strong>De los intentos de entrar en la gestión</strong>: la dirección IP de los intentos
+      fallidos se guarda unos minutos, solo para frenar a quien prueba contraseñas.
+    </li>
+  </ul>
+  <p>
+    Quien visita la parte pública no tiene que dar ningún dato: la web no tiene formularios
+    públicos, ni analítica, ni publicidad.
+  </p>
+
+  <h2>Qué se publica</h2>
+  <p>
+    En la web pública solo se ve el nombre y la inicial del apellido («Lucía M.»), el dorsal y la
+    posición. La fecha de nacimiento no se publica nunca. La foto se publica solo si hay
+    consentimiento de imagen; si no, se ve un avatar genérico.
+  </p>
+
+  <h2>Menores y consentimiento de imagen</h2>
+  <p>
+    Los jugadores de alevín a juvenil son menores. Sus datos los da su padre, madre o tutor al
+    inscribirlos, y es <strong>el tutor quien da el consentimiento de imagen</strong>. Ese
+    consentimiento se puede retirar cuando se quiera, escribiendo al club: desde ese momento la foto
+    deja de publicarse.
+  </p>
+
+  <h2>Para qué se usan</h2>
+  <p>
+    Para organizar los equipos y las competiciones y para publicar las plantillas, el calendario y
+    los resultados. No se ceden a nadie ni se usan para publicidad.
+  </p>
+  <p>
+    La web funciona con proveedores que guardan los datos por cuenta del club: el alojamiento de la
+    web y de la base de datos, y un servicio de imágenes para las fotos y los escudos.
+  </p>
+
+  <h2>Cuánto tiempo se guardan</h2>
+  <p>
+    Mientras la persona forme parte del club. Al darse de baja se retira de las plantillas de la
+    temporada en curso; los resultados de temporadas pasadas se conservan como historia del club.
+  </p>
+
+  <h2>Tus derechos</h2>
+  <p>
+    Puedes pedir ver, corregir o borrar tus datos (o los de tu hijo o hija), oponerte a su uso o
+    limitarlo, escribiendo a <a [href]="'mailto:' + club.email">{{ club.email }}</a>. Si crees que
+    no se han respetado tus derechos, puedes reclamar ante la Agencia Española de Protección de
+    Datos.
+  </p>
+</cv-legal-page>

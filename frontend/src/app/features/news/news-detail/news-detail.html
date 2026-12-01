@@ -1,0 +1,49 @@
+@switch (state().status) {
+  @case ('loading') {
+    <p class="state" role="status">Cargando la noticia…</p>
+  }
+  @case ('not-found') {
+    <div class="state">
+      <h1>Esta noticia no existe</h1>
+      <p>Puede que el enlace esté mal copiado o que la noticia ya no esté publicada.</p>
+      <a class="button" routerLink="/noticias">Ver todas las noticias</a>
+    </div>
+  }
+  @case ('error') {
+    <div class="state" role="alert">
+      <h1>No se ha podido cargar la noticia</h1>
+      <p>Prueba otra vez dentro de un momento.</p>
+      <a class="button" routerLink="/noticias">Ver todas las noticias</a>
+    </div>
+  }
+}
+
+@if (news(); as news) {
+  <article class="article">
+    <img
+      class="article__image"
+      [src]="image()"
+      alt=""
+      width="1280"
+      height="720"
+      fetchpriority="high"
+    />
+    <div class="article__body">
+      <span class="article__type">{{ typeLabels[news.type] }}</span>
+      <h1 class="article__title">{{ news.title }}</h1>
+      @if (date(); as date) {
+        <time class="article__date" [attr.datetime]="news.publishedAt">{{ date }}</time>
+      }
+      <p class="article__summary">{{ news.summary }}</p>
+      <div class="prose" [innerHTML]="news.contentHtml"></div>
+
+      <div class="article__actions">
+        <button type="button" class="button" (click)="share(news)">Compartir</button>
+        <a class="article__back" routerLink="/noticias">← Volver a noticias</a>
+      </div>
+      @if (shareNotice(); as notice) {
+        <p class="article__notice" role="status">{{ notice }}</p>
+      }
+    </div>
+  </article>
+}

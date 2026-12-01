@@ -1,0 +1,141 @@
+@use '../../../../styles/tokens' as *;
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+
+  li + li::before {
+    content: '›';
+    margin-right: var(--space-2);
+  }
+
+  a {
+    color: inherit;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.header__crest {
+  flex: none;
+  width: 4rem;
+  height: auto;
+}
+
+.header__subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+}
+
+section {
+  margin-bottom: var(--space-5);
+
+  h2 {
+    margin: 0 0 var(--space-3);
+  }
+}
+
+// Lista dentro de una tarjeta, con separadores entre personas
+.people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+
+  @include from($breakpoint-md) {
+    max-width: 40rem;
+  }
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.person__number {
+  flex: none;
+  width: 2rem;
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h3);
+  font-weight: 700;
+  text-align: center;
+}
+
+.person__text {
+  display: flex;
+  flex-direction: column;
+}
+
+.person__name {
+  font-weight: 600;
+}
+
+.person__role {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.avatar {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.avatar--generic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-muted);
+  color: var(--color-text-secondary);
+}
+
+.note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-4) 0;
+
+  h1,
+  p {
+    margin: 0;
+  }
+}

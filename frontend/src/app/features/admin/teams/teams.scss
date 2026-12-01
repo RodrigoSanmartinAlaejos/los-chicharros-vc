@@ -1,0 +1,34 @@
+// Lo propio de la pantalla de equipos: filtros y fila seleccionada. El resto, en
+// shared/admin/crud-panel.scss.
+
+.intro {
+  margin-bottom: var(--space-6);
+  color: var(--color-text-secondary);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.form--top {
+  margin: 0 0 var(--space-4);
+}
+
+tr.selected td {
+  background: var(--color-muted);
+}
+
+// Escudo pequeño junto al nombre, si lo tiene (H14)
+.team {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.crest {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+}

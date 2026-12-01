@@ -1,0 +1,83 @@
+# API REST
+
+Última revisión: 2026-11-28.
+
+Convenciones de la API y contrato de la fase 1. Es el entregable del paso 9 de la planificación. El contrato completo, con cada ruta, sus parámetros, sus DTOs y sus errores, está en [`openapi-fase-1.yaml`](openapi-fase-1.yaml) (OpenAPI 3.1). Se puede abrir en [Swagger Editor](https://editor.swagger.io) pegando el fichero, o con la extensión *OpenAPI (Swagger) Editor* de VS Code. Desde el #90 (T08), la API genera la misma documentación a partir del código con springdoc, en `/swagger-ui` (JSON en `/v3/api-docs`), con solo las rutas que ya existen; `OpenApiIT` comprueba que coinciden con este contrato en etiquetas, resúmenes, seguridad y códigos de respuesta. En `prod` es solo de lectura.
+
+## Convenciones
+
+Resumen de las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md), que son las que mandan:
+
+- Todas las rutas cuelgan de `/api/v1`, en inglés, en plural y en `kebab-case`. El navegador siempre llama a través del proxy del SSR ([ADR-004](../adr/004-ssr-api-proxy.md)).
+- JSON en `camelCase`; fechas con hora en ISO 8601 y UTC (`2026-11-14T17:30:00Z`); fechas sin hora como `2026-11-14`.
+- Paginación con `?page=0&size=20&sort=publishedAt,desc`; tamaño máximo 100. La respuesta trae `content`, `page`, `size`, `totalElements` y `totalPages`.
+- Lectura pública y gestión comparten ruta; quién puede escribir lo decide la [matriz de permisos](../02-requisitos/matriz-permisos.md). En la fase 1 solo escribe el administrador. Desde #53 la escritura exige el access token en `Authorization: Bearer`; sin token, o con uno caducado o falso, la respuesta es 401, y con sesión pero sin el rol, 403. Bajo `/api/v1` toda ruta exige sesión salvo el login y las lecturas públicas.
+- Las respuestas públicas muestran las personas como `displayName` («Lucía M.») y la foto solo con consentimiento de imagen.
+
+## Métodos y códigos
+
+| Operación | Método | Éxito | Errores habituales |
+| --- | --- | --- | --- |
+| Listar | `GET /recursos` | 200 | 400 |
+| Obtener uno | `GET /recursos/{id}` | 200 | 404 |
+| Crear | `POST /recursos` | 201 + cabecera `Location` | 400, 409 |
+| Sustituir | `PUT /recursos/{id}` | 200 | 400, 404, 409 |
+| Modificar en parte | `PATCH /recursos/{id}` | 200 | 400, 404 |
+| Borrar | `DELETE /recursos/{id}` | 204 | 404, 409 si tiene dependencias |
+| Subir imagen | `PUT /recursos/{id}/image` (multipart) | 200 | 400, 404, 413 |
+| Quitar imagen | `DELETE /recursos/{id}/image` | 204 | 404 |
+| Sin sesión o sin permiso | cualquiera | — | 401, 403, 429 |
+
+## Errores
+
+Todos los errores siguen RFC 7807 (`application/problem+json`). En los de validación, `errors` detalla cada campo:
+
+```json
+{
+  "type": "about:blank",
+  "title": "Bad Request",
+  "status": 400,
+  "detail": "La petición tiene campos no válidos",
+  "instance": "/api/v1/news",
+  "errors": [
+    { "field": "title", "message": "no debe estar vacío" }
+  ]
+}
+```
+
+El login fallido devuelve siempre el mismo 401, exista o no el email y esté o no bloqueado, para no dar pistas.
+
+## Rutas de la fase 1
+
+| Área | Rutas |
+| --- | --- |
+| Autenticación | `POST /auth/login`, `/auth/refresh`, `/auth/logout` |
+| Noticias | `GET, POST /news` · `POST /news/preview` · `GET /news/by-slug/{slug}` · `GET, PUT, PATCH, DELETE /news/{id}` · `PUT, DELETE /news/{id}/image` |
+| Equipos | `GET, POST /teams` · `GET, PUT, DELETE /teams/{id}` · `PUT, DELETE /teams/{id}/crest` · `POST /teams/{id}/roster` · `PATCH, DELETE /teams/{id}/roster/{membershipId}` |
+| Personas | `GET, POST /people` · `GET, PUT, DELETE /people/{id}` · `PUT, DELETE /people/{id}/photo` |
+| Competiciones | `GET, POST /competitions` · `GET, PUT, DELETE /competitions/{id}` · `GET, PUT /competitions/{id}/standings` · `GET /competitions/{id}/matchdays` · `POST /matchdays` · `PUT, DELETE /matchdays/{id}` |
+| Partidos | `GET, POST /matches` · `GET, PUT, PATCH, DELETE /matches/{id}` |
+| Configuración | `GET, POST /seasons`, `/categories`, `/venues` · `PUT, DELETE` sobre cada `{id}` |
+
+Fuera de `/api/v1` queda `/actuator/health`, que solo devuelve el estado.
+
+## Decisiones
+
+Decisiones tomadas al escribir el contrato que cambian o completan el [plan](../00-plan/plan-proyecto.md); confirmadas el 2026-11-23 y ya llevadas al plan:
+
+- **`GET /news/by-slug/{slug}` en lugar de `GET /news/{slug}`.** OpenAPI no permite dos rutas iguales con distinto parámetro (`/news/{slug}` para leer y `/news/{id}` para editar), y editar por slug es frágil porque el slug cambia si cambia el título. La URL de la web sigue siendo `/noticias/{slug}`.
+- **Rutas que el plan no listaba:** `GET /news/{id}` (el panel edita borradores), `GET /competitions` (para elegir liga en la clasificación) y `GET /matches/{id}`.
+- **`GET /matches` paginado**, con filtros por equipo, pabellón, fechas y estado.
+- **Tamaño de página por defecto: 20**; las noticias de la web piden 10 (H02).
+- **Imágenes JPG, PNG o WebP de 5 MB como máximo**; 413 si se pasa.
+- **Listados con parámetros: 400 si no son válidos** (añadido el 2026-11-26, en el #60). La tabla «Métodos y códigos» ya lo decía, pero el contrato solo lo recogía en `GET /news`; ahora también en `GET /people`, `/teams`, `/competitions` y `/matches`. Por ejemplo, ordenar por un campo que no se puede ordenar (`?sort=password`) devuelve 400 con `errors` en el campo `sort`.
+- **Límite de peticiones** (#55, 2026-11-26): el 429 de `/auth/**` lleva la cabecera `Retry-After` con los segundos que hay que esperar. El bloqueo por intentos fallidos no tiene código propio: es el mismo 401 genérico, para no confirmar que el email existe.
+- **Plantillas** (#61, 2026-11-26): un entrenador no lleva dorsal ni posición (400). `PATCH /teams/{id}/roster/{membershipId}` cambia el dorsal y la posición a la vez: el campo que no llega queda vacío. El dorsal repetido o la misma persona dos veces con el mismo papel dan 409 con un mensaje que nombra a quien ya lo tiene. Borrar un equipo borra su plantilla (409 solo si tiene partidos o clasificaciones), y borrar una persona la quita de las plantillas de las temporadas que no han terminado.
+- **Competiciones y jornadas** (#62, 2026-11-28): `GET /competitions` sin `seasonId` devuelve las de la temporada activa (ninguna si no hay temporada activa). El nombre de una competición no se repite en la misma temporada y categoría (409). Las jornadas van del 1 al 99, su número no se repite en la competición (409) y su fecha, si llega, tiene que caer dentro de la temporada (400 en `scheduledDate`). Borrar una competición borra sus jornadas y su clasificación; borrar una jornada o una competición con partidos da 409. `GET /competitions/{id}/matchdays` devuelve cada jornada con sus partidos (`matches`) desde el #63; el alta y la edición de una jornada la devuelven sin ellos.
+- **Partidos** (#63, 2026-11-28): las fechas con hora viajan en UTC, pero los días son los de Canarias (`Atlantic/Canary`): `GET /matches?from=2026-10-25&to=2026-10-25` incluye un partido a las 23:30 UTC del 24, que en Canarias ya es día 25, y la fecha de un partido tiene que caer dentro de su temporada contando así. Los dos equipos tienen que ser de la temporada y la categoría de la competición y distintos entre sí (400 en `homeTeamId` o `awayTeamId`); un equipo no puede jugar dos partidos en la misma jornada (409). `GET /matches` ordena por `startsAt` (el único campo ordenable). Desde el #45, `ownClub=true` deja solo los partidos en los que juega un equipo del club (de local o de visitante) y `ownClub=false`, los que no tienen ninguno; la portada pide así los próximos (`status=SCHEDULED&from=<hoy>`) y los últimos resultados (`status=FINISHED&to=<hoy>&sort=startsAt,desc`). `PATCH /matches/{id}` aplaza (`POSTPONED`), cancela (`CANCELLED`) o vuelve a programar (`SCHEDULED`, con `startsAt` si cambia la hora); al dejar de estar finalizado, el partido pierde el marcador. `FINISHED` no se pone a mano (400 en `status`): llega con el marcador.
+- **Marcador** (#64, 2026-11-28): `PATCH /matches/{id}` con `homeSets` y `awaySets` (de 0 a 3, los dos a la vez) registra el resultado y deja el partido en `FINISHED`; se puede corregir con otro `PATCH`. Uno de los dos tiene que llegar a 3 y el otro quedarse por debajo (3-3, 2-1 o 4-0 dan 400 en `homeSets`). No se admite junto a otro estado ni a `startsAt`, ni en un partido que todavía no ha empezado. Los puntos de cada set llegan en la fase 3.
+- **Noticias** (#56, 2026-11-28): una noticia se ve en la web si tiene `publishedAt` y esa fecha ya ha llegado; con una fecha futura queda programada (en el panel, «Programada»). `GET /news` sin sesión solo admite `status=published` (por defecto, de la más reciente a la más antigua); `status=draft` (borradores, por última edición) y `status=all` (todas, por fecha de alta) piden sesión de administrador, y sin ella dan 403. Se puede ordenar por `publishedAt`, `createdAt`, `title` o, desde el #45, `featured` (`sort=featured,desc&sort=publishedAt,desc` pone las destacadas primero, como en la portada). El slug sale del título sin tildes ni signos («¡Victoria en Güímar!» → `victoria-en-guimar`) y, si ya existe, lleva «-2», «-3»…; mientras la noticia es un borrador cambia con el título, y una vez publicada se conserva para no romper enlaces. El slug de una noticia borrada no se reutiliza. `PATCH /news/{id}` publica con la fecha que llegue, retira con `"publishedAt": null` o destaca con `featured`; lo que no llega no cambia. Crear o editar nunca da 409. `contentHtml` es el Markdown convertido y saneado (reglas técnicas, regla 15 de Java); `contentMarkdown` solo sale en `GET /news/{id}` y en las respuestas de escritura, que son del panel. El cuerpo admite hasta 50 000 caracteres.
+- **Imágenes** (#58, 2026-11-28): `PUT /news/{id}/image`, `/people/{id}/photo` y `/teams/{id}/crest` reciben el fichero en el campo `file` (multipart) y devuelven el recurso con su nueva URL. El tipo se comprueba por el contenido, no por el nombre: un GIF llamado `foto.png` da 400 en `file`, igual que no enviar nada. Más de 5 MB da 413 con «La imagen pesa más de 5 MB». La imagen anterior se borra. En `dev` las URLs son `/api/images/...` (las sirve la API, sin sesión, y el proxy del SSR las reenvía); en `staging` y `prod`, de Cloudinary (`https://res.cloudinary.com/...`). Las de la semilla son `/assets/imagenes/...`, ficheros del frontend. Borrar un equipo borra su escudo; las fotos de personas y las imágenes de noticias se conservan con su borrado lógico. Desde el cierre del sprint 5, `DELETE` en esas mismas rutas quita la imagen y borra el fichero (204, también si no tenía).
+- **Vista previa del cuerpo** (#57, 2026-11-29): `POST /news/preview` recibe `{"content": "..."}` y devuelve `{"html": "..."}`, el mismo HTML convertido y saneado que tendría `contentHtml`, sin guardar nada. Solo para administradores (401 sin sesión, 403 sin el rol) y con el mismo límite de 50 000 caracteres (400 en `content`). El editor la pide cuando se deja de escribir; así la vista previa coincide siempre con lo que se publicará, en lugar de convertir el Markdown con otra biblioteca en el navegador.
+- **Clasificación** (#65, 2026-11-28): `GET /competitions/{id}/standings` es público y devuelve las filas ya ordenadas, con su `position`: por puntos, partidos ganados y cociente de sets, de mayor a menor, y a igualdad, por el nombre del equipo. `PUT /competitions/{id}/standings` sustituye la clasificación entera por la lista que llega (una lista vacía la borra). Cada equipo tiene que ser de la temporada y la categoría de la competición y aparecer una sola vez; los ganados y los perdidos suman los jugados. Los errores de una fila llegan con su índice en `field` (`[2].played`). Los puntos pueden ser negativos por sanciones; las demás cifras, no. Desaparece en la fase 3, cuando la clasificación se calcule sola.
+- **Búsqueda de personas** (`GET /people?search=`): busca el texto dentro del nombre, de los apellidos y del nombre completo, sin distinguir mayúsculas ni tildes («lucia» encuentra a «Lucía»). Ordena por apellidos y nombre si no se pide otro orden; se puede ordenar por `firstName`, `lastName` o `birthDate`.

@@ -1,0 +1,13 @@
+<nav class="tabs" aria-label="Páginas del club">
+  @for (tab of tabs; track tab.path) {
+    <a
+      class="tabs__link"
+      [routerLink]="tab.path"
+      routerLinkActive="tabs__link--active"
+      [routerLinkActiveOptions]="{ exact: tab.exact }"
+      ariaCurrentWhenActive="page"
+      >{{ tab.label }}</a
+    >
+  }
+</nav>
+<router-outlet />

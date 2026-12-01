@@ -1,0 +1,49 @@
+# Smoke tras desplegar (guía de tests, «Smoke»): comprueba en menos de un minuto que staging o prod
+# están vivos. Se lanza a mano (Actions → Smoke → Run workflow) o lo llama el workflow de despliegue
+# (#95) como su último job. Las URLs son variables del entorno de GitHub (Settings → Environments →
+# staging o prod): WEB_URL (el frontend) y API_URL (la API). Se crean con el primer despliegue (#94).
+name: Smoke
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Entorno que se comprueba
+        type: choice
+        options: [staging, prod]
+        default: staging
+  workflow_call:
+    inputs:
+      environment:
+        description: Entorno que se comprueba (staging o prod)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    # Hasta 5 minutos de espera por comprobación (arranque en frío de Render) y algo de margen
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Comprueba que el entorno tiene sus URLs
+        env:
+          WEB_URL: ${{ vars.WEB_URL }}
+          API_URL: ${{ vars.API_URL }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        run: |
+          if [ -z "$WEB_URL" ] || [ -z "$API_URL" ]; then
+            echo "::error::Faltan las variables WEB_URL y API_URL del entorno $ENVIRONMENT (Settings → Environments)"
+            exit 1
+          fi
+      - name: Smoke
+        env:
+          WEB_URL: ${{ vars.WEB_URL }}
+          API_URL: ${{ vars.API_URL }}
+          ENVIRONMENT: ${{ inputs.environment }}
+        # Las entradas van por variables de entorno, nunca dentro del script (inyección de órdenes)
+        run: bash scripts/smoke.sh "$WEB_URL" "$API_URL" "$ENVIRONMENT"

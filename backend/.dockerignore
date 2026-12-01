@@ -1,0 +1,5 @@
+# Solo hacen falta el wrapper de Maven, el pom.xml y src/
+target/
+uploads/
+*.iml
+.idea/
