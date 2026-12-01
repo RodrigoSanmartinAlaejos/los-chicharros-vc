@@ -1,0 +1,80 @@
+# Render Blueprint de producción (#94, guía en docs/07-desarrollo/despliegue.md).
+# Los servicios no se despliegan solos: lo hace el workflow de despliegue (#95) con los deploy
+# hooks, después de las migraciones. Los secretos nunca van aquí: `sync: false` los pide el panel
+# de Render al crear el Blueprint, y `generateValue` los genera Render.
+services:
+  - type: web
+    name: los-chicharros-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      # TiDB Cloud Starter: jdbc:mysql://<host>:4000/club_prod?sslMode=VERIFY_IDENTITY
+      - key: DB_URL
+        sync: false
+      # <prefijo>.app, con permisos solo sobre los datos
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # cloudinary://<api_key>:<api_secret>@<cloud_name>; las imágenes van a los-chicharros/prod
+      - key: CLOUDINARY_URL
+        sync: false
+      # Secreto compartido con el SSR para aceptar su X-Client-IP (ClientIpFilter)
+      - key: PROXY_SECRET
+        generateValue: true
+
+  - type: web
+    name: los-chicharros-web
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    rootDir: frontend
+    buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm build
+    startCommand: node dist/frontend/server/server.mjs
+    healthCheckPath: /
+    autoDeployTrigger: "off"
+    envVars:
+      # La misma versión que frontend/.nvmrc
+      - key: NODE_VERSION
+        value: "24"
+      # corepack instala la versión de pnpm de package.json sin preguntar
+      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+        value: "0"
+      - key: APP_ENV
+        value: prod
+      # Render pone un proxy delante: la IP del visitante es la que añade ese proxy
+      - key: TRUST_PROXY
+        value: "1"
+      # URL pública de la API (los servicios gratuitos no reciben tráfico de red privada)
+      - key: API_URL
+        fromService:
+          type: web
+          name: los-chicharros-api
+          envVarKey: RENDER_EXTERNAL_URL
+      # Hosts que acepta el SSR: el suyo en onrender.com
+      - key: NG_ALLOWED_HOSTS
+        fromService:
+          type: web
+          name: los-chicharros-web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      - key: PROXY_SECRET
+        fromService:
+          type: web
+          name: los-chicharros-api
+          envVarKey: PROXY_SECRET

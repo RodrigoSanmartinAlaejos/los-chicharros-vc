@@ -6,7 +6,10 @@ spring:
     password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: 5
+  # El esquema lo cambia solo Flyway desde fuera, con el usuario migrator (GitHub Actions o, en el
+  # primer despliegue, a mano); la API arranca con un usuario sin permisos de DDL
   flyway:
+    enabled: false
     clean-disabled: true
 
 logging:

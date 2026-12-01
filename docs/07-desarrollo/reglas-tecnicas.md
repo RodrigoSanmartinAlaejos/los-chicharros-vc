@@ -1,6 +1,6 @@
 # Reglas técnicas: lenguajes, ramas y entornos
 
-Última revisión: 2026-11-26.
+Última revisión: 2026-12-01.
 
 Estas reglas son obligatorias para todo el código del proyecto: cada lenguaje tiene sus convenciones y cada rama tiene su propio entorno y su propia base de datos, sin cruces.
 
@@ -93,10 +93,10 @@ Cada entorno tiene su propia base de datos y su propio usuario de MySQL, y el es
 |  | `club_dev` | Testcontainers | `club_staging` | `club_prod` |
 | --- | --- | --- | --- | --- |
 | Dónde | Docker Compose local | Contenedor creado por los tests | TiDB Cloud Starter, en su propia instancia | TiDB Cloud Starter, en su propia instancia |
-| Usuario de la aplicación | `club_dev_app` | El que crea el contenedor | `club_staging_app` | `club_prod_app` |
+| Usuario de la aplicación | `club_dev_app` | El que crea el contenedor | `<prefijo>.app` | `<prefijo>.app` |
 | Permisos de la aplicación | Todos sobre su base | Todos | `SELECT, INSERT, UPDATE, DELETE` | `SELECT, INSERT, UPDATE, DELETE` |
-| Quién ejecuta migraciones | La app al arrancar | La app al arrancar | Workflow de GitHub Actions (Flyway) con un usuario `*_migrator` | Workflow de GitHub Actions (Flyway) con un usuario `*_migrator` |
-| Datos semilla (`db/seed`) | Sí | No, cada test crea los suyos | Sí, solo en el primer despliegue o al resetear | Nunca: solo datos de catálogo (roles, categorías) por migración |
+| Quién ejecuta migraciones | La app al arrancar | La app al arrancar | Workflow de GitHub Actions (Flyway) con `<prefijo>.migrator` | Workflow de GitHub Actions (Flyway) con `<prefijo>.migrator` |
+| Datos semilla (`db/seed`) | Sí | No, cada test crea los suyos | Sí, solo en el primer despliegue o al resetear | Solo una vez, en el primer despliegue (excepción del 2026-12-01, abajo); después, nunca |
 | `flyway.clean` | Permitido | Permitido | Permitido, para resetear | Desactivado (`spring.flyway.clean-disabled=true`) |
 | Copia de seguridad | No | No | No hace falta | Automática diaria de TiDB (1 día) + exportación Dumpling cifrada semanal y antes de cada release (30 días) |
 
@@ -111,11 +111,15 @@ Reglas de la base de datos:
 7. Copias de `club_prod`: TiDB Cloud Starter hace una copia automática diaria que solo se guarda 1 día (se restaura desde su panel; `BACKUP` y `RESTORE` no están disponibles). Además, un workflow de GitHub Actions exporta la base con Dumpling y el usuario `club_prod_readonly` cada semana y como paso del workflow de release, antes de desplegar; la exportación se cifra con `age` y se guarda como artifact durante 30 días. Una vez por fase se descarga la última, se descifra y se restaura en el MySQL local para comprobar que está completa.
 8. El usuario administrador inicial no va en una migración: se crea al arrancar a partir de las variables `ADMIN_EMAIL` y `ADMIN_PASSWORD` si no existe ningún administrador.
 
+**Usuarios en TiDB.** En TiDB Cloud Starter todos los usuarios llevan delante el prefijo de la instancia (`<prefijo>.root`), y con él `club_prod_migrator` pasaría del límite de 32 caracteres. Por eso cada instancia, que solo tiene una base, usa `<prefijo>.app`, `<prefijo>.migrator` y `<prefijo>.readonly` (decidido el 2026-12-01, #94; detalle en la [guía de despliegue](despliegue.md)).
+
+**Datos de ejemplo en `prod` (excepción a la regla 4).** La web es un portfolio y no puede salir vacía: en el primer despliegue se cargan **una sola vez** los datos de `db/seed`, tal como están, con Flyway y su propia tabla de historial (`flyway_seed_history`). Desde ese momento son datos de producción: se tratan como reales y no se vuelven a cargar (decidido el 2026-12-01, #94).
+
 **TiDB en `staging` y `prod`.** Las bases de los entornos desplegados viven en TiDB Cloud Starter, que habla el protocolo de MySQL pero no es MySQL idéntico. En local y en los tests se sigue usando MySQL 8.4.
 
 - Antes de la primera migración se activa `tidb_enable_check_constraint` en cada instancia; sin ella, TiDB ignora los `CHECK`.
-- En el primer despliegue se comprueba que TiDB Cloud Starter permite activar esa variable. Si no lo permite, los `CHECK` se comprueban solo en Java y se anota en un ADR.
-- En `staging` y `prod` las migraciones las ejecuta el workflow de despliegue de GitHub Actions (`./mvnw flyway:migrate` con el usuario `*_migrator`, credenciales en GitHub Environments). Solo si terminan bien, el workflow llama al deploy hook de Render; el auto-deploy de Render está desactivado. El pre-deploy command de Render no existe en el plan gratuito.
+- En el primer despliegue se comprueba que TiDB Cloud Starter permite activar esa variable. Si no lo permite, los `CHECK` se comprueban solo en Java y se anota en un ADR. Comprobado el 2026-12-01 en `club-prod` (v8.5.3): `SET GLOBAL tidb_enable_check_constraint = ON` funciona si se ejecuta sola en el SQL Editor.
+- En `staging` y `prod` las migraciones las ejecuta el workflow de despliegue de GitHub Actions (`./mvnw flyway:migrate` con el usuario migrator, credenciales en GitHub Environments; en el primer despliegue, a mano). La API arranca con Flyway desactivado en el perfil `prod`. Solo si terminan bien, el workflow llama al deploy hook de Render; el auto-deploy de Render está desactivado. El pre-deploy command de Render no existe en el plan gratuito.
 - Antes de cada release, las migraciones se ejecutan contra TiDB: en `staging`, o en una instancia de pruebas mientras no exista.
 - Si algo de las migraciones no funciona en TiDB, se busca una forma compatible con los dos y se anota en un ADR; nunca se escriben migraciones distintas por entorno.
 
@@ -358,7 +362,7 @@ frontend/src/app/
 3. Cada página pública pone su título y su descripción (`title` y `data.description` de su ruta, que aplica `PageTitleStrategy`; con `data.ownMeta`, la página los pone ella cuando llegan sus datos, como el detalle de noticia); la portada y el detalle de noticia añaden las etiquetas Open Graph (título, descripción, URL e imagen absolutas) con `core/seo/OpenGraphService`. La imagen general para compartir es `public/og-image.png` (1200 × 630, PNG: las redes no muestran SVG).
 4. El servidor nunca hace peticiones autenticadas: en SSR solo se llama a endpoints públicos.
 5. El frontend se despliega como un proceso Node, no como ficheros estáticos.
-6. El servidor Node del SSR hace de proxy: reenvía `/api/**` a la API con `X-Forwarded-For` y el mismo tamaño máximo de cuerpo que la API (subida de imágenes). En local lo hace el `proxy.conf.json` del servidor de desarrollo. Así el navegador nunca llama a otro dominio: la cookie de refresco es de primera parte y no hace falta CORS. Motivo: `onrender.com` está en la Public Suffix List, y dos subdominios suyos cuentan como sitios distintos (ADR-004).
+6. El servidor Node del SSR hace de proxy: reenvía `/api/**` a la API con `X-Forwarded-For` y el mismo tamaño máximo de cuerpo que la API (subida de imágenes). En Render, entre el SSR y la API hay otro proxy y `X-Forwarded-For` llegaría con la IP del SSR: por eso el SSR manda también la IP del visitante en `X-Client-IP` con el secreto compartido `PROXY_SECRET` (`X-Proxy-Secret`), y la API solo la acepta si el secreto coincide (`ClientIpFilter`, #94). Sin secreto, en local, todo va por `X-Forwarded-For`. En local lo hace el `proxy.conf.json` del servidor de desarrollo. Así el navegador nunca llama a otro dominio: la cookie de refresco es de primera parte y no hace falta CORS. Motivo: `onrender.com` está en la Public Suffix List, y dos subdominios suyos cuentan como sitios distintos (ADR-004).
 7. Un único build para todos los entornos: no hay ficheros `environment.*.ts` por entorno. El servidor SSR lee al arrancar `API_URL` y `APP_ENV` (`dev`, `staging` o `prod`) y pasa al navegador lo que necesite (la franja de pruebas, el `noindex`) con `TransferState`.
 8. Los datos que el servidor pide para pintar una página pasan al navegador dentro de ella (caché de transferencia de `HttpClient`), y al hidratar no se vuelven a pedir. Como Spring Security marca todas las respuestas con `Cache-Control: no-store`, está activado `includeNonCacheableRequests` en `app.config.ts`; es seguro porque el servidor solo hace peticiones públicas (regla 4) y Angular nunca guarda las que llevan `Authorization` o cookies. Desde el #46.
 
@@ -432,7 +436,7 @@ backend/src/main/resources/
 └── application-prod.yml      clean-disabled, logs warn, Swagger solo lectura, Cloudinary
 ```
 
-- Variables de entorno en `UPPER_SNAKE_CASE` con prefijo de servicio (más APP\_ENV, que indica el entorno en el frontend): `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `API_URL`, `NG_ALLOWED_HOSTS`, `TRUST_PROXY`, `CLOUDINARY_URL`, `MAIL_API_KEY`, `SENTRY_DSN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
+- Variables de entorno en `UPPER_SNAKE_CASE` con prefijo de servicio (más APP\_ENV, que indica el entorno en el frontend): `DB_URL`, `DB_USER`, `DB_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `API_URL`, `NG_ALLOWED_HOSTS`, `TRUST_PROXY`, `PROXY_SECRET`, `CLOUDINARY_URL`, `MAIL_API_KEY`, `SENTRY_DSN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
 - En el repositorio solo va `.env.example` con todas las claves y sin valores. El `.env` real está en `.gitignore`.
 - Los secretos de `staging` y `prod` se guardan en el panel del hosting y en *GitHub Environments*, nunca en un fichero.
 - `docker-compose.yml` levanta lo necesario para `dev`: MySQL 8.4 con `club_dev` y Mailpit para ver los emails. Fija la versión de cada imagen (`mysql:8.4`, nunca `latest`).
@@ -447,7 +451,7 @@ backend/src/main/resources/
 
 **Hosting**
 
-- La API (imagen Docker) y el frontend (proceso Node con SSR) se despliegan en Render, en el plan gratuito, con el subdominio que da Render y su HTTPS.
+- La API (imagen Docker) y el frontend (proceso Node con SSR) se despliegan en Render, en el plan gratuito, con el subdominio que da Render y su HTTPS. Los dos servicios están descritos en `render.yaml` (Blueprint) y la imagen de la API en `backend/Dockerfile`; cómo se montó, en la [guía de despliegue](despliegue.md).
 - Los servicios gratuitos se duermen a los 15 minutos sin visitas y tardan cerca de 1 minuto en despertar; si están dormidos los dos, la primera visita puede tardar hasta 2 minutos. Para evitarlo, al arrancar el servidor SSR lanza una petición a /actuator/health de la API sin esperar respuesta, y los dos despiertan a la vez. Las 750 horas gratuitas al mes se reparten entre todos los servicios de la cuenta.
 - Los servicios tienen 512 MB de RAM, y si se pasan Render reinicia el proceso sin error de Java. La JVM arranca con `-XX:MaxRAMPercentage=60 -XX:+UseSerialGC -XX:ReservedCodeCacheSize=64m -Xss512k` (heap de unos 300 MB y el resto para metaspace, código y pilas). Además, `spring.threads.virtual.enabled=true` y un pool de Hikari de 5 conexiones. Son valores de partida: tras el primer despliegue se mide el consumo y, si pasa del 80 % (unos 410 MB), se ajustan.
 - El monitor externo comprueba prod como mucho una vez por hora y solo en ese entorno: comprobaciones más frecuentes la mantendrían siempre despierta y agotarían las horas gratuitas.

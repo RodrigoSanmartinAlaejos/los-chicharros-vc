@@ -14,7 +14,14 @@ export interface ServerConfig {
    * que pone uno; `false` en local, donde el cliente llega directo.
    */
   readonly trustProxy: number | false;
+  /**
+   * Secreto compartido con la API (`PROXY_SECRET`, 32 caracteres o más) para que acepte la IP del
+   * visitante en `X-Client-IP`; sin él (en local) solo se manda `X-Forwarded-For`.
+   */
+  readonly proxySecret?: string;
 }
+
+const MIN_PROXY_SECRET_LENGTH = 32;
 
 type Env = Record<string, string | undefined>;
 
@@ -22,7 +29,7 @@ type Env = Record<string, string | undefined>;
  * Lee y valida la configuración. Un único build sirve para todos los entornos: lo que cambia entre
  * ellos llega por variables (reglas técnicas, «SSR», regla 7).
  *
- * @throws Error si falta `API_URL` o algún valor no es válido
+ * @throws Error si falta `API_URL` o algún valor no es válido (`PROXY_SECRET` corto incluido)
  */
 export function readServerConfig(env: Env): ServerConfig {
   const apiUrl = env['API_URL']?.trim().replace(/\/+$/, '');
@@ -33,10 +40,16 @@ export function readServerConfig(env: Env): ServerConfig {
     throw new Error(`API_URL no es una URL http(s): ${apiUrl}`);
   }
 
+  const proxySecret = env['PROXY_SECRET']?.trim() || undefined;
+  if (proxySecret && proxySecret.length < MIN_PROXY_SECRET_LENGTH) {
+    throw new Error(`PROXY_SECRET debe tener al menos ${MIN_PROXY_SECRET_LENGTH} caracteres`);
+  }
+
   return {
     apiUrl,
     appEnv: parseAppEnv(env['APP_ENV']),
     trustProxy: parseTrustProxy(env['TRUST_PROXY']),
+    proxySecret,
   };
 }
 

@@ -30,7 +30,7 @@ app.set('trust proxy', parseTrustProxy(process.env['TRUST_PROXY']));
 /** Proxy de la API (ADR-004). En `pnpm start` lo hace antes proxy.conf.json. */
 app.use(
   '/api',
-  createApiProxy(() => serverConfig().apiUrl),
+  createApiProxy(() => serverConfig()),
 );
 
 /**

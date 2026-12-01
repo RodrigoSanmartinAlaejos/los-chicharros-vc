@@ -145,6 +145,31 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-failsafe-plugin</artifactId>
       </plugin>
+      <!-- Migraciones de staging y prod desde fuera de la API (reglas técnicas, «TiDB»): solo
+           db/migration; la conexión llega por FLYWAY_URL, FLYWAY_USER y FLYWAY_PASSWORD -->
+      <plugin>
+        <groupId>org.flywaydb</groupId>
+        <artifactId>flyway-maven-plugin</artifactId>
+        <version>${flyway.version}</version>
+        <configuration>
+          <locations>
+            <location>filesystem:src/main/resources/db/migration</location>
+          </locations>
+          <cleanDisabled>true</cleanDisabled>
+        </configuration>
+        <dependencies>
+          <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+            <version>${flyway.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <version>${mysql.version}</version>
+          </dependency>
+        </dependencies>
+      </plugin>
       <!-- Cobertura: el agente mide los tests unitarios y de integración; el informe se genera en verify -->
       <plugin>
         <groupId>org.jacoco</groupId>

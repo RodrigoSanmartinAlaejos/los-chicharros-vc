@@ -16,31 +16,38 @@ const API_TIMEOUT_MS = 120_000;
  * de refresco es de primera parte y la API no necesita CORS. El cuerpo y la respuesta pasan en
  * streaming, sin guardarse en memoria.
  *
- * @param apiUrl devuelve la URL de la API; si lanza un error (falta `API_URL`), se responde 503
+ * @param target devuelve la URL de la API y el secreto compartido con ella; si lanza un error (falta
+ *     `API_URL`), se responde 503
  */
-export function createApiProxy(apiUrl: () => string): RequestHandler {
+export function createApiProxy(
+  target: () => { apiUrl: string; proxySecret?: string },
+): RequestHandler {
   return (req: Request, res: Response, next: NextFunction) => {
     if (isBodyTooLarge(req.headers['content-length'], API_MAX_BODY_BYTES)) {
       sendProblem(res, 413, 'La petición supera el tamaño máximo permitido');
       return;
     }
 
-    let target: URL;
+    let url: URL;
+    let proxySecret: string | undefined;
     try {
-      target = new URL(req.originalUrl, apiUrl());
+      const api = target();
+      url = new URL(req.originalUrl, api.apiUrl);
+      proxySecret = api.proxySecret;
     } catch (error) {
       console.error(`No se puede reenviar ${req.originalUrl} a la API: ${String(error)}`);
       sendProblem(res, 503, 'La API no está configurada');
       return;
     }
 
-    const send = target.protocol === 'https:' ? httpsRequest : httpRequest;
-    const proxyReq = send(target, {
+    const send = url.protocol === 'https:' ? httpsRequest : httpRequest;
+    const proxyReq = send(url, {
       method: req.method,
       headers: forwardedRequestHeaders(req.headers, {
         ip: req.ip ?? req.socket.remoteAddress ?? '',
         protocol: req.protocol,
         host: req.get('host') ?? '',
+        proxySecret,
       }),
       timeout: API_TIMEOUT_MS,
     });

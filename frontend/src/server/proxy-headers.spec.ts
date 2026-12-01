@@ -18,6 +18,20 @@ describe('forwardedRequestHeaders', () => {
     });
   });
 
+  it('manda la IP en X-Client-IP con el secreto compartido solo si hay secreto', () => {
+    const fake = { 'x-client-ip': '1.2.3.4', 'x-proxy-secret': 'inventado' };
+    const secret = 's'.repeat(32);
+
+    const withSecret = forwardedRequestHeaders(fake, { ...client, proxySecret: secret });
+    expect(withSecret['x-client-ip']).toBe('203.0.113.7');
+    expect(withSecret['x-proxy-secret']).toBe(secret);
+
+    // Sin secreto (en local) no sale ninguna de las dos, aunque las mande el navegador
+    const withoutSecret = forwardedRequestHeaders(fake, client);
+    expect(withoutSecret['x-client-ip']).toBeUndefined();
+    expect(withoutSecret['x-proxy-secret']).toBeUndefined();
+  });
+
   it('reenvía el puerto del Host para que la API construya bien las URL absolutas', () => {
     const local = { ip: '127.0.0.1', protocol: 'http', host: 'localhost:4000' };
 

@@ -27,4 +27,18 @@ describe('readServerConfig', () => {
     expect(() => readServerConfig({ API_URL: 'http://api', APP_ENV: 'pre' })).toThrow('APP_ENV');
     expect(() => parseTrustProxy('-1')).toThrow('TRUST_PROXY');
   });
+
+  it('lee el secreto compartido con la API y rechaza uno corto', () => {
+    const secret = 'x'.repeat(32);
+
+    expect(
+      readServerConfig({ API_URL: 'http://api', PROXY_SECRET: ` ${secret} ` }).proxySecret,
+    ).toBe(secret);
+    expect(
+      readServerConfig({ API_URL: 'http://api', PROXY_SECRET: ' ' }).proxySecret,
+    ).toBeUndefined();
+    expect(() => readServerConfig({ API_URL: 'http://api', PROXY_SECRET: 'corto' })).toThrow(
+      'PROXY_SECRET debe tener al menos 32 caracteres',
+    );
+  });
 });
