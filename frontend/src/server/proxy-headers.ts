@@ -22,6 +22,11 @@ export interface ClientInfo {
   readonly ip: string;
   readonly protocol: string;
   readonly host: string;
+  /**
+   * Secreto compartido con la API (`PROXY_SECRET`). Si está, la IP va también en `X-Client-IP`:
+   * en Render hay otro proxy entre el SSR y la API, que haría llegar a la API la IP del SSR.
+   */
+  readonly proxySecret?: string;
 }
 
 /**
@@ -35,6 +40,13 @@ export function forwardedRequestHeaders(incoming: Headers, client: ClientInfo): 
   delete headers['host'];
   delete headers['forwarded'];
   delete headers['x-forwarded-port'];
+  // Solo este servidor pone la IP del cliente y el secreto: lo que mande el navegador se descarta
+  delete headers['x-client-ip'];
+  delete headers['x-proxy-secret'];
+  if (client.proxySecret) {
+    headers['x-client-ip'] = client.ip;
+    headers['x-proxy-secret'] = client.proxySecret;
+  }
   headers['x-forwarded-for'] = client.ip;
   headers['x-forwarded-proto'] = client.protocol;
   headers['x-forwarded-host'] = client.host;

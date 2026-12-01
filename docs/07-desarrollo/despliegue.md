@@ -1,0 +1,121 @@
+# Despliegue en producción
+
+Última revisión: 2026-12-01.
+
+Cómo está montada la web en producción y cómo se hizo el primer despliegue (#94). El despliegue de cada versión lo hace después el workflow de producción (#95). `staging` se despliega en la fase 2 con estos mismos pasos y su propia instancia de TiDB.
+
+| Pieza | Qué es | Dónde |
+| --- | --- | --- |
+| `los-chicharros-web` | Servidor SSR de Angular (Node 24), que también hace de proxy de `/api` (ADR-004) | Render, plan gratuito, Frankfurt |
+| `los-chicharros-api` | API de Spring Boot en Docker (`backend/Dockerfile`) | Render, plan gratuito, Frankfurt |
+| `club-prod` | Instancia de TiDB Cloud Starter (v8.5.3) con la base `club_prod` | AWS Frankfurt (`eu-central-1`), límite de gasto 0 |
+| Imágenes | Carpeta `los-chicharros/prod` de Cloudinary | Cuenta de Cloudinary del proyecto |
+
+Los dos servicios están descritos en `render.yaml` (Blueprint), sin despliegue automático: se despliegan con sus deploy hooks después de las migraciones. Los secretos nunca están en el repositorio: se escriben en el panel de Render y, para el workflow, en el entorno `prod` de GitHub.
+
+## Cuentas
+
+Render y TiDB Cloud se crean gratis y sin tarjeta, entrando con la cuenta de GitHub. Render necesita además acceso al repositorio: al conectarlo, basta con darle acceso solo a `los-chicharros-vc`.
+
+## Base de datos en TiDB Cloud Starter
+
+1. **Create Resource** → plan **Starter** → AWS, **Frankfurt (eu-central-1)** → nombre `club-prod` → límite de gasto **0**.
+2. En el **SQL Editor** de la instancia, activar los `CHECK` y comprobarlo. Cada sentencia se ejecuta **por separado**: con varias a la vez, el editor solo enseña el resultado de la última y el primer intento no activó la variable.
+
+   ```sql
+   SET GLOBAL tidb_enable_check_constraint = ON;
+   ```
+
+   ```sql
+   SHOW GLOBAL VARIABLES LIKE 'tidb_enable_check_constraint';  -- ON
+   ```
+
+3. Crear la base: `CREATE DATABASE club_prod;`
+4. Crear los usuarios. En TiDB Starter todos llevan delante el **prefijo de la instancia** (lo que sale antes del primer punto en `SELECT CURRENT_USER();` o en el campo «User» del botón **Connect**). Los nombres son cortos porque, con el prefijo, `club_prod_migrator` pasaría del límite de 32 caracteres de MySQL; la instancia solo tiene `club_prod`, así que no hay confusión.
+
+   ```sql
+   CREATE USER '<prefijo>.app'@'%' IDENTIFIED BY '<contraseña>';
+   GRANT SELECT, INSERT, UPDATE, DELETE ON club_prod.* TO '<prefijo>.app'@'%';
+
+   CREATE USER '<prefijo>.migrator'@'%' IDENTIFIED BY '<contraseña>';
+   GRANT ALL PRIVILEGES ON club_prod.* TO '<prefijo>.migrator'@'%';
+
+   CREATE USER '<prefijo>.readonly'@'%' IDENTIFIED BY '<contraseña>';
+   GRANT SELECT, SHOW VIEW ON club_prod.* TO '<prefijo>.readonly'@'%';
+   ```
+
+   | Usuario | Lo usa | Para qué |
+   | --- | --- | --- |
+   | `<prefijo>.app` | La API en Render | Leer y escribir datos; no puede cambiar el esquema |
+   | `<prefijo>.migrator` | Flyway (a mano en el primer despliegue, después el workflow del #95) | Cambiar el esquema con las migraciones |
+   | `<prefijo>.readonly` | Dumpling (workflow del #95 y copia semanal del #96) | Exportar la base |
+
+   Las contraseñas se generan en PowerShell (32 caracteres) y se guardan en un gestor de contraseñas:
+
+   ```powershell
+   -join ((48..57) + (65..90) + (97..122) | Get-Random -Count 32 | ForEach-Object { [char]$_ })
+   ```
+
+5. La conexión es siempre con TLS. El host sale del botón **Connect** (`gateway01.eu-central-1.prod.aws.tidbcloud.com` o parecido) y el puerto es el 4000:
+
+   ```text
+   jdbc:mysql://<host>:4000/club_prod?sslMode=VERIFY_IDENTITY
+   ```
+
+## Migraciones
+
+El perfil `prod` de la API no ejecuta Flyway al arrancar (su usuario no puede cambiar el esquema): las migraciones se ejecutan desde fuera con `<prefijo>.migrator` y `flyway-maven-plugin`, que solo lee `db/migration`. En el primer despliegue se hace a mano desde `backend/`; las credenciales van en variables de la consola, nunca en un fichero:
+
+```powershell
+cd backend
+$env:FLYWAY_URL = "jdbc:mysql://<host>:4000/club_prod?sslMode=VERIFY_IDENTITY"
+$env:FLYWAY_USER = "<prefijo>.migrator"
+$env:FLYWAY_PASSWORD = Read-Host "Contraseña de migrator"
+.\mvnw.cmd -B flyway:migrate
+.\mvnw.cmd -B flyway:info
+```
+
+Después, en el SQL Editor, comprobar que los `CHECK` se han creado (si TiDB los ignorara, no aparecerían):
+
+```sql
+SELECT COUNT(*) FROM information_schema.check_constraints WHERE constraint_schema = 'club_prod';
+```
+
+## Datos de ejemplo (una sola vez)
+
+La regla 4 de bases de datos dice que la semilla nunca llega a producción. **Excepción decidida el 2026-12-01:** la web es un portfolio y no puede salir vacía, así que en el primer despliegue se cargan una vez los datos de ejemplo tal como están en `db/seed`. Desde ese momento son datos de producción: se tratan como reales y no se vuelven a cargar.
+
+Se cargan con Flyway en su propia tabla de historial (`flyway_seed_history`), para que el historial de las migraciones de `club_prod` no los incluya y el workflow de producción no los vuelva a buscar:
+
+```powershell
+.\mvnw.cmd -B flyway:migrate "-Dflyway.locations=filesystem:src/main/resources/db/seed" "-Dflyway.table=flyway_seed_history" "-Dflyway.baselineOnMigrate=true"
+```
+
+## Servicios en Render
+
+1. En Render, **New → Blueprint**, conectar el repositorio `los-chicharros-vc`, rama `main`. Render lee `render.yaml` y enseña los dos servicios.
+2. Rellenar los valores que pide (`sync: false`):
+
+   | Variable | Valor |
+   | --- | --- |
+   | `DB_URL` | La URL JDBC de arriba |
+   | `DB_USER` / `DB_PASSWORD` | `<prefijo>.app` y su contraseña |
+   | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Administrador inicial (contraseña de 12 caracteres o más, distinta de la de `dev`) |
+   | `CLOUDINARY_URL` | Una clave de API propia de producción (Cloudinary → *Settings* → *API Keys* → *Generate New API Key*), en formato `cloudinary://<key>:<secret>@<cloud>` |
+
+   `JWT_SECRET` y `PROXY_SECRET` los genera Render; `API_URL`, `NG_ALLOWED_HOSTS` y el `PROXY_SECRET` del SSR salen de los propios servicios.
+3. **Apply**. Render construye y arranca los dos servicios (la API tarda varios minutos en construir la imagen la primera vez).
+4. Comprobar `https://<api>.onrender.com/actuator/health` (`{"status":"UP"}`) y la portada en `https://<web>.onrender.com`.
+5. En cada servicio, **Settings → Deploy Hook**: copiar la URL y guardarla como secreto del entorno `prod` de GitHub (#95). Quien tiene esa URL puede desplegar: no se comparte.
+
+## Comprobaciones tras el despliegue
+
+- Smoke: variables `WEB_URL` y `API_URL` en el entorno `prod` de GitHub (*Settings → Environments → prod → Variables*) y **Actions → Smoke → Run workflow** con `prod`.
+- Login del administrador en `/gestion` y subida de una imagen (llega a `los-chicharros/prod` en Cloudinary).
+- Búsqueda de personas con y sin tildes (colación `utf8mb4_0900_ai_ci`).
+- IP real: tras 5 fallos de login seguidos desde un equipo, otro equipo (o el móvil sin wifi) sigue pudiendo entrar con el mismo email. Si los dos quedan bloqueados, la API no está recibiendo `X-Client-IP`.
+- Memoria de la API en **Metrics** del panel de Render tras navegar un rato: si pasa del 80 % (unos 410 MB), se ajustan las opciones de la JVM del `Dockerfile`.
+
+## Arranque en frío
+
+Los servicios gratuitos se duermen a los 15 minutos sin visitas; la primera visita tras dormir puede tardar hasta 2 minutos (el SSR despierta a la API al arrancar). Es lo esperado en el plan gratuito, no un fallo.

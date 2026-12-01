@@ -28,3 +28,4 @@ Toda la documentación del club vive aquí, en Markdown, y se cambia con un PR c
 | [Reglas técnicas](07-desarrollo/reglas-tecnicas.md) | Cómo se escribe el código, entornos, ramas y bases de datos |
 | [Decisiones de arquitectura (ADR)](adr/README.md) | Por qué se tomó cada decisión técnica importante |
 | [Guía de tests](07-desarrollo/guia-tests.md) | Cómo se escriben y se ejecutan los tests: unitarios, integración, seguridad, frontend, E2E, smoke y rendimiento |
+| [Despliegue](07-desarrollo/despliegue.md) | Producción en Render y TiDB Cloud Starter: cuentas, base de datos, servicios, variables y primer despliegue |

@@ -65,6 +65,8 @@ En Windows se usa `.\mvnw.cmd` en lugar de `./mvnw`, y en PowerShell los argumen
 | `./mvnw spotless:apply` | Formatea todo el código Java con google-java-format |
 | `./mvnw spotless:check` | Solo comprueba el formato |
 | `./mvnw checkstyle:check` | Solo comprueba el Javadoc de los servicios |
+| `./mvnw flyway:migrate` | Migraciones de `db/migration` contra la base de `FLYWAY_URL`, `FLYWAY_USER` y `FLYWAY_PASSWORD` (`staging` y `prod`; guía de despliegue) |
+| `docker build -t los-chicharros-api .` | Imagen de la API que usa Render (`Dockerfile`) |
 
 ## Formato y Javadoc
 

@@ -34,8 +34,11 @@ spring:
 # Actuator: solo /actuator/health, de lectura y sin detalles (reglas técnicas, «Configuración»).
 # Lo consultan el monitor de caídas y el SSR al arrancar, para despertar la API.
 server:
+  # Render indica el puerto en PORT; en local, 8080
+  port: ${PORT:8080}
   # IP real del cliente: X-Forwarded-For solo se acepta si llega de un proxy de red interna, como el
-  # servidor SSR (ADR-004)
+  # servidor SSR en local (ADR-004). En Render la manda el SSR en X-Client-IP con PROXY_SECRET
+  # (ClientIpFilter)
   forward-headers-strategy: native
 app:
   # Access tokens firmados con JWT_SECRET (al menos 32 caracteres) y válidos 15 minutos
@@ -54,6 +57,9 @@ app:
     max-failures: 5
     block-duration: 15m
     requests-per-minute: 20
+  # Secreto compartido con el servidor SSR para aceptar su X-Client-IP (ClientIpFilter); vacío en local
+  proxy:
+    secret: ${PROXY_SECRET:}
   # Administrador inicial: se crea al arrancar si no hay ninguno
   admin:
     email: ${ADMIN_EMAIL:}
