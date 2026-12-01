@@ -120,6 +120,10 @@ class CloudinaryImageStorageTest {
     assertThatThrownBy(() ->
             CloudinaryCredentials.parse("cloudinary://<your_api_key>:<your_api_secret>@" + CLOUD))
         .hasMessageStartingWith("CLOUDINARY_URL todavía tiene el ejemplo de Cloudinary");
+    assertThatThrownBy(() ->
+            CloudinaryCredentials.parse("cloudinary://\t\n123456789:secreto-de-prueba@" + CLOUD))
+        .hasMessageStartingWith("CLOUDINARY_URL tiene espacios")
+        .hasMessageNotContaining("secreto");
     assertThat(CREDENTIALS.toString()).doesNotContain("secreto-de-prueba").contains(CLOUD);
   }
 
