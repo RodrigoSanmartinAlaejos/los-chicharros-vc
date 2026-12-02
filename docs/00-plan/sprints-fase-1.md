@@ -8,7 +8,7 @@ Cómo se reparte el trabajo de la fase 1 (MVP público) en sprints de dos semana
 
 - Dedicación: de 5 a 10 horas por semana, es decir, de 10 a 20 horas por sprint.
 - Estimación inicial: **1 punto ≈ 1,5 horas**, así que caben **de 7 a 13 puntos por sprint**; el plan apunta a la parte alta y se recorta si no da tiempo.
-- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0 a 8 terminaron completos con 8, 13, 13, 12, 13, 12, 13, 13 y 12 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
+- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0 a 9 terminaron completos con 8, 13, 13, 12, 13, 12, 13, 13, 12 y 10 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
 - Total de la fase: 21 historias y 15 tareas técnicas, **124 puntos** en 11 sprints.
 
 ## Sprints
@@ -182,6 +182,22 @@ Terminado el 2026-11-30 con 12 de 12 puntos; objetivo cumplido: la web pública 
   - Los textos legales describen un club ficticio y no los ha revisado nadie de derecho: si el proyecto se adapta a un club real, hay que rehacerlos con sus datos y revisarlos antes de publicar.
   - En PowerShell, un `--jq` con comillas dobles escapadas se rompe en varios argumentos; las comprobaciones de la API se hacen mejor desde la sesión de Claude o con comillas simples.
 
+### Sprint 9: despliegue
+
+Terminado el 2026-12-02 con 10 de 10 puntos; objetivo cumplido: la web está en internet y cada versión se despliega con aprobación, copia y comprobación.
+
+- **Demo:** la web pública está en https://los-chicharros-web.onrender.com y la API en https://los-chicharros-api.onrender.com (Render, plan gratuito, Frankfurt, descritos en `render.yaml`), con la base `club_prod` en TiDB Cloud Starter (las 13 migraciones, los `CHECK` activos y los datos de ejemplo cargados una vez) y las imágenes en la carpeta `los-chicharros/prod` de Cloudinary. El administrador entra en `/gestion`, la búsqueda de personas ignora las tildes y el bloqueo del login ve la IP real de cada visitante, aunque delante haya Cloudflare y el proxy de Render. Cada versión se despliega con `deploy-prod.yml`: espera la aprobación del usuario, guarda una copia cifrada de la base (30 días), aplica las migraciones y despliega la API y la web con el commit exacto de la etiqueta, esperando a cada una, y termina con el smoke; en unos 6 minutos. Se probó con una etiqueta de prueba: el despliegue completo, el rechazo (no se ejecuta ningún paso) y una migración que falla (no se toca Render), y la copia se abrió en Windows con la clave privada.
+
+  <img src="../assets/demos/sprint-9-produccion-escritorio.png" width="640" alt="Demo del sprint 9: portada de la web en producción en Render">
+  <img src="../assets/demos/sprint-9-despliegue-escritorio.png" width="640" alt="Demo del sprint 9: run del workflow de despliegue en verde con la copia, las migraciones, la API, la web y el smoke">
+
+- **Qué mejorar:**
+  - La protección del entorno `prod` (*Required reviewers*) no se guardó desde la pantalla y los primeros despliegues no esperaban a nadie; solo se vio al probar el rechazo. Lo que protege producción se comprueba con la API justo después de configurarlo, como los rulesets, y se prueba también el caso que debe fallar.
+  - El primer contacto con los servicios reales sacó lo que no se veía en local: TiDB rechaza `ON DELETE RESTRICT` junto a un `CHECK` y el `CREATE TABLE ... SELECT` de Flyway (ADR-005), Dumpling se cuelga al fijar la instantánea, delante de la web hay tres saltos de proxy y no uno, y el health check de `/` caducaba con la API dormida. Hicieron falta seis PR de arreglos en el #94 y dos en el #95: lo que depende de un servicio externo se prueba contra él cuanto antes, aunque sea con una prueba pequeña.
+  - Los secretos se escriben solo cuando la consola los pide (`Read-Host -AsSecureString`, `gh secret set`), nunca dentro de un comando: una contraseña acabó en la consola y hubo que cambiarla. Y se copian en una sola línea: `CLOUDINARY_URL` llevaba un salto de línea y cada subida daba 500; ahora la API no arranca si la variable tiene espacios.
+  - age 1.4 crea claves post-cuánticas que el age 1.1 de Ubuntu no entiende: las herramientas que cifran en un lado y descifran en otro van con la misma versión fijada y su checksum.
+  - Un despliegue se lanzó antes de que se fusionara su arreglo (el PR seguía `OPEN`): no seguir hasta ver `MERGED`.
+
 ## Tareas técnicas
 
 | Id | Tarea | Puntos | Sprint |
@@ -204,7 +220,7 @@ Terminado el 2026-11-30 con 12 de 12 puntos; objetivo cumplido: la web pública 
 
 ## Decisiones
 
-- **1 punto ≈ 1,5 horas** como punto de partida, a recalibrar tras el sprint 1. Se mantuvo al cerrar el sprint 1 (decidido el 2026-11-23) porque los dos primeros sprints no son representativos. Al cerrar el sprint 2 (decidido el 2026-11-24) se deja de recalibrar en horas y **se planifica por velocidad** (puntos terminados por sprint, ahora 13); las horas por punto quedan solo como referencia. Al cerrar el sprint 3 (decidido el 2026-11-26) la velocidad sigue en 13: un sprint que termina todo lo planificado no la baja aunque llevara menos puntos. Al cerrar el sprint 4 (2026-11-28) se mantiene en 13, y al cerrar los sprints 5 (2026-11-28), 6 (2026-11-29), 7 y 8 (2026-11-30), también.
+- **1 punto ≈ 1,5 horas** como punto de partida, a recalibrar tras el sprint 1. Se mantuvo al cerrar el sprint 1 (decidido el 2026-11-23) porque los dos primeros sprints no son representativos. Al cerrar el sprint 2 (decidido el 2026-11-24) se deja de recalibrar en horas y **se planifica por velocidad** (puntos terminados por sprint, ahora 13); las horas por punto quedan solo como referencia. Al cerrar el sprint 3 (decidido el 2026-11-26) la velocidad sigue en 13: un sprint que termina todo lo planificado no la baja aunque llevara menos puntos. Al cerrar el sprint 4 (2026-11-28) se mantiene en 13, y al cerrar los sprints 5 (2026-11-28), 6 (2026-11-29), 7 y 8 (2026-11-30) y 9 (2026-12-02), también.
 - **Sprint 0** para cerrar la fase 0 con las herramientas de calidad (Spotless, Checkstyle, Husky, JaCoCo) y los datos de ejemplo antes de escribir código de negocio.
 - **Sprint y puntos como campos del tablero**, no como etiquetas: un campo de selección «Sprint» y un campo numérico «Puntos».
-- **El despliegue va al final**, en los sprints 9 y 10; hasta entonces la demo de cada sprint se hace en local. El sprint 10 es corto a propósito, para dejar margen a los arreglos de la release.
+- **El despliegue va al final**, en los sprints 9 y 10; hasta entonces la demo de cada sprint se hace en local. Desde el sprint 9 (2026-12-02) la web está en producción en Render y la demo puede hacerse allí. El sprint 10 es corto a propósito, para dejar margen a los arreglos de la release.
