@@ -129,7 +129,9 @@ El job usa el entorno `prod` de GitHub, que pide aprobación (*Required reviewer
 3. **Despliegue en Render** del commit de la etiqueta (`?ref=<commit>` en el deploy hook), primero la API y después la web. `scripts/render-deploy.sh` espera con la API de Render a que cada uno esté en marcha (hasta 20 minutos) y falla si el despliegue falla.
 4. **Smoke** de `prod` (`scripts/smoke.sh`). Se ejecuta en el mismo job, no con el workflow Smoke, porque ese usa también el entorno `prod` y pediría otra aprobación.
 
-El resumen del run dice qué paso falló. Lo que necesita el entorno `prod` de GitHub (*Settings → Environments → prod*):
+El resumen del run dice qué paso falló. Probado el 2026-12-02 con la etiqueta `v0.0.1-test` (borrada después): despliegue completo en unos 6 minutos, rechazo sin ningún paso ejecutado y migración fallida (usuario `migrator` inexistente) sin llamar a los deploy hooks.
+
+Lo que necesita el entorno `prod` de GitHub (*Settings → Environments → prod*):
 
 | Tipo | Nombre | Valor |
 | --- | --- | --- |
@@ -146,14 +148,25 @@ Los secretos se guardan con `gh secret set <NOMBRE> --env prod`, que pide el val
 
 **Clave de age.** Se crea una vez con `age-keygen -o "$HOME\club-prod-backup.key"` (age se instala con `winget install --id FiloSottile.age -e`). Desde age 1.4 la clave es post-cuántica (`age1pq1…`, muy larga) y el age de Ubuntu no la entiende: el workflow instala la 1.4.0 desde GitHub comprobando su SHA-256. La línea `Public key: age1…` va en `AGE_RECIPIENT`; el fichero es la clave privada y se guarda fuera del repositorio y de GitHub (gestor de contraseñas o USB): sin él las copias no se pueden abrir.
 
-**Restaurar una copia.** Descargar el artefacto del run (`gh run download <id>`), descifrarlo y descomprimirlo:
+**La aprobación, comprobada.** La primera vez, *Required reviewers* no quedó guardada desde la pantalla de GitHub y los despliegues empezaban sin esperar a nadie. Se activa (o se comprueba) con la API; la última orden tiene que mostrar `required_reviewers`:
 
 ```powershell
-age --decrypt --identity "$HOME\club-prod-backup.key" --output club_prod.tar.gz <fichero>.tar.gz.age
-tar -xzf club_prod.tar.gz -C copia
+$uid = gh api user -q .id
+"{""prevent_self_review"":false,""reviewers"":[{""type"":""User"",""id"":$uid}]}" | gh api -X PUT repos/RodrigoSanmartinAlaejos/los-chicharros-vc/environments/prod --input -
+gh api repos/RodrigoSanmartinAlaejos/los-chicharros-vc/environments/prod -q '.protection_rules[].type'
 ```
 
-Quedan los ficheros SQL de Dumpling: `club_prod-schema-create.sql`, un `club_prod.<tabla>-schema.sql` por tabla y los datos en `club_prod.<tabla>.*.sql`. Se cargan con el cliente `mysql` como la semilla de arriba, primero los de esquema y después los de datos, en una base vacía.
+**Restaurar una copia.** `gh run download` deja cada artefacto en una carpeta con su nombre, y el fichero cifrado va dentro (por eso `-File`). Se descifra con la clave privada y se descomprime:
+
+```powershell
+gh run download <id del run> --dir copia
+$f = Get-ChildItem copia -Recurse -File -Filter *.age | Select-Object -First 1
+age --decrypt --identity "$HOME\club-prod-backup.key" --output club_prod.tar.gz $f.FullName
+New-Item -ItemType Directory copia-sql | Out-Null
+tar -xzf club_prod.tar.gz -C copia-sql
+```
+
+Quedan los ficheros SQL de Dumpling: `club_prod-schema-create.sql`, un `club_prod.<tabla>-schema.sql` por tabla y los datos en `club_prod.<tabla>.*.sql`. Se cargan con el cliente `mysql` como la semilla de arriba, primero los de esquema y después los de datos, en una base vacía. La copia descifrada tiene datos de producción (personas, usuarios, hashes de contraseñas): se borra en cuanto deja de hacer falta.
 
 ## Comprobaciones tras el despliegue
 
