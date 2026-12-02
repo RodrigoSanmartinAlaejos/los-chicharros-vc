@@ -1,6 +1,6 @@
 # Smoke tras desplegar (guía de tests, «Smoke»): comprueba en menos de un minuto que staging o prod
-# están vivos. Se lanza a mano (Actions → Smoke → Run workflow) o lo llama el workflow de despliegue
-# (#95) como su último job. Las URLs son variables del entorno de GitHub (Settings → Environments →
+# están vivos. Se lanza a mano (Actions → Smoke → Run workflow); el workflow de despliegue (#95)
+# ejecuta el mismo script en su propio job, para no pedir una segunda aprobación del entorno. Las URLs son variables del entorno de GitHub (Settings → Environments →
 # staging o prod): WEB_URL (el frontend) y API_URL (la API). Se crean con el primer despliegue (#94).
 name: Smoke
 

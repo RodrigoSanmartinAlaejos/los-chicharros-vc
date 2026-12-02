@@ -376,7 +376,7 @@ pnpm exec playwright show-report                      # informe del último pase
 **Dónde y cuándo:**
 
 - Script `scripts/smoke.sh <web> <api> <entorno>` con `curl`. En Windows se ejecuta desde Git Bash.
-- Workflow `.github/workflows/smoke.yml`. Como el despliegue se lanza desde GitHub Actions (migraciones y después el *deploy hook* de Render), el smoke es el job siguiente al despliegue. También se puede lanzar a mano (`workflow_dispatch`, eligiendo el entorno).
+- Workflow `.github/workflows/smoke.yml`. Como el despliegue se lanza desde GitHub Actions (migraciones y después el *deploy hook* de Render), el smoke es el último paso del despliegue (en `deploy-prod.yml`, #95, dentro del mismo job, porque un segundo job con el entorno `prod` pediría otra aprobación). También se puede lanzar a mano (`workflow_dispatch`, eligiendo el entorno).
 - En local sirve para comprobar el entorno recién levantado: `./scripts/smoke.sh http://localhost:4000 http://localhost:8080 dev` (el frontend compilado con `node dist/frontend/server/server.mjs`; con `pnpm start` la web va en el 4200). `SMOKE_TIMEOUT` y `SMOKE_INTERVAL` (segundos) acortan la espera. Termina con 0 si todo va bien, 1 si falla alguna comprobación y 2 si los argumentos no valen.
 - El workflow lee las URLs de las variables `WEB_URL` y `API_URL` de cada entorno de GitHub (Settings → Environments → `staging` o `prod`), que se crean con el primer despliegue (#94). Sin ellas falla con un mensaje que lo dice.
 - No sustituye al monitor externo de caídas del plan: el smoke se ejecuta una vez tras desplegar, y el monitor vigila `prod` de forma continua.
