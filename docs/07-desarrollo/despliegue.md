@@ -1,8 +1,8 @@
 # Despliegue en producción
 
-Última revisión: 2026-12-01.
+Última revisión: 2026-12-02.
 
-Cómo está montada la web en producción y cómo se hizo el primer despliegue (#94). El despliegue de cada versión lo hace después el workflow de producción (#95). `staging` se despliega en la fase 2 con estos mismos pasos y su propia instancia de TiDB.
+Cómo está montada la web en producción, cómo se hizo el primer despliegue (#94) y cómo se despliega cada versión con el workflow de producción (#95). `staging` se despliega en la fase 2 con estos mismos pasos y su propia instancia de TiDB.
 
 | Pieza | Qué es | Dónde |
 | --- | --- | --- |
@@ -113,6 +113,47 @@ Comprobación: `SELECT (SELECT COUNT(*) FROM club_prod.teams), (SELECT COUNT(*) 
 3. **Apply**. Render construye y arranca los dos servicios (la API tarda varios minutos en construir la imagen la primera vez).
 4. Comprobar `https://<api>.onrender.com/actuator/health` (`{"status":"UP"}`) y la portada en `https://<web>.onrender.com`.
 5. En cada servicio, **Settings → Deploy Hook**: copiar la URL y guardarla como secreto del entorno `prod` de GitHub (#95). Quien tiene esa URL puede desplegar: no se comparte.
+
+## Desplegar una versión (workflow)
+
+Desde el #95, cada versión la despliega `.github/workflows/deploy-prod.yml`. Se lanza solo al publicar una release con etiqueta `vX.Y.Z` (la etiqueta tiene que estar en `main`), o a mano para repetir un despliegue:
+
+```powershell
+gh workflow run deploy-prod.yml -f tag=v0.1.0
+```
+
+El job usa el entorno `prod` de GitHub, que pide aprobación (*Required reviewers*): hasta que se aprueba en **Actions → el run → Review deployments**, no empieza, y si se rechaza no se despliega nada. Después hace, en orden y cada paso solo si el anterior ha ido bien:
+
+1. **Copia de `club_prod`** con Dumpling y el usuario `readonly`, comprimida y cifrada con la clave pública de age. Queda como artefacto del run 30 días.
+2. **Migraciones** de la etiqueta con `flyway:migrate` y el usuario `migrator`. Si una falla, no se despliega nada: se arregla como en [Migraciones](#migraciones) y se repite.
+3. **Despliegue en Render** del commit de la etiqueta (`?ref=<commit>` en el deploy hook), primero la API y después la web. `scripts/render-deploy.sh` espera con la API de Render a que cada uno esté en marcha (hasta 20 minutos) y falla si el despliegue falla.
+4. **Smoke** de `prod` (`scripts/smoke.sh`). Se ejecuta en el mismo job, no con el workflow Smoke, porque ese usa también el entorno `prod` y pediría otra aprobación.
+
+El resumen del run dice qué paso falló. Lo que necesita el entorno `prod` de GitHub (*Settings → Environments → prod*):
+
+| Tipo | Nombre | Valor |
+| --- | --- | --- |
+| Protección | *Required reviewers* | El usuario (sin *Prevent self-review*) |
+| Variable | `TIDB_HOST`, `TIDB_DATABASE` | Host de la instancia y `club_prod` |
+| Variable | `MIGRATOR_USER`, `READONLY_USER` | `<prefijo>.migrator` y `<prefijo>.readonly` |
+| Variable | `AGE_RECIPIENT` | Clave pública de age (`age1…`) |
+| Variable | `WEB_URL`, `API_URL` | URLs públicas de los dos servicios |
+| Secreto | `MIGRATOR_PASSWORD`, `READONLY_PASSWORD` | Contraseñas de esos usuarios |
+| Secreto | `RENDER_DEPLOY_HOOK_API`, `RENDER_DEPLOY_HOOK_WEB` | Deploy hooks (*Settings → Deploy Hook* de cada servicio) |
+| Secreto | `RENDER_API_KEY` | Clave de la API de Render (*Account Settings → API Keys*), para esperar a los despliegues |
+
+Los secretos se guardan con `gh secret set <NOMBRE> --env prod`, que pide el valor sin enseñarlo.
+
+**Clave de age.** Se crea una vez con `age-keygen -o "$HOME\club-prod-backup.key"` (age se instala con `winget install --id FiloSottile.age -e`). La línea `Public key: age1…` va en `AGE_RECIPIENT`; el fichero es la clave privada y se guarda fuera del repositorio y de GitHub (gestor de contraseñas o USB): sin él las copias no se pueden abrir.
+
+**Restaurar una copia.** Descargar el artefacto del run (`gh run download <id>`), descifrarlo y descomprimirlo:
+
+```powershell
+age --decrypt --identity "$HOME\club-prod-backup.key" --output club_prod.tar.gz <fichero>.tar.gz.age
+tar -xzf club_prod.tar.gz -C copia
+```
+
+Quedan los ficheros SQL de Dumpling: `club_prod-schema-create.sql`, un `club_prod.<tabla>-schema.sql` por tabla y los datos en `club_prod.<tabla>.*.sql`. Se cargan con el cliente `mysql` como la semilla de arriba, primero los de esquema y después los de datos, en una base vacía.
 
 ## Comprobaciones tras el despliegue
 
