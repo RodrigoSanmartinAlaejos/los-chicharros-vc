@@ -144,7 +144,7 @@ El resumen del run dice qué paso falló. Lo que necesita el entorno `prod` de G
 
 Los secretos se guardan con `gh secret set <NOMBRE> --env prod`, que pide el valor sin enseñarlo.
 
-**Clave de age.** Se crea una vez con `age-keygen -o "$HOME\club-prod-backup.key"` (age se instala con `winget install --id FiloSottile.age -e`). La línea `Public key: age1…` va en `AGE_RECIPIENT`; el fichero es la clave privada y se guarda fuera del repositorio y de GitHub (gestor de contraseñas o USB): sin él las copias no se pueden abrir.
+**Clave de age.** Se crea una vez con `age-keygen -o "$HOME\club-prod-backup.key"` (age se instala con `winget install --id FiloSottile.age -e`). Desde age 1.4 la clave es post-cuántica (`age1pq1…`, muy larga) y el age de Ubuntu no la entiende: el workflow instala la 1.4.0 desde GitHub comprobando su SHA-256. La línea `Public key: age1…` va en `AGE_RECIPIENT`; el fichero es la clave privada y se guarda fuera del repositorio y de GitHub (gestor de contraseñas o USB): sin él las copias no se pueden abrir.
 
 **Restaurar una copia.** Descargar el artefacto del run (`gh run download <id>`), descifrarlo y descomprimirlo:
 
