@@ -5,7 +5,8 @@
 # de GitHub, que exige la aprobación del usuario (Required reviewers): sin ella no empieza.
 #
 # Pasos, cada uno solo si el anterior ha terminado bien:
-#   1. Copia de club_prod con Dumpling (usuario readonly), cifrada con age, como artefacto 30 días.
+#   1. Copia de club_prod con Dumpling (usuario readonly, hasta 3 intentos), cifrada con age, como
+#      artefacto 30 días.
 #   2. Migraciones con Flyway (usuario migrator) con las de la etiqueta.
 #   3. Despliegue en Render de ese commit: primero la API y después la web, esperando a cada una.
 #   4. Smoke de prod.
@@ -92,9 +93,25 @@ jobs:
         run: |
           dump="$RUNNER_TEMP/dump"
           # La misma versión que la instancia de TiDB Cloud
-          tiup dumpling:v8.5.3 --host "$TIDB_HOST" --port 4000 --user "$READONLY_USER" \
-            --password "$READONLY_PASSWORD" --ca /etc/ssl/certs/ca-certificates.crt \
-            --database "$TIDB_DATABASE" --filetype sql --output "$dump"
+          tiup install dumpling:v8.5.3
+          # En TiDB Cloud Starter, fijar la instantánea (--consistency snapshot, el valor por defecto) a
+          # veces se queda colgado unos 5 minutos y acaba en «invalid connection». Sin instantánea la
+          # copia no es atómica, pero la base es pequeña y en un despliegue nadie escribe en ella.
+          # Cada intento tiene 3 minutos (la copia tarda menos de 1) y hay 3 intentos.
+          for attempt in 1 2 3; do
+            rm -rf "$dump"
+            if timeout 180 tiup dumpling:v8.5.3 --host "$TIDB_HOST" --port 4000 \
+              --user "$READONLY_USER" --password "$READONLY_PASSWORD" \
+              --ca /etc/ssl/certs/ca-certificates.crt --database "$TIDB_DATABASE" \
+              --consistency none --filetype sql --output "$dump"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Dumpling falló 3 veces"
+              exit 1
+            fi
+            echo "::warning::Dumpling falló en el intento $attempt; se repite"
+          done
           tables=$(find "$dump" -name "$TIDB_DATABASE.*-schema.sql" | wc -l)
           if [ "$tables" -eq 0 ]; then
             echo "::error::Dumpling no exportó ninguna tabla de $TIDB_DATABASE"

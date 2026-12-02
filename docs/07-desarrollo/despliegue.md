@@ -124,7 +124,7 @@ gh workflow run deploy-prod.yml -f tag=v0.1.0
 
 El job usa el entorno `prod` de GitHub, que pide aprobación (*Required reviewers*): hasta que se aprueba en **Actions → el run → Review deployments**, no empieza, y si se rechaza no se despliega nada. Después hace, en orden y cada paso solo si el anterior ha ido bien:
 
-1. **Copia de `club_prod`** con Dumpling y el usuario `readonly`, comprimida y cifrada con la clave pública de age. Queda como artefacto del run 30 días.
+1. **Copia de `club_prod`** con Dumpling y el usuario `readonly`, comprimida y cifrada con la clave pública de age. Queda como artefacto del run 30 días. Va con `--consistency none`: en TiDB Cloud Starter, fijar la instantánea (el valor por defecto) a veces se quedaba colgado unos 5 minutos y terminaba en `invalid connection`. Sin instantánea la copia no es atómica, pero mientras se despliega nadie escribe en la base. Cada intento tiene 3 minutos y hay 3. Los avisos de Dumpling por no poder leer tablas del sistema (`cluster_info`, `mysql.tidb`, `placement_policies`) son normales en TiDB Cloud.
 2. **Migraciones** de la etiqueta con `flyway:migrate` y el usuario `migrator`. Si una falla, no se despliega nada: se arregla como en [Migraciones](#migraciones) y se repite.
 3. **Despliegue en Render** del commit de la etiqueta (`?ref=<commit>` en el deploy hook), primero la API y después la web. `scripts/render-deploy.sh` espera con la API de Render a que cada uno esté en marcha (hasta 20 minutos) y falla si el despliegue falla.
 4. **Smoke** de `prod` (`scripts/smoke.sh`). Se ejecuta en el mismo job, no con el workflow Smoke, porque ese usa también el entorno `prod` y pediría otra aprobación.
