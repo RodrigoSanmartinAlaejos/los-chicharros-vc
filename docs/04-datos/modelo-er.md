@@ -1,8 +1,8 @@
 # Modelo de datos: diagrama entidad-relación
 
-Última revisión: 2026-11-22.
+Última revisión: 2026-12-05.
 
-Modelo de todo el proyecto a alto nivel. Es el entregable del paso 7 de la planificación, junto con el [diccionario de datos de la fase 1](diccionario-fase-1.md); el de cada fase siguiente se escribe al planificarla. Los nombres son los de la base de datos (en inglés y en plural, según las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md)); su equivalente en español está en el [glosario](../01-vision/glosario.md).
+Modelo de todo el proyecto a alto nivel. Es el entregable del paso 7 de la planificación, junto con el diccionario de datos de cada fase: [fase 1](diccionario-fase-1.md) y [fase 2](diccionario-fase-2.md); el de cada fase siguiente se escribe al planificarla. Los nombres son los de la base de datos (en inglés y en plural, según las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md)); su equivalente en español está en el [glosario](../01-vision/glosario.md).
 
 ## Fase 1
 
@@ -80,8 +80,8 @@ Lo que se añade después, con las tablas de la fase 1 de las que depende.
 erDiagram
     users |o--o| people : "cuenta de (F2)"
     users ||--o{ user_roles : "tiene (F2)"
-    roles ||--o{ user_roles : "asignado (F2)"
     users ||--o{ account_tokens : "invitación o recuperación (F2)"
+    users ||--o{ deletion_requests : "pide el borrado (F2)"
     people ||--o{ guardianships : "tutor (F2)"
     people ||--o{ guardianships : "menor (F2)"
     users ||--o{ announcements : "escribe (F2)"
@@ -110,4 +110,5 @@ Confirmadas el 2026-11-22.
 - **`Person` y `User` separados** ([ADR-003](../adr/003-person-user-split.md)): la relación se añade en la fase 2 con la columna `users.person_id`, única y opcional.
 - **Rivales en la misma tabla:** los equipos rivales son filas de `teams` con `own_club = false`, para que partidos y clasificaciones traten a todos igual.
 - **Pabellón opcional en el partido:** solo se guardan los pabellones donde juega el club; un partido fuera de casa puede no tenerlo.
+- **Roles sin tabla propia** (fase 2): el rol es una columna de `user_roles` con un `CHECK`, porque los roles son fijos y los usa el código ([diccionario de la fase 2](diccionario-fase-2.md)).
 - **Una sola temporada activa:** lo garantiza el servicio, porque MySQL y TiDB no admiten un índice único sobre solo las filas con `active = true`.
