@@ -253,7 +253,7 @@ Los 12 pasos de las pautas, ahora para la fase 2. Los pasos 1, 2, 3, 4 y 8 se hi
 - [x] 3. Roles y permisos: matriz revisada el 2026-12-05 (invitación, recuperación de contraseña y decisiones de la fase 2)
 - [x] 4. Casos de uso por rol: revisados el 2026-12-05
 - [x] 5. Historias de usuario de la fase 2 con criterios de aceptación y prioridad MoSCoW: [16 historias, 64 puntos](../02-requisitos/historias-fase-2.md)
-- [ ] 6. Requisitos no funcionales: revisar los de la fase 2 (RNF-19, RNF-20, RNF-32) y añadir los del email
+- [x] 6. Requisitos no funcionales: revisados el 2026-12-05 (RNF-37 a RNF-43 nuevos: cuentas, lo propio y emails)
 - [ ] 7. Diccionario de datos de la fase 2 (el diagrama ER ya cubre todo el proyecto)
 - [x] 8. Arquitectura: revisada el 2026-12-05 (el monitor es un workflow de GitHub Actions)
 - [ ] 9. Contrato OpenAPI de la fase 2
