@@ -446,7 +446,8 @@ backend/src/main/resources/
 **Monitorización**
 
 - Actuator expone solo `/actuator/health`, sin detalles para quien no esté autenticado. El resto de endpoints de Actuator están desactivados.
-- Un monitor externo vigila `prod` consultando la página de inicio del frontend, que despierta los dos servicios. Tiene 120 s de tiempo de espera y avisa por email solo tras 2 fallos seguidos, para no dar falsas alarmas por el arranque en frío.
+- Un monitor externo vigila `prod` consultando la página de inicio del frontend, que despierta los dos servicios. Tiene 120 s de tiempo de espera y avisa por email solo tras 2 fallos seguidos, para no dar falsas alarmas por el arranque en frío. Es el workflow `monitor-prod.yml` de GitHub Actions (#97), fuera de Render.
+- La API escribe en su log la memoria que usa (RSS, heap y fuera del heap) al arrancar y cada 10 minutos (`common/monitoring/MemoryLog`), porque el panel del plan gratuito de Render no enseña la gráfica.
 - Sentry (fase 5) recibe los errores de backend y frontend de `staging` y `prod`, sin datos personales en los eventos. En `dev` y `test` está desactivado.
 
 **Hosting**

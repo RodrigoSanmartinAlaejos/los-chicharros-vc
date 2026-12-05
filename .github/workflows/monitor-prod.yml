@@ -1,0 +1,68 @@
+# Monitor de caídas de prod (#97; RNF-06; guía en docs/07-desarrollo/despliegue.md).
+#
+# Cada hora (y a mano) pide la portada de la web, que despierta los dos servicios, y la salud de la
+# API, con 120 s de espera para el arranque en frío. Si algo falla, espera 5 minutos y lo repite:
+# solo con 2 fallos seguidos el run sale en rojo y GitHub manda el email de fallo (a quien cambió el
+# schedule por última vez; en los lanzados a mano, a quien lo lanzó). Una comprobación por hora deja
+# los servicios despiertos unos 15 minutos de cada hora: unas 360 de las 750 horas gratuitas de
+# Render al mes (reglas técnicas: como mucho una vez por hora y solo prod).
+#
+# Sin secretos ni entorno de GitHub: las dos URL son públicas. Para probar el aviso:
+#   gh workflow run monitor-prod.yml -f simular_caida=true
+# comprueba una página que no existe y tiene que acabar en rojo con el email.
+name: Monitor prod
+
+on:
+  schedule:
+    # Minuto 41 de cada hora: lejos de la hora en punto, cuando GitHub retrasa los schedule
+    - cron: "41 * * * *"
+  workflow_dispatch:
+    inputs:
+      simular_caida:
+        description: Comprobar una página que no existe, para ver que llega el aviso
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: monitor-prod
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WEB_URL: https://los-chicharros-web.onrender.com
+      API_URL: https://los-chicharros-api.onrender.com
+      SIMULATE: ${{ inputs.simular_caida || false }}
+    steps:
+      - name: Comprueba prod (hasta 2 intentos)
+        run: |
+          page="/"
+          if [ "$SIMULATE" = "true" ]; then
+            page="/caida-simulada-del-monitor"
+            echo "::notice::Caída simulada: se comprueba $WEB_URL$page, que no existe"
+          fi
+
+          check() {
+            # La portada despierta la web, y la web despierta a la API (wake-api.ts)
+            curl -fsS -o /dev/null --max-time 120 "$WEB_URL$page" || return 1
+            curl -fsS --max-time 120 "$API_URL/actuator/health" | grep -q '"status":"UP"' || return 1
+          }
+
+          if check; then
+            echo "Prod en marcha a la primera" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::warning::Primer fallo; se repite dentro de 5 minutos"
+          sleep 300
+          if check; then
+            echo "Prod en marcha al segundo intento (el primero falló)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error::Prod no responde: 2 fallos seguidos ($WEB_URL$page o $API_URL/actuator/health)"
+          echo "**Prod no responde** tras 2 intentos separados 5 minutos" >> "$GITHUB_STEP_SUMMARY"
+          exit 1

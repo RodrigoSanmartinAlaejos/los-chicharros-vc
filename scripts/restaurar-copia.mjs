@@ -90,7 +90,10 @@ const mysql = spawn(
 mysql.on('error', (error) => fail(`No se pudo ejecutar docker: ${error.message}`));
 mysql.on('close', (code) => {
   if (code === 0) {
-    console.log(`Hecho. Para borrarla: docker compose exec mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "DROP DATABASE ${database}"'`);
+    // Sin comillas dobles dentro: PowerShell 5.1 las quita al pasar el comando a docker
+    console.log(
+      `Hecho. Para borrarla: 'DROP DATABASE ${database};' | docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot'`,
+    );
   } else {
     console.error(`MySQL terminó con el código ${code}: la restauración no está completa.`);
   }
