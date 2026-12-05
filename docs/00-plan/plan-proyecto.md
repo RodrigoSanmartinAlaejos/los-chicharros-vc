@@ -192,7 +192,7 @@ Las rutas de gestión son las del propio recurso, protegidas por rol; `/api/v1/a
 - **Envío de emails** con Brevo: la base que usan la invitación y la recuperación de contraseña, y que en la fase 4 reutilizan las convocatorias y las cuotas
 - **Aviso de intentos fallidos:** email al usuario cuando hay varios intentos de login fallidos con su cuenta (el límite de intentos, el refresh token y el cierre de sesión ya existen desde la fase 1)
 - **Área de socio:** perfil, mis equipos, mis próximos partidos, avisos privados
-- **Área de entrenador:** sus equipos y su plantilla, editar datos de sus jugadores
+- **Área de entrenador:** sus equipos y su plantilla con los datos privados, y el dorsal y la posición de sus jugadores (los datos personales los cambia el coordinador, según la matriz)
 - **Roles de gestión:** coordinador, comunicación y tesorero, según la matriz de permisos
 - **Admin:** gestión de usuarios, asignar roles, asignar entrenadores a equipos
 - **Tutores legales:** un adulto con cuenta gestiona a uno o varios jugadores menores, que no tienen cuenta propia
@@ -235,9 +235,31 @@ Destinatario de un aviso: `CLUB` no lleva equipo ni persona, `TEAM` solo lleva `
 - [ ] Frontend: sesión, rutas protegidas y menú según rol
 - [ ] Frontend: área de socio y área de entrenador
 - [ ] Tests de seguridad: cada endpoint devuelve 401/403 a quien no debe
-- [ ] Primeros tests E2E con Playwright (login)
+- [ ] Gestión de usuarios y roles en el panel: crear, desactivar e invitar usuarios, asignar roles y entrenadores
+- [ ] Panel de gestión por rol: coordinador, comunicación y tesorero ven solo sus secciones
+- [ ] Tutelas: el tutor ve y edita los datos de sus menores y da o retira su consentimiento de imagen
+- [ ] Avisos privados al club, a un equipo o a una persona
+- [ ] Exportación y borrado de los datos de una persona a petición (RNF-20)
+- [ ] E2E con Playwright (ya montado en la fase 1): login de cada rol y acceso solo a su área
 
 **Criterio de salida:** un socio, un tutor, un entrenador y un admin de prueba entran con su cuenta y cada uno ve solo su área.
+
+### Planificación de la fase 2
+
+Los 12 pasos de las pautas, ahora para la fase 2. Los pasos 1, 2, 3, 4 y 8 se hicieron para todo el proyecto en la fase 0 y solo se revisan; el resto produce los documentos de la fase 2.
+
+- [x] 1. Visión y alcance: revisada el 2026-12-05 (los emails empiezan en la fase 2)
+- [x] 2. Club ficticio y glosario: revisados el 2026-12-05 (términos de cuentas, avisos y `staging`)
+- [x] 3. Roles y permisos: matriz revisada el 2026-12-05 (invitación, recuperación de contraseña y decisiones de la fase 2)
+- [x] 4. Casos de uso por rol: revisados el 2026-12-05
+- [ ] 5. Historias de usuario de la fase 2 con criterios de aceptación y prioridad MoSCoW
+- [ ] 6. Requisitos no funcionales: revisar los de la fase 2 (RNF-19, RNF-20, RNF-32) y añadir los del email
+- [ ] 7. Diccionario de datos de la fase 2 (el diagrama ER ya cubre todo el proyecto)
+- [x] 8. Arquitectura: revisada el 2026-12-05 (el monitor es un workflow de GitHub Actions)
+- [ ] 9. Contrato OpenAPI de la fase 2
+- [ ] 10. Flujos de la fase 2: invitación y recuperación de contraseña, y acceso por rol
+- [ ] 11. Wireframes: área privada, área de entrenador, gestión de usuarios y pantallas de la cuenta
+- [ ] 12. Plan de sprints de la fase 2 y revisión completa (cada historia con su pantalla, su endpoint, sus tablas y su fila en la matriz)
 
 ## Fase 3: Funciones de equipo
 

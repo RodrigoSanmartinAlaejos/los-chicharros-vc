@@ -1,6 +1,6 @@
 # Matriz de permisos: rol × acción
 
-Última revisión: 2026-11-22 (primera versión: 2026-11-10). Es el entregable del paso 3 de la fase de planificación.
+Última revisión: 2026-12-05 (primera versión: 2026-11-10). Es el entregable del paso 3 de la fase de planificación.
 
 Esta matriz es la referencia de autorización del proyecto: cada fila acaba siendo una regla `@PreAuthorize`, una comprobación de propiedad en el servicio y un test de seguridad (401/403). Si una tabla de endpoints del [plan](../00-plan/plan-proyecto.md) dice otra cosa, manda esta matriz.
 
@@ -82,6 +82,8 @@ Reglas generales:
 
 | Acción | Fase | Vis | Soc | Tut | Ent | Coo | Com | Tes | Adm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Aceptar su invitación y crear su contraseña | 2 | — | ● | ● | ● | ● | ● | ● | ● |
+| Recuperar su contraseña por email | 2 | — | ● | ● | ● | ● | ● | ● | ● |
 | Ver y editar su perfil y cambiar su contraseña | 2 | — | ● | ● | ● | ● | ● | ● | ● |
 | Ver sus equipos y próximos partidos | 2 | — | ● | ● | ● | ● | ● | ● | ● |
 | Ver y editar los datos de sus menores a cargo | 2 | — | — | ● | — | — | — | — | ✔ |
@@ -125,3 +127,10 @@ Decisiones que no estaban escritas en el plan; revisadas y confirmadas el 2026-1
 - **El entrenador no da de alta jugadores** ni los mueve de equipo: lo hace el coordinador.
 - **Comunicación puede subir fotos** de jugadores y escudos, además de las de noticias; el sistema solo las muestra si hay consentimiento de imagen.
 - **El historial de cambios** lo consulta solo el administrador.
+
+Revisadas al planificar la fase 2 (2026-12-05):
+
+- **El entrenador solo edita datos deportivos** (dorsal y posición) de sus jugadores; nombre, fecha de nacimiento, teléfono y tutores los cambia el coordinador o el administrador.
+- **Aceptar una invitación y recuperar la contraseña** se hacen sin sesión, con el enlace del email; por eso las rutas son públicas, pero solo sirven a quien tiene el token.
+- **El aviso de intentos fallidos** llega al email de la cuenta atacada, no al administrador.
+- **`staging` usa la misma matriz** que `prod`, con sus propios usuarios de prueba.

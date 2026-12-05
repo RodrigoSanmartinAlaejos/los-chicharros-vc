@@ -1,6 +1,6 @@
 # Casos de uso por rol
 
-Última revisión: 2026-11-22.
+Última revisión: 2026-12-05.
 
 Qué puede hacer cada rol en la web, en todo el proyecto. Cada caso de uso indica la fase en la que se implementa (F1 a F4). Los permisos exactos, incluida la diferencia entre «sobre cualquier registro» y «solo sobre lo suyo», están en la [matriz de permisos](../02-requisitos/matriz-permisos.md); si este documento y la matriz no coinciden, manda la matriz.
 
@@ -8,7 +8,7 @@ Reglas generales:
 
 - Los permisos se suman: quien tiene varios roles hace lo que permita cualquiera de ellos.
 - Lo que puede el visitante lo puede cualquier usuario con sesión.
-- Todo usuario con sesión puede ver y editar su perfil, ver sus equipos y partidos, leer sus avisos y pedir la exportación o el borrado de sus datos (F2). Para no repetirlo, no aparece en cada diagrama.
+- Todo usuario con cuenta puede aceptar su invitación, recuperar su contraseña, ver y editar su perfil, ver sus equipos y partidos, leer sus avisos y pedir la exportación o el borrado de sus datos (F2). Para no repetirlo, no aparece en cada diagrama.
 - En la fase 1 solo existe el administrador; el resto de roles llega en la fase 2.
 
 ## Visitante

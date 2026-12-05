@@ -1,6 +1,6 @@
 # Glosario
 
-Última revisión: 2026-11-22.
+Última revisión: 2026-12-05.
 
 Términos del dominio del club y su nombre en el código. Cada palabra tiene un solo significado en todo el proyecto: si aparece un término nuevo, se añade aquí en el mismo PR. Las tablas, rutas y reglas de nombres están en las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md).
 
@@ -23,6 +23,9 @@ Términos del dominio del club y su nombre en el código. Cada palabra tiene un 
 | Socio | Persona con cuenta que juega en el club o es miembro | Rol `MEMBER` |
 | Tutor | Adulto con cuenta que gestiona a uno o varios menores | Rol `GUARDIAN` |
 | Tutela | Relación entre un tutor y un menor | `Guardianship` |
+| Invitación | Email que el administrador envía a una persona para que cree la contraseña de su cuenta; caduca y solo sirve una vez | `AccountToken` de tipo `INVITATION` |
+| Recuperación de contraseña | Email con un enlace de un solo uso para poner una contraseña nueva | `AccountToken` de tipo `PASSWORD_RESET` |
+| Área privada | Páginas de cada usuario con sesión: su perfil, sus equipos, sus partidos y sus avisos; el tutor y el entrenador tienen además las suyas | Rutas bajo `/me` en la API |
 | Menor | Persona de menos de 18 años; no tiene cuenta propia | `Person` sin `User` |
 | Pertenencia | Relación de una persona con un equipo, como jugador o entrenador | `TeamMembership` |
 | Plantilla | Conjunto de pertenencias de un equipo | `/teams/{id}/roster` |
@@ -59,5 +62,13 @@ Términos del dominio del club y su nombre en el código. Cada palabra tiene un 
 | Noticia | Publicación de la parte pública: crónica, evento o comunicado | `NewsArticle` |
 | Crónica / evento / comunicado | Tipos de noticia | `MATCH_REPORT`, `EVENT`, `STATEMENT` |
 | Aviso | Mensaje privado al club, a un equipo o a una persona. Solo se usa con este sentido | `Announcement` |
+| Destinatario de un aviso | El club entero, un equipo (sus jugadores, los tutores de sus menores y sus entrenadores) o una persona (o sus tutores, si es menor) | `audience`: `CLUB`, `TEAM`, `PERSON` |
 | Cuota | Importe que debe pagar una persona en una temporada | `MembershipFee` |
 | Pago | Abono de una cuota, online o manual | `Payment` |
+
+## Entornos
+
+| Término | Significado | En el código |
+| --- | --- | --- |
+| Producción | La web que usan los visitantes y el club; se despliega solo con una versión aprobada | `prod` |
+| Entorno de pruebas | Copia de la web, con su propia base de datos, donde se prueba `develop` antes de cada versión; no aparece en los buscadores | `staging` |
