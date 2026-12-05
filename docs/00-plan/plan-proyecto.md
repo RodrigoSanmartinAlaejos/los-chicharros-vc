@@ -201,11 +201,12 @@ Las rutas de gestión son las del propio recurso, protegidas por rol; `/api/v1/a
 
 | Entidad                          | Campos principales                                                            | Relaciones                                                                     |
 |----------------------------------|-------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
-| `User` (usuario)                 | email, passwordHash, active                                                   | 0..1 Person (el administrador inicial no tiene), N:M Role                      |
-| `Role` (rol)                     | name (MEMBER, GUARDIAN, COACH, COORDINATOR, COMMUNICATIONS, TREASURER, ADMIN) | N:M User                                                                       |
+| `User` (usuario)                 | email, passwordHash (nulo con la invitación pendiente), active                | 0..1 Person (el administrador inicial no tiene), 1:N UserRole                  |
+| `UserRole` (rol de una cuenta)   | role (MEMBER, GUARDIAN, COACH, COORDINATOR, COMMUNICATIONS, TREASURER, ADMIN) | N:1 User                                                                       |
 | `Guardianship` (tutela)          | relationship                                                                  | guardian (Person con cuenta) a minor (Person)                                  |
 | `Announcement` (aviso)           | title, body, publishedAt, audience (CLUB, TEAM o PERSON)                      | N:1 author (User), N:1 team (Team, opcional), N:1 recipient (Person, opcional) |
 | `AccountToken` (token de cuenta) | type (INVITATION o PASSWORD_RESET), tokenHash, expiresAt, usedAt              | N:1 User                                                                       |
+| `DeletionRequest` (petición de borrado) | requestedAt, dueAt, completedAt                                        | N:1 User (quien la pide y quien la atiende)                                    |
 
 Destinatario de un aviso: `CLUB` no lleva equipo ni persona, `TEAM` solo lleva `team` y `PERSON` solo `recipient`; un `CHECK` (`ck_announcements_audience`) lo garantiza en la base de datos. Un aviso a un equipo lo ven sus jugadores, los tutores de sus menores y sus entrenadores. Un aviso a una persona lo ve esa persona o, si es menor, sus tutores. El autor es un `User` porque representa la cuenta que lo escribe.
 
@@ -254,7 +255,7 @@ Los 12 pasos de las pautas, ahora para la fase 2. Los pasos 1, 2, 3, 4 y 8 se hi
 - [x] 4. Casos de uso por rol: revisados el 2026-12-05
 - [x] 5. Historias de usuario de la fase 2 con criterios de aceptación y prioridad MoSCoW: [16 historias, 64 puntos](../02-requisitos/historias-fase-2.md)
 - [x] 6. Requisitos no funcionales: revisados el 2026-12-05 (RNF-37 a RNF-43 nuevos: cuentas, lo propio y emails)
-- [ ] 7. Diccionario de datos de la fase 2 (el diagrama ER ya cubre todo el proyecto)
+- [x] 7. [Diccionario de datos de la fase 2](../04-datos/diccionario-fase-2.md): 5 tablas nuevas y 2 cambiadas; diagrama ER al día (roles sin tabla propia y peticiones de borrado)
 - [x] 8. Arquitectura: revisada el 2026-12-05 (el monitor es un workflow de GitHub Actions)
 - [ ] 9. Contrato OpenAPI de la fase 2
 - [ ] 10. Flujos de la fase 2: invitación y recuperación de contraseña, y acceso por rol
