@@ -170,7 +170,14 @@ node scripts/restaurar-copia.mjs "$c\sql"
 
 Dumpling deja `club_prod-schema-create.sql`, un `club_prod.<tabla>-schema.sql` por tabla y los datos en `club_prod.<tabla>.*.sql`. El script crea la base `club_restore` (otro nombre como segundo argumento; si ya existe no toca nada, así que no puede pisar `club_dev`), carga el esquema y después los datos con las claves ajenas desactivadas y termina con las filas de cada tabla, para compararlas con producción. La contraseña de root la pone el propio contenedor. Con `--solo-sql` escribe el SQL en lugar de cargarlo.
 
-La copia descifrada y la base restaurada tienen datos de producción (personas, usuarios, hashes de contraseñas): se borran en cuanto dejan de hacer falta (`Remove-Item -Recurse -Force $c` y `DROP DATABASE club_restore`; el script dice cómo al terminar).
+La copia descifrada y la base restaurada tienen datos de producción (personas, usuarios, hashes de contraseñas): se borran en cuanto dejan de hacer falta (el script dice cómo al terminar):
+
+```powershell
+Remove-Item -Recurse -Force $c
+'DROP DATABASE club_restore;' | docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot'
+```
+
+Sin comillas dobles dentro del `sh -c`: PowerShell 5.1 las quita al pasar el comando a Docker y MySQL recibe la orden cortada (pasó en la primera prueba). Probado el 2026-12-05 con la copia semanal (run 47472168164): 14 tablas con las mismas filas que producción.
 
 ## Copias semanales
 
@@ -192,7 +199,15 @@ GitHub desactiva los `schedule` de un repositorio público tras 60 días sin act
 - Login del administrador en `/gestion` y subida de una imagen (llega a `los-chicharros/prod` en Cloudinary).
 - Búsqueda de personas con y sin tildes (colación `utf8mb4_0900_ai_ci`).
 - IP real: 6 intentos de login seguidos con un email inventado; el sexto deja en los logs de la API `Login rechazado: demasiados intentos fallidos desde <IP>`, y esa IP tiene que ser la pública del equipo (https://ifconfig.me). Una `10.x` es el proxy interno de Render y una `104.x` o `172.6x.x` es Cloudflare: `TRUST_PROXY` cuenta mal los saltos. La página siempre dice «Email o contraseña incorrectos», también bloqueada.
-- Memoria de la API en **Metrics** del panel de Render tras navegar un rato: si pasa del 80 % (unos 410 MB), se ajustan las opciones de la JVM del `Dockerfile`.
+- Memoria de la API: el panel del plan gratuito no enseña la gráfica, así que la API la escribe en su log al arrancar y cada 10 minutos (`Memoria: RSS … MB; heap … de … MB; fuera del heap … MB`, #97). El dato que cuenta es el RSS: si pasa del 80 % de 512 MB (unos 410 MB), se ajustan las opciones de la JVM del `Dockerfile`.
+
+## Monitor de caídas
+
+`.github/workflows/monitor-prod.yml` (#97, RNF-06) comprueba `prod` cada hora, en el minuto 41: pide la portada de la web, que despierta los dos servicios, y `/actuator/health` de la API, esperando hasta 120 s. Si falla, lo repite a los 5 minutos, y solo con **2 fallos seguidos** el run sale en rojo y GitHub manda un email. Corre en GitHub Actions, fuera de Render, sin secretos ni entorno (las URL son públicas). Una comprobación por hora deja los servicios despiertos unos 15 minutos de cada hora: unas 360 de las 750 horas gratuitas al mes.
+
+- **El email** de un run programado que falla le llega a quien cambió el `schedule` por última vez, y el de uno lanzado a mano, a quien lo lanzó; tiene que estar activado en *GitHub → Settings → Notifications → Actions* («Only notify for failed workflows», por email).
+- **Probar el aviso**: `gh workflow run monitor-prod.yml -f simular_caida=true` comprueba una página que no existe; tiene que acabar en rojo a los 5 minutos y llegar el email.
+- Igual que las copias semanales, GitHub desactiva los `schedule` tras 60 días sin actividad en el repositorio: se reactiva en **Actions → Monitor prod → Enable workflow**.
 
 ## Problemas del primer despliegue
 
