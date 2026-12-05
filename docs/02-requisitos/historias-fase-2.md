@@ -192,13 +192,14 @@ Como **entrenador** quiero **ver mis equipos con los datos privados de la planti
 
 **MoSCoW:** Must · **Puntos:** 5
 
-**Diseño:** `/mi-area/equipos/{id}`; `GET /api/v1/teams/{id}/roster` (apellidos, teléfono y tutores) y `PATCH` del dorsal y la posición de H17; el servicio comprueba que es entrenador de ese equipo (pertenencia `COACH`). Matriz: «Ver la plantilla con datos privados» y «Editar datos deportivos de un jugador» (Ent sobre lo suyo, Coo, Adm).
+**Diseño:** `/mi-area/equipos/{id}`; `GET /api/v1/teams/{id}/roster` (apellidos, teléfono y tutores) y `PATCH` del dorsal y la posición de H17; `PUT` y `DELETE` de `/api/v1/people/{id}/photo` y `/api/v1/teams/{id}/crest` de H14; el servicio comprueba que es entrenador de ese equipo (pertenencia `COACH`). Matriz: «Ver la plantilla con datos privados», «Editar datos deportivos de un jugador» y «Subir foto de un jugador o escudo de un equipo» (Ent sobre lo suyo, Coo, Adm).
 
 **Criterios de aceptación**
 
 - **Dado** que entreno un equipo, **cuando** abro su plantilla, **entonces** veo cada jugador con apellidos, teléfono y, si es menor, el teléfono de sus tutores.
 - **Dado** que cambio el dorsal de un jugador a uno libre, **cuando** guardo, **entonces** se ve también en la ficha pública del equipo.
 - **Dado** que pido la plantilla de un equipo que no entreno, **cuando** llega la petición, **entonces** recibo 403.
+- **Dado** que entreno un equipo, **cuando** cambio la foto de uno de sus jugadores o su escudo, **entonces** se guarda, y en un equipo que no entreno recibo 403.
 
 ## H34. Publicar avisos
 
