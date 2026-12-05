@@ -1,6 +1,6 @@
 # Plan de sprints de la fase 1
 
-Última revisión: 2026-11-30.
+Última revisión: 2026-12-05.
 
 Cómo se reparte el trabajo de la fase 1 (MVP público) en sprints de dos semanas, sin fechas. Es el entregable del paso 12 de la planificación y cierra la fase 0. Las historias están en [historias de la fase 1](../02-requisitos/historias-fase-1.md); las tareas técnicas, que no son historias, se crean como issues con la plantilla de tarea técnica.
 
@@ -8,7 +8,7 @@ Cómo se reparte el trabajo de la fase 1 (MVP público) en sprints de dos semana
 
 - Dedicación: de 5 a 10 horas por semana, es decir, de 10 a 20 horas por sprint.
 - Estimación inicial: **1 punto ≈ 1,5 horas**, así que caben **de 7 a 13 puntos por sprint**; el plan apunta a la parte alta y se recorta si no da tiempo.
-- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0 a 9 terminaron completos con 8, 13, 13, 12, 13, 12, 13, 13, 12 y 10 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
+- **Desde el cierre del sprint 2 se planifica por velocidad**: cada sprint lleva como mucho los puntos terminados en el anterior (ahora 13: los sprints 0 a 10 terminaron completos con 8, 13, 13, 12, 13, 12, 13, 13, 12, 10 y 5 puntos). Un sprint que termina todo lo planificado no baja la velocidad aunque llevara menos puntos: el sprint 3 llevaba 12 porque no cabía otra historia sin pasar de 13. La equivalencia de 1,5 horas por punto queda solo como referencia para el trabajo sin ayuda: el sprint 2 se hizo en unas 1,5 horas de reloj, así que convertir puntos en horas no sirve para planificar. Si un sprint no termina sus puntos, el siguiente lleva menos.
 - Total de la fase: 21 historias y 15 tareas técnicas, **124 puntos** en 11 sprints.
 
 ## Sprints
@@ -197,6 +197,21 @@ Terminado el 2026-12-02 con 10 de 10 puntos; objetivo cumplido: la web está en 
   - Los secretos se escriben solo cuando la consola los pide (`Read-Host -AsSecureString`, `gh secret set`), nunca dentro de un comando: una contraseña acabó en la consola y hubo que cambiarla. Y se copian en una sola línea: `CLOUDINARY_URL` llevaba un salto de línea y cada subida daba 500; ahora la API no arranca si la variable tiene espacios.
   - age 1.4 crea claves post-cuánticas que el age 1.1 de Ubuntu no entiende: las herramientas que cifran en un lado y descifran en otro van con la misma versión fijada y su checksum.
   - Un despliegue se lanzó antes de que se fusionara su arreglo (el PR seguía `OPEN`): no seguir hasta ver `MERGED`.
+
+### Sprint 10: copias, monitor y release v0.1.0
+
+Terminado el 2026-12-05 con 5 de 5 puntos; objetivo cumplido: producción tiene copias semanales, un monitor que avisa de las caídas y la primera versión publicada, **v0.1.0**. Con él termina la fase 1.
+
+- **Demo:** cada lunes `backup-prod.yml` guarda una copia cifrada de `club_prod` (la misma acción que usa el despliegue, en el entorno `prod-backup`, sin aprobación y con el usuario de solo lectura); la primera, lanzada a mano, tardó 32 s y se restauró en local con `scripts/restaurar-copia.mjs`: las 14 tablas con las mismas filas que producción. `monitor-prod.yml` comprueba cada hora la portada y la salud de la API, con 120 s para el arranque en frío, y solo con dos fallos seguidos sale en rojo y GitHub manda un email; se probó con una caída simulada y el email llegó. La API escribe su memoria en el log al arrancar y cada 10 minutos: unos 358 MB de RSS de los 512 del plan gratuito, por debajo del 80 %, así que no hubo que tocar la JVM. La release v0.1.0 se publicó en GitHub y lanzó el despliegue, que esperó la aprobación y terminó en verde en 5 min 42 s: el primer despliegue real con el workflow.
+
+  <img src="../assets/demos/sprint-10-release-escritorio.png" width="640" alt="Demo del sprint 10: release v0.1.0 en GitHub con la etiqueta Latest y el texto de la versión">
+  <img src="../assets/demos/sprint-10-despliegue-escritorio.png" width="640" alt="Demo del sprint 10: run del despliegue de la v0.1.0 en verde con la copia, las migraciones, la API, la web y el smoke">
+
+- **Qué mejorar:**
+  - La línea de memoria se probó solo en `dev`, donde el log está en `debug`; en `prod` el log está en `warn` y la línea no salía. Lo que tiene que verse en producción se prueba con la configuración de producción (el perfil `prod` en local, o el log de Render nada más desplegar).
+  - GitHub no lanzó ningún run programado del monitor en las 9 horas siguientes al merge, y no se vio hasta la sesión siguiente. Al añadir un `schedule` se comprueba con la API que aparece el primer run con evento `schedule`; si no, se cambia el `cron` para que GitHub lo registre de nuevo.
+  - `gh pr merge --auto` dejó varios PR en `OPEN` con todo en verde (#174 y #177), y Dependabot no respondió a `rebase` ni a `recreate` en el #175. Con los checks en verde y el PR sin fusionar, se fusiona a mano; con Dependabot callado, `gh pr update-branch` y fusionar enseguida.
+  - Una edición de un fichero desde la sesión de Claude falló a medias y lo dejó vacío; se restauró desde git antes del commit. Revisar siempre `git status --short` y el diff antes de cada commit, como se hizo.
 
 ## Tareas técnicas
 

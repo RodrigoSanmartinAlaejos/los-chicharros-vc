@@ -1,6 +1,6 @@
 # Requisitos no funcionales
 
-Última revisión: 2026-11-22.
+Última revisión: 2026-12-05.
 
 Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. Es el entregable del paso 6 de la planificación y vale para todo el proyecto; la columna «Desde» indica la fase en la que empieza a exigirse. El detalle técnico de cada regla está en las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md) y el de las pruebas en la [guía de tests](../07-desarrollo/guia-tests.md).
 
@@ -10,15 +10,15 @@ Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. E
 | --- | --- | --- | --- | --- |
 | RNF-01 | Lectura pública rápida con la web despierta | p95 de la API por debajo de 500 ms y p95 de las páginas SSR por debajo de 1 s, con 20 usuarios simultáneos | k6 contra `staging` antes de cada release | F1 |
 | RNF-02 | Pocos errores bajo carga | Menos del 1 % de peticiones fallidas en la misma prueba | k6 | F1 |
-| RNF-03 | Arranque en frío aceptable | La primera visita tras estar dormida carga en menos de 2 minutos | Monitor externo (tiempo de espera de 120 s) | F1 |
+| RNF-03 | Arranque en frío aceptable | La primera visita tras estar dormida carga en menos de 2 minutos | Monitor de caídas (`monitor-prod.yml`, 120 s de espera) | F1 |
 | RNF-04 | Páginas ligeras en móvil | Puntuación de rendimiento de Lighthouse (móvil) de al menos 80 en portada, noticias y clasificación | Lighthouse en Chrome, antes de cada release | F1 |
-| RNF-05 | API dentro de la memoria del plan gratuito | Menos del 80 % de 512 MB (unos 410 MB) en uso normal | Panel de Render tras cada despliegue | F1 |
+| RNF-05 | API dentro de la memoria del plan gratuito | Menos del 80 % de 512 MB (unos 410 MB) en uso normal | Línea `Memoria:` del log de la API tras cada despliegue (el panel gratuito de Render no enseña la gráfica) | F1 |
 
 ## Disponibilidad y copias
 
 | Id | Requisito | Medida | Cómo se comprueba | Desde |
 | --- | --- | --- | --- | --- |
-| RNF-06 | Saber cuándo se cae | Aviso por email tras 2 fallos seguidos del monitor, que comprueba `prod` como mucho una vez por hora | Monitor externo | F1 |
+| RNF-06 | Saber cuándo se cae | Aviso por email tras 2 fallos seguidos del monitor, que comprueba `prod` como mucho una vez por hora | Workflow `monitor-prod.yml` de GitHub Actions | F1 |
 | RNF-07 | Recuperar los datos | Copia diaria de TiDB (1 día) y exportación cifrada semanal y antes de cada release (30 días) | Restauración completa en local una vez por fase | F1 |
 | RNF-08 | Despliegues seguros | Ningún despliegue a `prod` sin aprobación manual, migraciones correctas y smoke en verde | Workflow de despliegue y `scripts/smoke.sh` | F1 |
 
@@ -34,6 +34,18 @@ Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. E
 | RNF-14 | Ningún secreto en el repositorio | Secretos solo en variables de entorno; *push protection* activo | Secret scanning de GitHub | F0 |
 | RNF-15 | Dependencias al día | Ninguna alerta de seguridad alta o crítica abierta más de 7 días | Alertas de Dependabot | F0 |
 | RNF-16 | Revisión antes de publicar | OWASP Top 10 revisado en cada release | Checklist de la release | F1 |
+| RNF-37 | Enlaces de cuenta seguros | Los tokens de invitación y de recuperación son aleatorios (256 bits), se guardan solo como hash y sirven una vez; caducan a los 7 días (invitación) y a la hora (recuperación) | Tests de integración (H22, H23, H24) | F2 |
+| RNF-38 | No revelar qué emails tienen cuenta | Pedir la recuperación, abrir una invitación caducada y el login responden igual exista o no la cuenta | Tests de integración (H23, H24) | F2 |
+| RNF-39 | Contraseñas de todas las cuentas | 12 caracteres o más; cambiarla o recuperarla cierra las demás sesiones | Tests de integración (H23, H24, H29) | F2 |
+| RNF-40 | Lo propio se comprueba en el servicio | Un entrenador o un tutor que pide un equipo o un menor que no es suyo recibe 403 o 404, aunque tenga el rol | Tests de integración (H32, H33, H34) | F2 |
+
+## Emails
+
+| Id | Requisito | Medida | Cómo se comprueba | Desde |
+| --- | --- | --- | --- | --- |
+| RNF-41 | El envío no bloquea | Los emails se envían en segundo plano; si el proveedor falla, la acción del usuario termina bien y el fallo queda en el log sin datos personales | Test de integración con un `EmailSender` que falla | F2 |
+| RNF-42 | Dentro del plan gratuito | Como mucho 300 emails al día entre todos los entornos (límite del plan gratuito de Brevo); el aviso de intentos fallidos, uno por cuenta cada 15 minutos | Panel de Brevo | F2 |
+| RNF-43 | Nadie real recibe emails de pruebas | En local van a Mailpit y en `staging` al modo de pruebas de Brevo; solo `prod` los entrega | Configuración por entorno y revisión tras desplegar `staging` | F2 |
 
 ## Privacidad (RGPD y menores)
 
@@ -88,3 +100,8 @@ La mayoría de las medidas salen del plan, las pautas, las reglas técnicas y la
 - **RNF-15:** 7 días como máximo para una alerta de seguridad alta o crítica.
 - **RNF-20:** 30 días para atender una petición de acceso o supresión (es el plazo general del RGPD).
 - **RNF-27 y RNF-28:** navegadores soportados y ancho mínimo de 360 px.
+
+Revisadas al planificar la fase 2 (2026-12-05):
+
+- **RNF-37 a RNF-43:** nuevos, para las cuentas, la comprobación de lo propio y los emails. Los plazos de los enlaces y la longitud de la contraseña salen de las historias H22 a H24.
+- **RNF-03, RNF-05 y RNF-06:** dicen cómo se comprueban de verdad desde la fase 1: el monitor es un workflow de GitHub Actions y la memoria se lee en el log de la API.

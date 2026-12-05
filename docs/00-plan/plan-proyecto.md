@@ -1,6 +1,6 @@
 # Plan de proyecto: Web del club de voleibol
 
-Última revisión: 2026-11-22.
+Última revisión: 2026-12-05.
 
 ## Visión general
 
@@ -152,31 +152,33 @@ Las rutas de gestión son las del propio recurso, protegidas por rol; `/api/v1/a
 
 ### Tareas
 
-- [ ] Entidades JPA y migraciones Flyway, con `created_by` y `updated_by` en las tablas de negocio (excepciones en las reglas técnicas)
-- [ ] Datos semilla (seed) con una temporada de ejemplo
-- [ ] Capas controller, service, repository con DTOs (no exponer entidades)
-- [ ] Validación con Bean Validation y manejo global de errores (`@RestControllerAdvice`)
-- [ ] Login: Spring Security, BCrypt, access token JWT y admin creado desde variables de entorno
-- [ ] Límite de intentos de login: 5 fallos seguidos por email + IP bloquean esa combinación 15 minutos, máximo 20 peticiones por minuto por IP en `/api/v1/auth/**` (Bucket4j), contadores en memoria (Caffeine) y respuesta 401 genérica
-- [ ] Refresh token en cookie httpOnly con rotación y detección de reutilización, sesión deslizante (2 h sin actividad, 7 días como máximo) y cierre de sesión; access token corto solo en memoria
-- [ ] Cookie de refresco sin Domain, servida a través del proxy /api del frontend; CORS desactivado en la API
-- [ ] Paginación en noticias
-- [ ] Noticias en Markdown: conversión a HTML y saneado en el backend con lista blanca de etiquetas
-- [ ] Subida de imágenes con la interfaz `ImageStorage` (disco local en `dev`, Cloudinary en `prod`)
-- [ ] Swagger con todos los endpoints
-- [ ] Actuator con `/actuator/health` y monitor externo de caídas
-- [ ] Frontend con SSR: layout, menú, inicio, noticias, equipos, calendario, clasificación
-- [ ] Proxy de `/api` en el servidor SSR (y `proxy.conf.json` en local), con `X-Forwarded-For` y el mismo tamaño máximo de cuerpo que la API
-- [ ] Frontend: login, renovación del access token antes de que caduque y panel de admin con formularios CRUD (editor Markdown con vista previa y borrador guardado en el navegador)
-- [ ] Diseño responsive desde el principio (móvil primero)
-- [ ] Tests: unitarios e integración (Testcontainers) en backend, Vitest en frontend
-- [ ] Primer despliegue en Render y TiDB Cloud Starter (`prod`)
-- [ ] Workflow de despliegue a producción: se lanza al publicar una etiqueta vX.Y.Z, espera la aprobación manual (GitHub Environments), exporta la base con Dumpling, ejecuta Flyway contra TiDB con el usuario `*_migrator` y, si termina bien, deploy hook de Render (auto-deploy desactivado)
-- [ ] Comprobar si TiDB Cloud Starter permite activar `tidb_enable_check_constraint`; si no, `CHECK` solo en Java y ADR
-- [ ] Medir el consumo de memoria de la API en Render tras el primer despliegue y ajustar las opciones de la JVM si pasa del 80 % (unos 410 MB)
-- [ ] Copias de seguridad de club_prod: exportación Dumpling cifrada con age, semanal y antes de cada release, guardada 30 días como artifact; primera prueba de restauración en local
+- [x] Entidades JPA y migraciones Flyway, con `created_by` y `updated_by` en las tablas de negocio (excepciones en las reglas técnicas)
+- [x] Datos semilla (seed) con una temporada de ejemplo
+- [x] Capas controller, service, repository con DTOs (no exponer entidades)
+- [x] Validación con Bean Validation y manejo global de errores (`@RestControllerAdvice`)
+- [x] Login: Spring Security, BCrypt, access token JWT y admin creado desde variables de entorno
+- [x] Límite de intentos de login: 5 fallos seguidos por email + IP bloquean esa combinación 15 minutos, máximo 20 peticiones por minuto por IP en `/api/v1/auth/**` (Bucket4j), contadores en memoria (Caffeine) y respuesta 401 genérica
+- [x] Refresh token en cookie httpOnly con rotación y detección de reutilización, sesión deslizante (2 h sin actividad, 7 días como máximo) y cierre de sesión; access token corto solo en memoria
+- [x] Cookie de refresco sin Domain, servida a través del proxy /api del frontend; CORS desactivado en la API
+- [x] Paginación en noticias
+- [x] Noticias en Markdown: conversión a HTML y saneado en el backend con lista blanca de etiquetas
+- [x] Subida de imágenes con la interfaz `ImageStorage` (disco local en `dev`, Cloudinary en `prod`)
+- [x] Swagger con todos los endpoints
+- [x] Actuator con `/actuator/health` y monitor externo de caídas
+- [x] Frontend con SSR: layout, menú, inicio, noticias, equipos, calendario, clasificación
+- [x] Proxy de `/api` en el servidor SSR (y `proxy.conf.json` en local), con `X-Forwarded-For` y el mismo tamaño máximo de cuerpo que la API
+- [x] Frontend: login, renovación del access token antes de que caduque y panel de admin con formularios CRUD (editor Markdown con vista previa y borrador guardado en el navegador)
+- [x] Diseño responsive desde el principio (móvil primero)
+- [x] Tests: unitarios e integración (Testcontainers) en backend, Vitest en frontend
+- [x] Primer despliegue en Render y TiDB Cloud Starter (`prod`)
+- [x] Workflow de despliegue a producción: se lanza al publicar una etiqueta vX.Y.Z, espera la aprobación manual (GitHub Environments), exporta la base con Dumpling, ejecuta Flyway contra TiDB con el usuario `*_migrator` y, si termina bien, deploy hook de Render (auto-deploy desactivado)
+- [x] Comprobar si TiDB Cloud Starter permite activar `tidb_enable_check_constraint`; si no, `CHECK` solo en Java y ADR
+- [x] Medir el consumo de memoria de la API en Render tras el primer despliegue y ajustar las opciones de la JVM si pasa del 80 % (unos 410 MB)
+- [x] Copias de seguridad de club_prod: exportación Dumpling cifrada con age, semanal y antes de cada release, guardada 30 días como artifact; primera prueba de restauración en local
 
 **Criterio de salida:** la web está online, el admin puede publicar una noticia y un partido, y cualquiera los ve desde el móvil.
+
+**Terminada el 2026-12-05** con la versión **v0.1.0**, en 11 sprints y 124 puntos ([plan de sprints](sprints-fase-1.md)): la web está en https://los-chicharros-web.onrender.com y el criterio de salida se comprobó en producción.
 
 ## Fase 2: Autenticación y roles
 
@@ -190,7 +192,7 @@ Las rutas de gestión son las del propio recurso, protegidas por rol; `/api/v1/a
 - **Envío de emails** con Brevo: la base que usan la invitación y la recuperación de contraseña, y que en la fase 4 reutilizan las convocatorias y las cuotas
 - **Aviso de intentos fallidos:** email al usuario cuando hay varios intentos de login fallidos con su cuenta (el límite de intentos, el refresh token y el cierre de sesión ya existen desde la fase 1)
 - **Área de socio:** perfil, mis equipos, mis próximos partidos, avisos privados
-- **Área de entrenador:** sus equipos y su plantilla, editar datos de sus jugadores
+- **Área de entrenador:** sus equipos y su plantilla con los datos privados, y el dorsal y la posición de sus jugadores (los datos personales los cambia el coordinador, según la matriz)
 - **Roles de gestión:** coordinador, comunicación y tesorero, según la matriz de permisos
 - **Admin:** gestión de usuarios, asignar roles, asignar entrenadores a equipos
 - **Tutores legales:** un adulto con cuenta gestiona a uno o varios jugadores menores, que no tienen cuenta propia
@@ -199,11 +201,12 @@ Las rutas de gestión son las del propio recurso, protegidas por rol; `/api/v1/a
 
 | Entidad                          | Campos principales                                                            | Relaciones                                                                     |
 |----------------------------------|-------------------------------------------------------------------------------|--------------------------------------------------------------------------------|
-| `User` (usuario)                 | email, passwordHash, active                                                   | 0..1 Person (el administrador inicial no tiene), N:M Role                      |
-| `Role` (rol)                     | name (MEMBER, GUARDIAN, COACH, COORDINATOR, COMMUNICATIONS, TREASURER, ADMIN) | N:M User                                                                       |
+| `User` (usuario)                 | email, passwordHash (nulo con la invitación pendiente), active                | 0..1 Person (el administrador inicial no tiene), 1:N UserRole                  |
+| `UserRole` (rol de una cuenta)   | role (MEMBER, GUARDIAN, COACH, COORDINATOR, COMMUNICATIONS, TREASURER, ADMIN) | N:1 User                                                                       |
 | `Guardianship` (tutela)          | relationship                                                                  | guardian (Person con cuenta) a minor (Person)                                  |
 | `Announcement` (aviso)           | title, body, publishedAt, audience (CLUB, TEAM o PERSON)                      | N:1 author (User), N:1 team (Team, opcional), N:1 recipient (Person, opcional) |
 | `AccountToken` (token de cuenta) | type (INVITATION o PASSWORD_RESET), tokenHash, expiresAt, usedAt              | N:1 User                                                                       |
+| `DeletionRequest` (petición de borrado) | requestedAt, dueAt, completedAt                                        | N:1 User (quien la pide y quien la atiende)                                    |
 
 Destinatario de un aviso: `CLUB` no lleva equipo ni persona, `TEAM` solo lleva `team` y `PERSON` solo `recipient`; un `CHECK` (`ck_announcements_audience`) lo garantiza en la base de datos. Un aviso a un equipo lo ven sus jugadores, los tutores de sus menores y sus entrenadores. Un aviso a una persona lo ve esa persona o, si es menor, sus tutores. El autor es un `User` porque representa la cuenta que lo escribe.
 
@@ -233,9 +236,31 @@ Destinatario de un aviso: `CLUB` no lleva equipo ni persona, `TEAM` solo lleva `
 - [ ] Frontend: sesión, rutas protegidas y menú según rol
 - [ ] Frontend: área de socio y área de entrenador
 - [ ] Tests de seguridad: cada endpoint devuelve 401/403 a quien no debe
-- [ ] Primeros tests E2E con Playwright (login)
+- [ ] Gestión de usuarios y roles en el panel: crear, desactivar e invitar usuarios, asignar roles y entrenadores
+- [ ] Panel de gestión por rol: coordinador, comunicación y tesorero ven solo sus secciones
+- [ ] Tutelas: el tutor ve y edita los datos de sus menores y da o retira su consentimiento de imagen
+- [ ] Avisos privados al club, a un equipo o a una persona
+- [ ] Exportación y borrado de los datos de una persona a petición (RNF-20)
+- [ ] E2E con Playwright (ya montado en la fase 1): login de cada rol y acceso solo a su área
 
 **Criterio de salida:** un socio, un tutor, un entrenador y un admin de prueba entran con su cuenta y cada uno ve solo su área.
+
+### Planificación de la fase 2
+
+Los 12 pasos de las pautas, ahora para la fase 2. Los pasos 1, 2, 3, 4 y 8 se hicieron para todo el proyecto en la fase 0 y solo se revisan; el resto produce los documentos de la fase 2.
+
+- [x] 1. Visión y alcance: revisada el 2026-12-05 (los emails empiezan en la fase 2)
+- [x] 2. Club ficticio y glosario: revisados el 2026-12-05 (términos de cuentas, avisos y `staging`)
+- [x] 3. Roles y permisos: matriz revisada el 2026-12-05 (invitación, recuperación de contraseña y decisiones de la fase 2)
+- [x] 4. Casos de uso por rol: revisados el 2026-12-05
+- [x] 5. Historias de usuario de la fase 2 con criterios de aceptación y prioridad MoSCoW: [16 historias, 64 puntos](../02-requisitos/historias-fase-2.md)
+- [x] 6. Requisitos no funcionales: revisados el 2026-12-05 (RNF-37 a RNF-43 nuevos: cuentas, lo propio y emails)
+- [x] 7. [Diccionario de datos de la fase 2](../04-datos/diccionario-fase-2.md): 5 tablas nuevas y 2 cambiadas; diagrama ER al día (roles sin tabla propia y peticiones de borrado)
+- [x] 8. Arquitectura: revisada el 2026-12-05 (el monitor es un workflow de GitHub Actions)
+- [x] 9. [Contrato OpenAPI de la fase 2](../05-api/openapi-fase-2.yaml): 28 operaciones nuevas y los roles de cada operación (`x-roles`); convenciones y decisiones en el [README de la API](../05-api/README.md)
+- [x] 10. Flujos de la fase 2: [invitación](../06-diagramas/secuencia-invitacion.md), [recuperación de contraseña y aviso de intentos fallidos](../06-diagramas/secuencia-recuperar-contrasena.md) y [acceso por rol](../06-diagramas/acceso-por-rol.md)
+- [x] 11. [Wireframes de la fase 2](../02-requisitos/wireframes.md#fase-2-área-privada-entrenador-usuarios-y-cuenta): mi área, menores, plantilla y avisos del entrenador, perfil, gestión de usuarios y pantallas de la cuenta (8 bocetos)
+- [x] 12. [Plan de sprints de la fase 2](sprints-fase-2.md): 7 sprints (11 a 17) y 82 puntos con las tareas técnicas; revisión completa, con un hallazgo llevado a H33 (foto y escudo por el entrenador)
 
 ## Fase 3: Funciones de equipo
 

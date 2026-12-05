@@ -1,6 +1,6 @@
 # Diagramas
 
-Última revisión: 2026-11-23.
+Última revisión: 2026-12-05.
 
 Diagramas en Mermaid: GitHub los dibuja al abrir cada fichero. Si un PR cambia un flujo, actualiza su diagrama en el mismo PR.
 
@@ -13,5 +13,8 @@ Diagramas en Mermaid: GitHub los dibuja al abrir cada fichero. Si un PR cambia u
 | [Introducir un resultado](secuencia-resultado.md) | `sequenceDiagram` | 1 |
 | [Estados de un partido](estados-partido.md) | `stateDiagram-v2` | 1 |
 | [Estados de una noticia](estados-noticia.md) | `stateDiagram-v2` | 1 |
+| [Invitación y alta de la cuenta](secuencia-invitacion.md) | `sequenceDiagram` | 2 |
+| [Recuperar la contraseña y aviso de intentos fallidos](secuencia-recuperar-contrasena.md) | `sequenceDiagram` | 2 |
+| [Acceso por rol](acceso-por-rol.md) | `flowchart` y `sequenceDiagram` | 2 |
 
 La arquitectura (C4 y capas) está en [03-arquitectura](../03-arquitectura/arquitectura.md) y el modelo de datos en [04-datos](../04-datos/modelo-er.md).

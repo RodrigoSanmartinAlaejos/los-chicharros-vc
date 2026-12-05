@@ -14,8 +14,10 @@ name: Monitor prod
 
 on:
   schedule:
-    # Minuto 41 de cada hora: lejos de la hora en punto, cuando GitHub retrasa los schedule
-    - cron: "41 * * * *"
+    # Minuto 47 de cada hora: lejos de la hora en punto, cuando GitHub retrasa los schedule. Era el 41,
+    # pero GitHub no lanzó ningún run programado en las 9 horas siguientes al merge del #176;
+    # cambiar el cron obliga a GitHub a registrar de nuevo el schedule
+    - cron: "47 * * * *"
   workflow_dispatch:
     inputs:
       simular_caida:
