@@ -38,7 +38,7 @@ Hay cuatro entornos y cada uno tiene su rama, su base de datos y su configuraci�
 | Pruebas (`staging`) | Probar lo integrado antes de publicarlo, enseñar demos | `develop` (despliegue automático) | `club_staging` en TiDB Cloud Starter | `staging` | Semilla ficticia + lo que se cree probando; se puede resetear |
 | Producción (`prod`) | La web pública | `main` (despliegue al crear la release) | `club_prod` en TiDB Cloud Starter | `prod` | Ficticios para el portfolio, pero se tratan como reales: nunca se borran ni se editan a mano |
 
-**`staging` se despliega al cerrar la fase 1.** Desde el inicio existen `dev`, `test` y `prod`; el perfil `staging` está definido, pero hasta que la fase 1 esté cerrada `develop` solo pasa la CI y las releases se prueban en local con la checklist. Las reglas de abajo que mencionan `staging` se aplican desde ese momento.
+**`staging` se despliega desde el #214 (sprint 11, fase 2).** Hasta entonces `develop` solo pasaba la CI y las releases se probaban en local con la checklist. Desde el #214, `deploy-staging.yml` despliega cada push a `develop` en `club_staging` y los servicios `-staging` de Render (`render-staging.yaml`); detalle en la [guía de despliegue](despliegue.md#staging).
 
 Reglas de entornos:
 

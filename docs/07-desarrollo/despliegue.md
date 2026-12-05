@@ -1,8 +1,8 @@
 # Despliegue en producción
 
-Última revisión: 2026-12-02.
+Última revisión: 2026-12-05.
 
-Cómo está montada la web en producción, cómo se hizo el primer despliegue (#94) y cómo se despliega cada versión con el workflow de producción (#95). `staging` se despliega en la fase 2 con estos mismos pasos y su propia instancia de TiDB.
+Cómo está montada la web en producción, cómo se hizo el primer despliegue (#94) y cómo se despliega cada versión con el workflow de producción (#95). `staging` se despliega desde el #214 (fase 2) con estos mismos pasos y su propia instancia de TiDB: ver [Staging](#staging).
 
 | Pieza | Qué es | Dónde |
 | --- | --- | --- |
@@ -208,6 +208,33 @@ GitHub desactiva los `schedule` de un repositorio público tras 60 días sin act
 - **El email** de un run programado que falla le llega a quien cambió el `schedule` por última vez, y el de uno lanzado a mano, a quien lo lanzó; tiene que estar activado en *GitHub → Settings → Notifications → Actions* («Only notify for failed workflows», por email).
 - **Probar el aviso**: `gh workflow run monitor-prod.yml -f simular_caida=true` comprueba una página que no existe; tiene que acabar en rojo a los 5 minutos y llegar el email.
 - Igual que las copias semanales, GitHub desactiva los `schedule` tras 60 días sin actividad en el repositorio: se reactiva en **Actions → Monitor prod → Enable workflow**.
+
+## Staging
+
+Desde el #214, `develop` se despliega sola en el entorno de pruebas. Es igual que `prod`, con estas diferencias:
+
+| Pieza | `staging` | `prod` |
+| --- | --- | --- |
+| Base de datos | Instancia `club-staging` (prefijo `2VUYBinZtKAUHZ8`), base `club_staging` con `utf8mb4_0900_ai_ci` | `club-prod`, `club_prod` |
+| Servicios de Render | `los-chicharros-api-staging` y `los-chicharros-web-staging`, rama `develop` | `los-chicharros-api` y `los-chicharros-web`, rama `main` |
+| Blueprint | `render-staging.yaml`, un segundo Blueprint creado desde `develop` | `render.yaml`, desde `main` |
+| Workflow | `deploy-staging.yml`, en cada push a `develop` que cambia código, sin aprobación | `deploy-prod.yml`, al publicar una release, con aprobación |
+| Datos | Los de ejemplo, que se vuelven a cargar en cada despliegue sin duplicar filas | Cargados una vez y tratados como reales |
+| Copias | No | Semanales y antes de cada release |
+| Web | `noindex` y franja «Entorno de pruebas» (`APP_ENV=staging`) | Sin `noindex` |
+| Imágenes | `los-chicharros/staging` en Cloudinary | `los-chicharros/prod` |
+
+**Puesta en marcha (una vez):**
+
+1. **TiDB:** instancia `club-staging` (Starter, AWS Frankfurt, límite de gasto 0), `tidb_enable_check_constraint` en `ON`, base `club_staging` y usuarios `.app`, `.migrator` y `.readonly`, como en [Base de datos](#base-de-datos-en-tidb-cloud-starter). Hecho el 2026-12-05.
+2. **Render:** **New → Blueprint**, el mismo repositorio, rama **`develop`** y **Blueprint Path `render-staging.yaml`**. Los valores que pide son los de `prod`, pero de `staging`: `DB_URL` con `club_staging`, el usuario `<prefijo de club-staging>.app`, un administrador propio y la misma `CLOUDINARY_URL` (la carpeta la pone `application-staging.yml`). Si Render cambia el nombre de la web, hay que cambiar `NG_ALLOWED_HOSTS` en `render-staging.yaml`.
+3. **Deploy hooks:** en cada servicio de `staging`, **Settings → Deploy Hook**, como secretos `RENDER_DEPLOY_HOOK_API` y `RENDER_DEPLOY_HOOK_WEB` del entorno `staging` de GitHub.
+4. **Entorno `staging` de GitHub:** sin *Required reviewers* y solo para la rama `develop`. Variables `TIDB_HOST`, `TIDB_DATABASE` (`club_staging`), `MIGRATOR_USER`, `WEB_URL` y `API_URL`; secretos `MIGRATOR_PASSWORD` y los dos deploy hooks. `RENDER_API_KEY` ya está en el repositorio.
+5. **Primer despliegue:** `gh workflow run deploy-staging.yml`. Mientras falten `TIDB_HOST` o `WEB_URL`, el workflow solo avisa y no despliega nada, para no fallar en cada push a `develop`.
+
+**Cada push a `develop`** que cambia código lanza `deploy-staging.yml`: migraciones con `migrator`, datos de ejemplo con el cliente `mysql` (igual que la carga única de `prod`, porque Flyway no puede crear su tabla de historial de la semilla en TiDB, #162), despliegue de la API y la web con `?ref=<commit>` y smoke de `staging`. Los cambios que solo tocan documentación (`docs/**` y `*.md`) no despliegan. Dos despliegues nunca se solapan: el segundo espera.
+
+**Horas de Render:** con `staging` hay 4 servicios gratuitos que comparten las 750 horas al mes de la cuenta. Los de `staging` solo están despiertos mientras alguien prueba (se duermen a los 15 minutos) y el monitor solo vigila `prod`; aun así, conviene mirar el consumo en el panel de Render a mitad de mes.
 
 ## Problemas del primer despliegue
 

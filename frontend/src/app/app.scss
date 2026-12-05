@@ -21,3 +21,14 @@
 .skip-link:focus {
   transform: none;
 }
+
+// Franja de staging: siempre visible arriba, encima de la cabecera de cada layout
+.env-banner {
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  background: var(--color-accent);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  text-align: center;
+}
