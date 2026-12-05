@@ -1,0 +1,143 @@
+# Despliegue a producción (#95; guía en docs/07-desarrollo/despliegue.md).
+#
+# Se lanza al publicar una release con etiqueta vX.Y.Z, o a mano (Actions → Deploy prod → Run
+# workflow) con una etiqueta que ya exista, para repetir un despliegue. El job usa el entorno `prod`
+# de GitHub, que exige la aprobación del usuario (Required reviewers): sin ella no empieza.
+#
+# Pasos, cada uno solo si el anterior ha terminado bien:
+#   1. Copia de club_prod con Dumpling (usuario readonly, hasta 3 intentos), cifrada con age, como
+#      artefacto 30 días (acción .github/actions/backup-club-prod, la misma que la copia semanal).
+#   2. Migraciones con Flyway (usuario migrator) con las de la etiqueta.
+#   3. Despliegue en Render de ese commit: primero la API y después la web, esperando a cada una.
+#   4. Smoke de prod.
+#
+# Variables del entorno prod: TIDB_HOST, TIDB_DATABASE, MIGRATOR_USER, READONLY_USER, AGE_RECIPIENT,
+# WEB_URL y API_URL. Secretos: MIGRATOR_PASSWORD, READONLY_PASSWORD, RENDER_DEPLOY_HOOK_API,
+# RENDER_DEPLOY_HOOK_WEB y RENDER_API_KEY. Las entradas llegan a los scripts por variables de
+# entorno, nunca escritas dentro del script (inyección de órdenes).
+name: Deploy prod
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Etiqueta que se despliega (vX.Y.Z)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# Nunca dos despliegues a la vez, y uno empezado no se cancela
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: prod
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - name: Comprueba la etiqueta
+        run: |
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::La etiqueta tiene que ser vX.Y.Z (o vX.Y.Z-algo para pruebas), y es «$TAG»"
+            exit 1
+          fi
+
+      # Los scripts salen de la versión de este workflow; el código que se despliega, de la etiqueta
+      - uses: actions/checkout@v7
+
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          path: release
+          fetch-depth: 0
+
+      - name: Comprueba que la etiqueta está en main
+        id: commit
+        working-directory: release
+        run: |
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::La etiqueta $TAG no está en main: solo se despliega lo que ha pasado por main"
+            exit 1
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Copia de seguridad de club_prod
+        id: backup
+        uses: ./.github/actions/backup-club-prod
+        with:
+          host: ${{ vars.TIDB_HOST }}
+          database: ${{ vars.TIDB_DATABASE }}
+          user: ${{ vars.READONLY_USER }}
+          password: ${{ secrets.READONLY_PASSWORD }}
+          age-recipient: ${{ vars.AGE_RECIPIENT }}
+          label: ${{ env.TAG }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25" # la misma que java.version en backend/pom.xml
+          cache: maven
+
+      - name: Migraciones
+        id: migrate
+        working-directory: release/backend
+        env:
+          FLYWAY_URL: jdbc:mysql://${{ vars.TIDB_HOST }}:4000/${{ vars.TIDB_DATABASE }}?sslMode=VERIFY_IDENTITY
+          FLYWAY_USER: ${{ vars.MIGRATOR_USER }}
+          FLYWAY_PASSWORD: ${{ secrets.MIGRATOR_PASSWORD }}
+        run: ./mvnw -B -ntp flyway:migrate
+
+      - name: Despliega la API
+        id: deploy-api
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_API }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          COMMIT: ${{ steps.commit.outputs.sha }}
+        run: bash scripts/render-deploy.sh API "$COMMIT"
+
+      - name: Despliega la web
+        id: deploy-web
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_WEB }}
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          COMMIT: ${{ steps.commit.outputs.sha }}
+        run: bash scripts/render-deploy.sh Web "$COMMIT"
+
+      # El mismo script que el workflow Smoke; se ejecuta aquí y no con workflow_call porque ese
+      # workflow usa también el entorno prod y pediría una segunda aprobación
+      - name: Smoke
+        id: smoke
+        env:
+          WEB_URL: ${{ vars.WEB_URL }}
+          API_URL: ${{ vars.API_URL }}
+        run: bash scripts/smoke.sh "$WEB_URL" "$API_URL" prod
+
+      - name: Resumen
+        if: always()
+        env:
+          BACKUP: ${{ steps.backup.outcome }}
+          MIGRATE: ${{ steps.migrate.outcome }}
+          DEPLOY_API: ${{ steps.deploy-api.outcome }}
+          DEPLOY_WEB: ${{ steps.deploy-web.outcome }}
+          SMOKE: ${{ steps.smoke.outcome }}
+        run: |
+          {
+            echo "### Despliegue de $TAG"
+            echo
+            echo "| Paso | Resultado |"
+            echo "| --- | --- |"
+            echo "| Copia de seguridad | ${BACKUP:-skipped} |"
+            echo "| Migraciones | ${MIGRATE:-skipped} |"
+            echo "| API en Render | ${DEPLOY_API:-skipped} |"
+            echo "| Web en Render | ${DEPLOY_WEB:-skipped} |"
+            echo "| Smoke | ${SMOKE:-skipped} |"
+          } >> "$GITHUB_STEP_SUMMARY"

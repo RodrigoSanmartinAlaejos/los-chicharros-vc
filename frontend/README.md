@@ -28,7 +28,7 @@ salen del `.env` de la raíz del repositorio (ver `.env.example`); en Render, de
 | `API_URL`          | URL de la API: a ella se reenvía `/api/**` y la llaman las páginas renderizadas en el servidor | `http://localhost:8080` |
 | `APP_ENV`          | `dev`, `staging` o `prod`; fuera de `prod` la web lleva `noindex`                              | `dev`                   |
 | `NG_ALLOWED_HOSTS` | Dominios que atiende el servidor; Angular rechaza el resto con un 400 (protección SSRF)        | `localhost`             |
-| `TRUST_PROXY`      | Proxies delante del servidor de los que se acepta `X-Forwarded-For` (`1` en Render)            | vacío                   |
+| `TRUST_PROXY`      | Proxies delante del servidor de los que se acepta `X-Forwarded-For` (`3` en Render)            | vacío                   |
 
 Con `pnpm start`, el servidor de desarrollo reenvía `/api` a la API con `proxy.conf.json`; con el
 servidor compilado lo hace `src/server/api-proxy.ts` (ADR-004), con el mismo límite de 6 MB por

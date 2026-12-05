@@ -18,7 +18,15 @@ record CloudinaryCredentials(String apiKey, String apiSecret, String cloudName) 
           "CLOUDINARY_URL todavía tiene el ejemplo de Cloudinary (<your_api_key>…): pon en su lugar"
               + " el API Key y el API Secret de tu clave, sin los signos < >");
     }
-    var match = URL.matcher(url == null ? "" : url.strip());
+    var text = url == null ? "" : url.strip();
+    // Un tabulador o un salto de línea pegados dentro (pasó en prod, #94) llegaban a Cloudinary
+    // con la clave y cada subida daba 401 «Unknown API key»: mejor no arrancar
+    if (text.chars().anyMatch(Character::isWhitespace)) {
+      throw new IllegalStateException(
+          "CLOUDINARY_URL tiene espacios, tabuladores o saltos de línea dentro: cópiala de nuevo en"
+              + " una sola línea");
+    }
+    var match = URL.matcher(text);
     if (!match.matches()) {
       throw new IllegalStateException(
           "CLOUDINARY_URL no es válida: tiene que ser cloudinary://<api_key>:<api_secret>@<cloud_name>");

@@ -1,8 +1,8 @@
 # Despliegue en producción
 
-Última revisión: 2026-12-01.
+Última revisión: 2026-12-02.
 
-Cómo está montada la web en producción y cómo se hizo el primer despliegue (#94). El despliegue de cada versión lo hace después el workflow de producción (#95). `staging` se despliega en la fase 2 con estos mismos pasos y su propia instancia de TiDB.
+Cómo está montada la web en producción, cómo se hizo el primer despliegue (#94) y cómo se despliega cada versión con el workflow de producción (#95). `staging` se despliega en la fase 2 con estos mismos pasos y su propia instancia de TiDB.
 
 | Pieza | Qué es | Dónde |
 | --- | --- | --- |
@@ -114,13 +114,100 @@ Comprobación: `SELECT (SELECT COUNT(*) FROM club_prod.teams), (SELECT COUNT(*) 
 4. Comprobar `https://<api>.onrender.com/actuator/health` (`{"status":"UP"}`) y la portada en `https://<web>.onrender.com`.
 5. En cada servicio, **Settings → Deploy Hook**: copiar la URL y guardarla como secreto del entorno `prod` de GitHub (#95). Quien tiene esa URL puede desplegar: no se comparte.
 
+## Desplegar una versión (workflow)
+
+Desde el #95, cada versión la despliega `.github/workflows/deploy-prod.yml`. Se lanza solo al publicar una release con etiqueta `vX.Y.Z` (la etiqueta tiene que estar en `main`), o a mano para repetir un despliegue:
+
+```powershell
+gh workflow run deploy-prod.yml -f tag=v0.1.0
+```
+
+El job usa el entorno `prod` de GitHub, que pide aprobación (*Required reviewers*): hasta que se aprueba en **Actions → el run → Review deployments**, no empieza, y si se rechaza no se despliega nada. Después hace, en orden y cada paso solo si el anterior ha ido bien:
+
+1. **Copia de `club_prod`** con Dumpling y el usuario `readonly`, comprimida y cifrada con la clave pública de age. Queda como artefacto del run 30 días. Va con `--consistency none`: en TiDB Cloud Starter, fijar la instantánea (el valor por defecto) a veces se quedaba colgado unos 5 minutos y terminaba en `invalid connection`. Sin instantánea la copia no es atómica, pero mientras se despliega nadie escribe en la base. Cada intento tiene 3 minutos y hay 3. Los avisos de Dumpling por no poder leer tablas del sistema (`cluster_info`, `mysql.tidb`, `placement_policies`) son normales en TiDB Cloud.
+2. **Migraciones** de la etiqueta con `flyway:migrate` y el usuario `migrator`. Si una falla, no se despliega nada: se arregla como en [Migraciones](#migraciones) y se repite.
+3. **Despliegue en Render** del commit de la etiqueta (`?ref=<commit>` en el deploy hook), primero la API y después la web. `scripts/render-deploy.sh` espera con la API de Render a que cada uno esté en marcha (hasta 20 minutos) y falla si el despliegue falla.
+4. **Smoke** de `prod` (`scripts/smoke.sh`). Se ejecuta en el mismo job, no con el workflow Smoke, porque ese usa también el entorno `prod` y pediría otra aprobación.
+
+El resumen del run dice qué paso falló. Probado el 2026-12-02 con la etiqueta `v0.0.1-test` (borrada después): despliegue completo en unos 6 minutos, rechazo sin ningún paso ejecutado y migración fallida (usuario `migrator` inexistente) sin llamar a los deploy hooks.
+
+Lo que necesita el entorno `prod` de GitHub (*Settings → Environments → prod*):
+
+| Tipo | Nombre | Valor |
+| --- | --- | --- |
+| Protección | *Required reviewers* | El usuario (sin *Prevent self-review*) |
+| Variable | `TIDB_HOST`, `TIDB_DATABASE` | Host de la instancia y `club_prod` |
+| Variable | `MIGRATOR_USER`, `READONLY_USER` | `<prefijo>.migrator` y `<prefijo>.readonly` |
+| Variable | `AGE_RECIPIENT` | Clave pública de age (`age1…`) |
+| Variable | `WEB_URL`, `API_URL` | URLs públicas de los dos servicios |
+| Secreto | `MIGRATOR_PASSWORD`, `READONLY_PASSWORD` | Contraseñas de esos usuarios |
+| Secreto | `RENDER_DEPLOY_HOOK_API`, `RENDER_DEPLOY_HOOK_WEB` | Deploy hooks (*Settings → Deploy Hook* de cada servicio) |
+| Secreto | `RENDER_API_KEY` | Clave de la API de Render (*Account Settings → API Keys*), para esperar a los despliegues |
+
+Los secretos se guardan con `gh secret set <NOMBRE> --env prod`, que pide el valor sin enseñarlo.
+
+**Clave de age.** Se crea una vez con `age-keygen -o "$HOME\club-prod-backup.key"` (age se instala con `winget install --id FiloSottile.age -e`). Desde age 1.4 la clave es post-cuántica (`age1pq1…`, muy larga) y el age de Ubuntu no la entiende: el workflow instala la 1.4.0 desde GitHub comprobando su SHA-256. La línea `Public key: age1…` va en `AGE_RECIPIENT`; el fichero es la clave privada y se guarda fuera del repositorio y de GitHub (gestor de contraseñas o USB): sin él las copias no se pueden abrir.
+
+**La aprobación, comprobada.** La primera vez, *Required reviewers* no quedó guardada desde la pantalla de GitHub y los despliegues empezaban sin esperar a nadie. Se activa (o se comprueba) con la API; la última orden tiene que mostrar `required_reviewers`:
+
+```powershell
+$uid = gh api user -q .id
+"{""prevent_self_review"":false,""reviewers"":[{""type"":""User"",""id"":$uid}]}" | gh api -X PUT repos/RodrigoSanmartinAlaejos/los-chicharros-vc/environments/prod --input -
+gh api repos/RodrigoSanmartinAlaejos/los-chicharros-vc/environments/prod -q '.protection_rules[].type'
+```
+
+**Restaurar una copia.** `gh run download` deja cada artefacto en una carpeta con su nombre, y el fichero cifrado va dentro (por eso `-File`). Todo se hace en una carpeta temporal fuera del repositorio, para que nada acabe en un commit. Se descifra con la clave privada, se descomprime y `scripts/restaurar-copia.mjs` lo carga en una base nueva del MySQL de Docker Compose (`docker compose up -d` antes):
+
+```powershell
+$c = "$env:TEMP\copia-club"
+gh run download <id del run> --dir $c
+$f = Get-ChildItem $c -Recurse -File -Filter *.age | Select-Object -First 1
+age --decrypt --identity "$HOME\club-prod-backup.key" --output "$c\club_prod.tar.gz" $f.FullName
+New-Item -ItemType Directory "$c\sql" | Out-Null
+tar -xzf "$c\club_prod.tar.gz" -C "$c\sql"
+node scripts/restaurar-copia.mjs "$c\sql"
+```
+
+Dumpling deja `club_prod-schema-create.sql`, un `club_prod.<tabla>-schema.sql` por tabla y los datos en `club_prod.<tabla>.*.sql`. El script crea la base `club_restore` (otro nombre como segundo argumento; si ya existe no toca nada, así que no puede pisar `club_dev`), carga el esquema y después los datos con las claves ajenas desactivadas y termina con las filas de cada tabla, para compararlas con producción. La contraseña de root la pone el propio contenedor. Con `--solo-sql` escribe el SQL en lugar de cargarlo.
+
+La copia descifrada y la base restaurada tienen datos de producción (personas, usuarios, hashes de contraseñas): se borran en cuanto dejan de hacer falta (el script dice cómo al terminar):
+
+```powershell
+Remove-Item -Recurse -Force $c
+'DROP DATABASE club_restore;' | docker compose exec -T mysql sh -c 'MYSQL_PWD=$MYSQL_ROOT_PASSWORD mysql -uroot'
+```
+
+Sin comillas dobles dentro del `sh -c`: PowerShell 5.1 las quita al pasar el comando a Docker y MySQL recibe la orden cortada (pasó en la primera prueba). Probado el 2026-12-05 con la copia semanal (run 47472168164): 14 tablas con las mismas filas que producción.
+
+## Copias semanales
+
+`.github/workflows/backup-prod.yml` hace cada lunes a las 03:23 UTC la misma copia que el primer paso del despliegue (los dos usan la acción `.github/actions/backup-club-prod`) y la guarda 30 días como artefacto. Se lanza también a mano con `gh workflow run backup-prod.yml`. Si falla, el run sale en rojo y GitHub avisa por email. Junto con la copia diaria automática de TiDB Cloud Starter (1 día) y la de cada despliegue, cumple RNF-07.
+
+Usa el entorno `prod-backup` de GitHub, no `prod`: `prod` pide aprobación y cada copia semanal se quedaría esperando. `prod-backup` no pide aprobación, solo se puede usar desde `develop` (la rama de los `schedule`) y solo tiene lo que necesita la copia; nada que escriba en la base ni despliegue:
+
+| Tipo | Nombre | Valor |
+| --- | --- | --- |
+| Protección | Ramas | Solo `develop` |
+| Variable | `TIDB_HOST`, `TIDB_DATABASE`, `READONLY_USER`, `AGE_RECIPIENT` | Los mismos que en `prod` |
+| Secreto | `READONLY_PASSWORD` | La contraseña de `readonly` |
+
+GitHub desactiva los `schedule` de un repositorio público tras 60 días sin actividad: si pasa, se reactiva en **Actions → Backup prod → Enable workflow**. La restauración se prueba en local una vez por fase (RNF-07).
+
 ## Comprobaciones tras el despliegue
 
 - Smoke: variables `WEB_URL` y `API_URL` en el entorno `prod` de GitHub (*Settings → Environments → prod → Variables*) y **Actions → Smoke → Run workflow** con `prod`.
 - Login del administrador en `/gestion` y subida de una imagen (llega a `los-chicharros/prod` en Cloudinary).
 - Búsqueda de personas con y sin tildes (colación `utf8mb4_0900_ai_ci`).
-- IP real: tras 5 fallos de login seguidos desde un equipo, otro equipo (o el móvil sin wifi) sigue pudiendo entrar con el mismo email. Si los dos quedan bloqueados, la API no está recibiendo `X-Client-IP`.
-- Memoria de la API en **Metrics** del panel de Render tras navegar un rato: si pasa del 80 % (unos 410 MB), se ajustan las opciones de la JVM del `Dockerfile`.
+- IP real: 6 intentos de login seguidos con un email inventado; el sexto deja en los logs de la API `Login rechazado: demasiados intentos fallidos desde <IP>`, y esa IP tiene que ser la pública del equipo (https://ifconfig.me). Una `10.x` es el proxy interno de Render y una `104.x` o `172.6x.x` es Cloudflare: `TRUST_PROXY` cuenta mal los saltos. La página siempre dice «Email o contraseña incorrectos», también bloqueada.
+- Memoria de la API: el panel del plan gratuito no enseña la gráfica, así que la API la escribe en su log al arrancar y cada 10 minutos (`Memoria: RSS … MB; heap … de … MB; fuera del heap … MB`, #97). El dato que cuenta es el RSS: si pasa del 80 % de 512 MB (unos 410 MB), se ajustan las opciones de la JVM del `Dockerfile`.
+
+## Monitor de caídas
+
+`.github/workflows/monitor-prod.yml` (#97, RNF-06) comprueba `prod` cada hora, en el minuto 41: pide la portada de la web, que despierta los dos servicios, y `/actuator/health` de la API, esperando hasta 120 s. Si falla, lo repite a los 5 minutos, y solo con **2 fallos seguidos** el run sale en rojo y GitHub manda un email. Corre en GitHub Actions, fuera de Render, sin secretos ni entorno (las URL son públicas). Una comprobación por hora deja los servicios despiertos unos 15 minutos de cada hora: unas 360 de las 750 horas gratuitas al mes.
+
+- **El email** de un run programado que falla le llega a quien cambió el `schedule` por última vez, y el de uno lanzado a mano, a quien lo lanzó; tiene que estar activado en *GitHub → Settings → Notifications → Actions* («Only notify for failed workflows», por email).
+- **Probar el aviso**: `gh workflow run monitor-prod.yml -f simular_caida=true` comprueba una página que no existe; tiene que acabar en rojo a los 5 minutos y llegar el email.
+- Igual que las copias semanales, GitHub desactiva los `schedule` tras 60 días sin actividad en el repositorio: se reactiva en **Actions → Monitor prod → Enable workflow**.
 
 ## Problemas del primer despliegue
 
@@ -128,6 +215,8 @@ Comprobación: `SELECT (SELECT COUNT(*) FROM club_prod.teams), (SELECT COUNT(*) 
 - **Despliegue colgado en «in progress» con `Request for: http://…/ was aborted` cada 5 segundos**: la comprobación de salud pedía `/`, que el SSR pinta llamando a la API; si la API está dormida tarda casi un minuto en despertar y Render corta a los 5 segundos. La comprobación pide ahora `/escudo.svg`, que sirve Express sin Angular ni API.
 - **`ADMIN_EMAIL` mal escrito**: el administrador se crea solo en el primer arranque de la API; cambiar después `ADMIN_EMAIL` o `ADMIN_PASSWORD` no cambia la cuenta. Se corrigió el email con un `UPDATE club_prod.users SET email = '<email en minúsculas>', updated_at = NOW(6) WHERE id = 1;` en el SQL Editor (único cambio a mano en `prod`, porque el panel aún no permite cambiar el email del administrador).
 - **«Received "x-forwarded-proto" header but "trustProxyHeaders" was not set up»**: Angular 22 no se fía de las cabeceras del proxy si no se le dice; `server.ts` acepta `x-forwarded-proto` y `x-forwarded-for` (el host lo sigue validando `NG_ALLOWED_HOSTS`).
+- **Subir una imagen daba 500 («Unknown API key» de Cloudinary en el log)**: `CLOUDINARY_URL` se pegó en Render con un tabulador y un salto de línea delante de la clave. Se volvió a escribir en una sola línea, y desde entonces la API no arranca si la variable tiene espacios o saltos de línea dentro (`CloudinaryCredentials`).
+- **La API veía `10.24.x.x` como IP de todos los visitantes**: con `TRUST_PROXY=1`, Express se quedaba con la IP del proxy interno de Render; con `2`, con la de Cloudflare (`104.23.x.x`). Delante del SSR hay tres saltos (Cloudflare → proxy de Render → SSR), así que va `TRUST_PROXY=3`, comprobado con la prueba de la IP real. Render no limpia el `X-Forwarded-For` que manda el navegador, pero lo deja a la izquierda y Express cuenta desde la derecha: no se puede falsear.
 
 ## Arranque en frío
 

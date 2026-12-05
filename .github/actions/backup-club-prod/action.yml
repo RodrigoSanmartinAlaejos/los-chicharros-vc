@@ -1,0 +1,103 @@
+# Copia de seguridad de club_prod (#95, #96): Dumpling con el usuario de solo lectura, comprimida y
+# cifrada con la clave pública de age, como artefacto del run 30 días. La usan deploy-prod.yml (antes
+# de cada despliegue) y backup-prod.yml (cada semana). Restaurar: docs/07-desarrollo/despliegue.md.
+name: Copia de club_prod
+description: Exporta la base con Dumpling, la cifra con age y la guarda como artefacto 30 días
+
+inputs:
+  host:
+    description: Host de TiDB
+    required: true
+  database:
+    description: Base que se copia
+    required: true
+  user:
+    description: Usuario de solo lectura
+    required: true
+  password:
+    description: Contraseña de ese usuario (un secreto)
+    required: true
+  age-recipient:
+    description: Clave pública de age (age1…)
+    required: true
+  label:
+    description: Qué va en el nombre del fichero (la etiqueta del despliegue o «semanal»)
+    required: true
+
+outputs:
+  file:
+    description: Nombre del fichero cifrado (y del artefacto)
+    value: ${{ steps.backup.outputs.file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Instala Dumpling y age
+      shell: bash
+      run: |
+        curl --proto '=https' --tlsv1.2 -sSf https://tiup-mirrors.pingcap.com/install.sh | sh
+        echo "$HOME/.tiup/bin" >> "$GITHUB_PATH"
+        # age de Ubuntu (1.1) no entiende las claves post-cuánticas (age1pq1…) que crea
+        # age-keygen desde la 1.4: se instala la misma versión que en Windows, comprobando el fichero
+        curl -fsSL -o "$RUNNER_TEMP/age.tar.gz" \
+          https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+        echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  $RUNNER_TEMP/age.tar.gz" | sha256sum --check
+        tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP"
+        echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+
+    - name: Exporta y cifra la base
+      id: backup
+      shell: bash
+      env:
+        TIDB_HOST: ${{ inputs.host }}
+        TIDB_DATABASE: ${{ inputs.database }}
+        READONLY_USER: ${{ inputs.user }}
+        READONLY_PASSWORD: ${{ inputs.password }}
+        AGE_RECIPIENT: ${{ inputs.age-recipient }}
+        LABEL: ${{ inputs.label }}
+      run: |
+        if ! [[ "$LABEL" =~ ^[0-9A-Za-z.-]+$ ]]; then
+          echo "::error::La etiqueta de la copia solo puede tener letras, números, puntos y guiones: «$LABEL»"
+          exit 1
+        fi
+        dump="$RUNNER_TEMP/dump"
+        # La misma versión que la instancia de TiDB Cloud
+        tiup install dumpling:v8.5.3
+        # En TiDB Cloud Starter, fijar la instantánea (--consistency snapshot, el valor por defecto) a
+        # veces se queda colgado unos 5 minutos y acaba en «invalid connection». Sin instantánea la
+        # copia no es atómica, pero la base es pequeña y casi nunca se escribe en ella.
+        # Cada intento tiene 3 minutos (la copia tarda menos de 1) y hay 3 intentos.
+        for attempt in 1 2 3; do
+          rm -rf "$dump"
+          if timeout 180 tiup dumpling:v8.5.3 --host "$TIDB_HOST" --port 4000 \
+            --user "$READONLY_USER" --password "$READONLY_PASSWORD" \
+            --ca /etc/ssl/certs/ca-certificates.crt --database "$TIDB_DATABASE" \
+            --consistency none --filetype sql --output "$dump"; then
+            break
+          fi
+          if [ "$attempt" -eq 3 ]; then
+            echo "::error::Dumpling falló 3 veces"
+            exit 1
+          fi
+          echo "::warning::Dumpling falló en el intento $attempt; se repite"
+        done
+        tables=$(find "$dump" -name "$TIDB_DATABASE.*-schema.sql" | wc -l)
+        if [ "$tables" -eq 0 ]; then
+          echo "::error::Dumpling no exportó ninguna tabla de $TIDB_DATABASE"
+          exit 1
+        fi
+        file="$TIDB_DATABASE-$LABEL-$(date -u +%Y%m%dT%H%M%SZ).tar.gz.age"
+        tar -czf - -C "$dump" . | age --recipient "$AGE_RECIPIENT" --output "$RUNNER_TEMP/$file"
+        rm -rf "$dump"
+        echo "file=$file" >> "$GITHUB_OUTPUT"
+        echo "Copia: $tables tablas en $file" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Guarda la copia
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ steps.backup.outputs.file }}
+        path: ${{ runner.temp }}/${{ steps.backup.outputs.file }}
+        retention-days: 30
+        if-no-files-found: error
+        # Ya va comprimida y cifrada
+        compression-level: 0
