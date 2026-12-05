@@ -1,0 +1,178 @@
+# Plan de sprints de la fase 2
+
+Última revisión: 2026-12-05.
+
+Cómo se reparte el trabajo de la fase 2 (autenticación y roles) en sprints de dos semanas, sin fechas. Es el entregable del paso 12 de la planificación de la fase 2. Las historias están en [historias de la fase 2](../02-requisitos/historias-fase-2.md); las tareas técnicas, que no son historias, se describen [más abajo](#tareas-técnicas) y se crean como issues con la plantilla de tarea técnica. La numeración de los sprints sigue la de la [fase 1](sprints-fase-1.md).
+
+## Capacidad
+
+- Misma dedicación que en la fase 1 y **misma velocidad: 13 puntos por sprint** como máximo (los sprints 1 a 10 terminaron completos con 12 o 13 puntos, salvo los cortos a propósito). Si un sprint no termina sus puntos, el siguiente lleva menos.
+- Total de la fase: 16 historias (64 puntos) y 7 tareas técnicas (18 puntos), **82 puntos en 7 sprints**, del 11 al 17.
+- Cada sprint deja algo de margen (11 o 12 puntos) en los que tienen piezas nuevas, como el primer entorno de `staging` o el primer test de seguridad generado del contrato.
+
+## Antes del sprint 11: release v0.1.1
+
+Sin puntos. Lleva a `prod` lo fusionado en `develop` desde la v0.1.0: la línea de memoria del log (#178) y la documentación de la fase 2. Después se borra la variable temporal `LOGGING_LEVEL_COM_LOSCHICHARROS_API_COMMON_MONITORING` del servicio de la API en Render. Así la fase 2 empieza con `main` y `develop` alineados.
+
+## Sprints
+
+| Sprint | Objetivo | Trabajo | Puntos |
+| --- | --- | --- | --- |
+| Sprint 11 | **Staging y emails.** `develop` se despliega sola en `staging` y la API ya sabe enviar emails sin que nadie real los reciba. | #214 Entorno `staging` con despliegue automático de `develop` (5)<br>#215 Envío de emails con Brevo y Mailpit (3)<br>#125 Prueba de rendimiento con k6 (2)<br>#218 Limpieza de tokens caducados (1) | 11 |
+| Sprint 12 | **Cuentas con roles.** Cualquier rol entra con su cuenta, y el administrador invita a una persona que crea su contraseña. | #191 H27 Entrar con mi cuenta y llegar a mi área (3)<br>#216 Usuarios de demo de cada rol (1)<br>#186 H22 Invitar a una persona a crear su cuenta (5)<br>#187 H23 Aceptar la invitación y crear la contraseña (3) | 12 |
+| Sprint 13 | **Contraseñas, usuarios y perfil.** Recuperar la contraseña, gestionar cuentas y roles, y que cada uno mantenga sus datos. | #188 H24 Recuperar la contraseña (3)<br>#189 H25 Aviso por email de intentos fallidos (2)<br>#190 H26 Gestionar usuarios y roles (5)<br>#193 H29 Ver y editar mi perfil (3) | 13 |
+| Sprint 14 | **Panel por rol.** Coordinación, comunicación y tesorería entran al panel y solo ven y tocan lo suyo, con un test por cada fila de la matriz. | #192 H28 Panel de gestión según el rol (8)<br>#217 Tests de seguridad por rol desde el contrato (3) | 11 |
+| Sprint 15 | **Tutelas y área del socio.** El tutor ve a sus menores, sus equipos y sus partidos. | #195 H31 Registrar tutelas (3)<br>#194 H30 Mis equipos y mis próximos partidos (3)<br>#196 H32 Gestionar a mis menores (5) | 11 |
+| Sprint 16 | **Entrenador y avisos.** El entrenador gestiona su plantilla y todos se comunican con avisos privados. | #197 H33 Área de entrenador (5)<br>#198 H34 Publicar avisos (5)<br>#199 H35 Leer mis avisos (3) | 13 |
+| Sprint 17 | **Datos personales, E2E y release v0.2.0.** Exportar y borrar datos, E2E de cada rol y la versión de la fase 2; el margen es para los arreglos de la release. | #200 H36 Exportar mis datos (3)<br>#201 H37 Pedir y atender el borrado de mis datos (5)<br>#219 E2E por rol con Playwright (3) | 11 |
+
+El orden sigue las dependencias:
+
+- **Primero la infraestructura** (sprint 11): las historias de cuentas necesitan enviar emails, y probarlas en un entorno real necesita `staging`. k6 también va contra `staging`.
+- **Después las cuentas** (sprints 12 y 13). H27 va la primera porque trae las migraciones `V14` y `V15` (cuentas con persona y roles), de las que depende todo lo demás. Los usuarios de demo van justo detrás, para probar cada rol desde el principio.
+- **Luego los permisos** (sprint 14), cuando ya hay cuentas de cada rol con las que probarlos.
+- **Por último, las áreas privadas** (sprints 15 a 17), que leen tutelas, plantillas y avisos. Dentro del sprint 15, H31 va antes que H30, porque los partidos de los menores salen de sus tutelas.
+
+## Cómo se lleva en GitHub
+
+- Cada historia y tarea técnica es un issue del milestone «Fase 2: Autenticación y roles».
+- En el tablero se añaden las opciones «Sprint 11» a «Sprint 17» al campo **Sprint**; el campo **Puntos** ya existe.
+- Al empezar un sprint, al cerrarlo y si dos sprints seguidos no cumplen su objetivo, lo mismo que en la [fase 1](sprints-fase-1.md#cómo-se-lleva-en-github).
+- La demo de cada sprint se hace en `staging` desde el sprint 11, con los usuarios de demo desde el sprint 12. `prod` solo recibe las releases.
+
+## Tareas técnicas
+
+| Id | Tarea | Puntos | Sprint |
+| --- | --- | --- | --- |
+| T16 | #214 Entorno `staging` con despliegue automático de `develop` | 5 | Sprint 11 |
+| T17 | #215 Envío de emails con Brevo y Mailpit | 3 | Sprint 11 |
+| T18 | #216 Usuarios de demo de cada rol | 1 | Sprint 12 |
+| T19 | #217 Tests de seguridad por rol desde el contrato | 3 | Sprint 14 |
+| T20 | #218 Limpieza de tokens caducados | 1 | Sprint 11 |
+| T21 | #219 E2E por rol con Playwright | 3 | Sprint 17 |
+| — | #125 Prueba de rendimiento con k6 (creada en la fase 1) | 2 | Sprint 11 |
+
+<!-- tarea T16 -->
+### T16. Entorno `staging` con despliegue automático de `develop`
+
+**Qué hay que hacer.** Desplegar `staging` con los mismos pasos que `prod` ([guía de despliegue](../07-desarrollo/despliegue.md)): su propia instancia de TiDB Cloud Starter con la base `club_staging` y sus usuarios `app`, `migrator` y `readonly`, y dos servicios en Render (API y web) en el plan gratuito, con `APP_ENV=staging` y Cloudinary en `los-chicharros/staging`. Un workflow despliega cada push a `develop`: migraciones con Flyway, deploy hooks de Render y smoke (`smoke.yml` con el entorno `staging`). Sin aprobación manual, a diferencia de `prod`. Los datos de ejemplo se cargan en `staging` y se pueden volver a cargar.
+
+**Por qué.** Las historias de cuentas y emails necesitan probarse en un entorno real antes de llegar a `prod`, y la prueba de rendimiento (#125) va contra `staging`.
+
+**Cuándo está terminada.**
+
+- [ ] Un push a `develop` acaba con `staging` actualizada y el smoke de `staging` en verde
+- [ ] `staging` lleva `noindex` y su propio `JWT_SECRET`, administrador y `PROXY_SECRET`
+- [ ] La guía de despliegue explica `staging` y el consumo de las 750 horas de Render con 4 servicios
+<!-- fin -->
+
+<!-- tarea T17 -->
+### T17. Envío de emails con Brevo y Mailpit
+
+**Qué hay que hacer.** Implementar la interfaz `mail/EmailSender` que existe desde el #87: SMTP a Mailpit en local (servicio nuevo en Docker Compose) y la API HTTP de Brevo en `staging` y `prod`, porque el plan gratuito de Render bloquea SMTP. Plantillas Thymeleaf en HTML y texto, envío asíncrono con `@Async`, clave en `MAIL_API_KEY` y remitente en `MAIL_FROM`, validadas al arrancar. En `staging`, el modo de pruebas de Brevo (RNF-43). Un fallo del proveedor queda en el log sin datos personales y no rompe la acción del usuario (RNF-41).
+
+**Por qué.** La invitación (H22), la recuperación de contraseña (H24) y el aviso de intentos fallidos (H25) envían emails.
+
+**Cuándo está terminada.**
+
+- [ ] En local, un email de prueba llega a Mailpit con su versión HTML y de texto
+- [ ] Un test de integración con un `EmailSender` que falla comprueba que la petición termina bien (RNF-41)
+- [ ] `.env.example`, reglas técnicas y guía de despliegue con las variables nuevas
+<!-- fin -->
+
+<!-- tarea T18 -->
+### T18. Usuarios de demo de cada rol
+
+**Qué hay que hacer.** Una semilla repetible nueva crea una cuenta de demo por rol (socio, tutor con dos menores, entrenador de un equipo, coordinador, comunicación, tesorero y administrador), enlazadas a personas de los datos de ejemplo, con contraseñas que solo se cargan en `dev` y `staging`. La semilla nunca llega a `prod` (regla 4 de bases de datos). Se amplía a medida que llegan las tutelas (H31) y los avisos (H34).
+
+**Por qué.** Probar cada rol en local y en `staging` desde que existen las cuentas, y tener los usuarios con los que la fase 5 enseñará el proyecto.
+
+**Cuándo está terminada.**
+
+- [ ] Con `dev` arrancado, cada usuario de demo entra y llega a su destino (`/gestion` o `/mi-area`)
+- [ ] La guía de desarrollo lista los usuarios de demo y dice dónde está su contraseña
+<!-- fin -->
+
+<!-- tarea T19 -->
+### T19. Tests de seguridad por rol desde el contrato
+
+**Qué hay que hacer.** Un test de integración lee `docs/05-api/openapi-fase-2.yaml` y, para cada operación con sesión, llama con un usuario de cada rol: los roles de `x-roles` no reciben 401 ni 403, el resto recibe 403 (o 401 sin sesión). Los de `x-own-roles` se prueban aparte, con un registro suyo y uno ajeno (RNF-40). `OpenApiIT` pasa a comparar con el contrato de la fase 2.
+
+**Por qué.** Que cada fila de la matriz tenga su test (RNF-12) sin escribir uno a mano por ruta y rol, y que el contrato y el código no se separen.
+
+**Cuándo está terminada.**
+
+- [ ] El test cubre todas las operaciones con sesión del contrato y falla si una ruta del código no está en el contrato
+- [ ] `OpenApiIT` usa `openapi-fase-2.yaml`
+- [ ] La guía de tests explica cómo se añade una ruta nueva
+<!-- fin -->
+
+<!-- tarea T20 -->
+### T20. Limpieza de tokens caducados
+
+**Qué hay que hacer.** Una tarea programada diaria borra los refresh tokens caducados o revocados hace más de 7 días y los tokens de cuenta caducados o usados hace más de 30.
+
+**Por qué.** Las filas de `refresh_tokens` no se borran nunca desde la fase 1 (pendiente apuntado en el sprint 2), y `account_tokens` crecerá igual con cada invitación y recuperación.
+
+**Cuándo está terminada.**
+
+- [ ] Un test con reloj fijo comprueba qué filas se borran y cuáles no
+- [ ] El log deja una línea con cuántas filas borró, sin datos personales
+<!-- fin -->
+
+<!-- tarea T21 -->
+### T21. E2E por rol con Playwright
+
+**Qué hay que hacer.** E2E nuevos en `frontend/e2e/` con los usuarios de demo: cada rol entra y llega a su área, no ve las secciones de otros y, al escribir una ruta ajena, ve que no tiene acceso. Más el flujo de invitación de punta a punta, con el email leído en Mailpit. Corren en el job `e2e` de los PR hacia `main`.
+
+**Por qué.** Es el criterio de salida de la fase 2: un socio, un tutor, un entrenador y un administrador de prueba entran y cada uno ve solo su área.
+
+**Cuándo está terminada.**
+
+- [ ] Un E2E por rol (socio, tutor, entrenador, coordinador, comunicación y administrador) y el de la invitación, en verde en la CI
+- [ ] La guía de tests explica cómo leer los emails de Mailpit en los E2E
+<!-- fin -->
+
+## Revisión completa
+
+Cada historia con su pantalla, sus rutas de la API, sus tablas y su fila en la [matriz](../02-requisitos/matriz-permisos.md). Pantallas en los [wireframes](../02-requisitos/wireframes.md#fase-2-área-privada-entrenador-usuarios-y-cuenta) (número del boceto), rutas en el [contrato](../05-api/openapi-fase-2.yaml) y tablas en el [diccionario](../04-datos/diccionario-fase-2.md).
+
+| Historia | Pantalla | API (`/api/v1`) | Tablas | Matriz |
+| --- | --- | --- | --- | --- |
+| H22 Invitar | `/gestion/usuarios` (16, 17) | `POST /admin/users`, `POST /admin/users/{id}/invitation` | `users`, `user_roles`, `account_tokens` | Crear, desactivar e invitar usuarios |
+| H23 Aceptar la invitación | `/invitacion` (18) | `POST /auth/invitation/accept` | `account_tokens`, `users`, `refresh_tokens` | Aceptar su invitación y crear su contraseña |
+| H24 Recuperar la contraseña | `/recuperar-contrasena`, `/nueva-contrasena` (18) | `POST /auth/password-reset`, `POST /auth/password-reset/confirm` | `account_tokens`, `users`, `refresh_tokens` | Recuperar su contraseña por email |
+| H25 Aviso de intentos fallidos | Solo email | `POST /auth/login` (sin cambios) | `users` | Decisión de la matriz: el aviso va al dueño de la cuenta |
+| H26 Usuarios y roles | `/gestion/usuarios` (16, 17) | `GET /admin/users`, `GET`, `PATCH /admin/users/{id}`, `PUT /admin/users/{id}/roles` | `users`, `user_roles`, `refresh_tokens` | Crear, desactivar e invitar usuarios; Asignar y quitar roles |
+| H27 Entrar y llegar a mi área | `/login` (07), `/mi-area` (11) | `POST /auth/login`, `POST /auth/refresh` | `users`, `user_roles` | Todas las filas «●» de cuenta |
+| H28 Panel por rol | `/gestion` con el menú por rol (16) | Rutas de la fase 1 con sus `x-roles` | Las de la fase 1 | Filas de la fase 1 con coordinador y comunicación |
+| H29 Mi perfil | `/mi-area/perfil` (15) | `GET`, `PUT /me`, `PUT /me/password` | `people` (`phone`), `users`, `refresh_tokens` | Ver y editar su perfil; Dar o retirar el consentimiento de imagen |
+| H30 Mis equipos y partidos | `/mi-area` (11) | `GET /me/teams`, `GET /me/matches` | `team_memberships`, `guardianships`, `matches` | Ver sus equipos y próximos partidos |
+| H31 Registrar tutelas | Ficha de `/gestion/personas` (patrón de la fase 1) | `GET`, `POST /people/{id}/guardians`, `DELETE /people/{id}/guardians/{guardianshipId}` | `guardianships`, `user_roles` | Registrar tutelas |
+| H32 Mis menores | `/mi-area/menores` (12) | `GET /me/dependants`, `PUT /me/dependants/{id}` | `people`, `guardianships` | Ver y editar los datos de sus menores; Dar o retirar el consentimiento de imagen |
+| H33 Área de entrenador | `/mi-area/equipos/{id}` (13) | `GET /teams/{id}/roster`, `PATCH /teams/{id}/roster/{membershipId}`, `PUT`, `DELETE /people/{id}/photo` y `/teams/{id}/crest` | `team_memberships`, `people`, `guardianships`, `teams` | Ver la plantilla con datos privados; Editar datos deportivos; Subir foto de un jugador o escudo |
+| H34 Publicar avisos | `/mi-area/equipos/{id}` (14), `/gestion/avisos` | `POST`, `GET /announcements`, `DELETE /announcements/{id}` | `announcements` | Publicar un aviso general, a un equipo o a una persona |
+| H35 Leer mis avisos | `/mi-area`, `/mi-area/avisos` (11) | `GET /me/announcements` | `announcements`, `team_memberships`, `guardianships` | Ver los avisos privados que le corresponden |
+| H36 Exportar mis datos | `/mi-area/perfil` (15) | `GET /me/export` | Las de la persona, sin contraseña ni tokens | Pedir la exportación o el borrado de sus datos |
+| H37 Borrado de mis datos | `/mi-area/perfil` (15), `/gestion/usuarios` (16) | `POST /me/deletion-request`, `GET /admin/deletion-requests`, `POST /admin/deletion-requests/{id}/complete` | `deletion_requests`, `people`, `users`, `refresh_tokens` | Pedir la exportación o el borrado; Atender una petición |
+
+Las 28 operaciones nuevas del contrato tienen historia, y todas las filas de la fase 2 de la matriz tienen historia o tarea. «Asignar entrenadores a equipos» no necesita una propia: es añadir una pertenencia `COACH` a la plantilla, que existe desde H17, y H28 da ese permiso al coordinador.
+
+### Hallazgos de la revisión
+
+- **La foto de un jugador y el escudo por su entrenador** estaban en la matriz («Subir foto de un jugador o escudo de un equipo», ● para el entrenador) y en el contrato (`x-own-roles: COACH`), pero en ninguna historia. Se añade a H33 un criterio de aceptación, sin cambiar los puntos: el entrenador cambia la foto de un jugador de su equipo y el escudo de su equipo, y en otro equipo recibe 403. La foto solo se ve en la web pública si hay consentimiento de imagen, como desde la fase 1.
+- **Pantallas sin boceto propio:** `/gestion/avisos` y las tutelas en la ficha de la persona siguen patrones ya dibujados (listado con filtros y formulario), como se dice en los wireframes.
+- **Sin cambios en el contrato:** el resto de pantallas, rutas, tablas y filas encaja.
+
+## Cierre de cada sprint
+
+Demo y qué mejorar de cada sprint terminado, como en la fase 1. Las capturas de la demo van en `docs/assets/demos/`.
+
+## Decisiones
+
+- **Sprints numerados desde el 11**, siguiendo la fase 1, para que el tablero y los cierres no repitan nombres.
+- **Velocidad de 13** heredada de la fase 1, sin recalibrar: las historias de la fase 2 se estimaron con la misma escala.
+- **Release v0.1.1 antes de empezar**, para que la fase 2 parta de `main` y `develop` alineados y quitar la variable temporal de Render.
+- **`staging` en el primer sprint**, en lugar de al final como `prod` en la fase 1: desde aquí la demo de cada sprint se hace en `staging`.
+- **Los tests de seguridad se generan del contrato** (T19) en lugar de escribirse a mano ruta por ruta, porque el contrato ya dice los roles de cada operación.
+- **Release v0.2.0 al cerrar el sprint 17**, con k6 contra `staging` y los E2E por rol en verde; cumple el criterio de salida de la fase 2.
