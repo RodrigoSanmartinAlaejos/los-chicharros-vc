@@ -203,7 +203,7 @@ GitHub desactiva los `schedule` de un repositorio público tras 60 días sin act
 
 ## Monitor de caídas
 
-`.github/workflows/monitor-prod.yml` (#97, RNF-06) comprueba `prod` cada hora, en el minuto 41: pide la portada de la web, que despierta los dos servicios, y `/actuator/health` de la API, esperando hasta 120 s. Si falla, lo repite a los 5 minutos, y solo con **2 fallos seguidos** el run sale en rojo y GitHub manda un email. Corre en GitHub Actions, fuera de Render, sin secretos ni entorno (las URL son públicas). Una comprobación por hora deja los servicios despiertos unos 15 minutos de cada hora: unas 360 de las 750 horas gratuitas al mes.
+`.github/workflows/monitor-prod.yml` (#97, RNF-06) comprueba `prod` cada hora, en el minuto 47: pide la portada de la web, que despierta los dos servicios, y `/actuator/health` de la API, esperando hasta 120 s. Si falla, lo repite a los 5 minutos, y solo con **2 fallos seguidos** el run sale en rojo y GitHub manda un email. Corre en GitHub Actions, fuera de Render, sin secretos ni entorno (las URL son públicas). Una comprobación por hora deja los servicios despiertos unos 15 minutos de cada hora: unas 360 de las 750 horas gratuitas al mes.
 
 - **El email** de un run programado que falla le llega a quien cambió el `schedule` por última vez, y el de uno lanzado a mano, a quien lo lanzó; tiene que estar activado en *GitHub → Settings → Notifications → Actions* («Only notify for failed workflows», por email).
 - **Probar el aviso**: `gh workflow run monitor-prod.yml -f simular_caida=true` comprueba una página que no existe; tiene que acabar en rojo a los 5 minutos y llegar el email.
