@@ -1,0 +1,3790 @@
+# Contrato OpenAPI hasta la fase 2. La API genera la documentación interactiva en /swagger-ui.
+openapi: 3.1.0
+info:
+  title: API de Los Chicharros V.C. (fases 1 y 2)
+  version: 0.2.0
+  description: 'Contrato de la API REST hasta la fase 2 (autenticación y roles): las rutas de la fase 1 y las nuevas.
+    Rutas en inglés y bajo `/api/v1`, JSON en `camelCase`, fechas en ISO 8601 y errores RFC 7807. Las convenciones
+    están en `docs/05-api/README.md` y los permisos en `docs/02-requisitos/matriz-permisos.md`. Cada operación con
+    `bearerAuth` lleva en `x-roles` los roles que pueden usarla sobre cualquier registro y en `x-own-roles` los
+    que solo pueden sobre lo suyo (sus equipos, sus menores o lo que han escrito), que el servicio comprueba (RNF-40).
+    Sin `x-roles`, basta con tener sesión.'
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+- url: /api/v1
+  description: 'Relativa al frontend: el navegador siempre llama a través del proxy del SSR'
+tags:
+- name: Autenticación
+- name: Mi cuenta
+- name: Noticias
+- name: Avisos
+- name: Equipos
+- name: Personas
+- name: Competiciones
+- name: Partidos
+- name: Usuarios
+- name: Configuración
+security: []
+paths:
+  /auth/login:
+    post:
+      tags:
+      - Autenticación
+      summary: Iniciar sesión
+      description: Devuelve un access token de 15 minutos y pone el refresh token en una cookie `HttpOnly`. Tras
+        5 fallos seguidos para un email desde una IP, esa combinación se bloquea 15 minutos; el error es siempre
+        el mismo 401 genérico.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Sesión iniciada
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/RefreshCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/refresh:
+    post:
+      tags:
+      - Autenticación
+      summary: Renovar el access token
+      description: Usa el refresh token de la cookie, lo rota y devuelve uno nuevo. Si llega uno ya usado, se revocan
+        todas las sesiones del usuario. La sesión termina tras 2 horas sin renovar o 7 días después del login.
+      security:
+      - refreshCookie: []
+      responses:
+        '200':
+          description: Token renovado
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/RefreshCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessTokenResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/logout:
+    post:
+      tags:
+      - Autenticación
+      summary: Cerrar sesión
+      description: Revoca el refresh token y borra la cookie.
+      security:
+      - refreshCookie: []
+      responses:
+        '204':
+          description: Sin contenido
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/invitation/accept:
+    post:
+      tags:
+      - Autenticación
+      summary: Aceptar una invitación
+      description: Recibe el token del enlace del email y la contraseña nueva, activa la cuenta e inicia la sesión
+        (como el login). Un token caducado, usado o que no existe da el mismo 400 en `token`, sin decir si la cuenta
+        existe (RNF-38). H23.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvitationAcceptRequest'
+      responses:
+        '200':
+          description: Cuenta activada y sesión iniciada
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/RefreshCookie'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessTokenResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/password-reset:
+    post:
+      tags:
+      - Autenticación
+      summary: Pedir la recuperación de la contraseña
+      description: Si el email tiene una cuenta activa, le envía un enlace de una hora. La respuesta es siempre
+        202, exista o no la cuenta (RNF-38). H24.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+      responses:
+        '202':
+          description: Petición recibida
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /auth/password-reset/confirm:
+    post:
+      tags:
+      - Autenticación
+      summary: Poner una contraseña nueva
+      description: Recibe el token del enlace y la contraseña nueva. Cierra todas las sesiones abiertas de la cuenta.
+        Un token caducado, usado o que no existe da 400 en `token`. H24.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+      responses:
+        '204':
+          description: Contraseña cambiada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /me:
+    get:
+      tags:
+      - Mi cuenta
+      summary: Mi cuenta y mis datos
+      description: La cuenta de la sesión, sus roles y los datos de su persona (H27, H29).
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Mi cuenta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      tags:
+      - Mi cuenta
+      summary: Cambiar mis datos
+      description: Cambia el teléfono y el consentimiento de imagen de mi persona. El email solo lo cambia el administrador
+        (H29).
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeUpdateRequest'
+      responses:
+        '200':
+          description: Datos guardados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/password:
+    put:
+      tags:
+      - Mi cuenta
+      summary: Cambiar mi contraseña
+      description: Pide la contraseña actual; si no coincide, 400 en `currentPassword`. Cierra las demás sesiones
+        abiertas (H29).
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+      responses:
+        '204':
+          description: Contraseña cambiada
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/teams:
+    get:
+      tags:
+      - Mi cuenta
+      summary: Mis equipos
+      description: Los equipos de la temporada activa donde mi persona, o un menor a mi cargo, tiene una pertenencia
+        (H30).
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Mis equipos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyTeam'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/matches:
+    get:
+      tags:
+      - Mi cuenta
+      summary: Mis próximos partidos
+      description: Los partidos programados o aplazados de mis equipos y los de mis menores, desde hoy y por fecha
+        (H30).
+      security:
+      - bearerAuth: []
+      parameters:
+      - name: limit
+        in: query
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 10
+      responses:
+        '200':
+          description: Próximos partidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MyMatch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/announcements:
+    get:
+      tags:
+      - Mi cuenta
+      summary: Mis avisos
+      description: Los avisos al club, a mis equipos o a los de mis menores, y los dirigidos a mí o a mis menores;
+        del más reciente al más antiguo (H35).
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Mis avisos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/dependants:
+    get:
+      tags:
+      - Mi cuenta
+      summary: Mis menores
+      description: Los menores de los que soy tutor, con sus datos y sus equipos (H32).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - GUARDIAN
+      responses:
+        '200':
+          description: Mis menores
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Dependant'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /me/dependants/{id}:
+    put:
+      tags:
+      - Mi cuenta
+      summary: Cambiar los datos de un menor
+      description: Cambia el teléfono de contacto y el consentimiento de imagen de un menor a mi cargo. Si no es
+        mío, 404, aunque exista (H32, RNF-40).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - GUARDIAN
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DependantUpdateRequest'
+      responses:
+        '200':
+          description: Datos guardados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dependant'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /me/export:
+    get:
+      tags:
+      - Mi cuenta
+      summary: Descargar mis datos
+      description: Un JSON con mi persona, mi cuenta (sin contraseña ni tokens), mis pertenencias, mis tutelas,
+        mis menores y los avisos dirigidos a mí (H36, RNF-20).
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Mis datos
+          headers:
+            Content-Disposition:
+              description: '`attachment; filename="mis-datos.json"`'
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyDataExport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /me/deletion-request:
+    post:
+      tags:
+      - Mi cuenta
+      summary: Pedir el borrado de mis datos
+      description: Crea una petición de borrado con 30 días de plazo. Si ya hay una pendiente, 409 (H37, RNF-20).
+      security:
+      - bearerAuth: []
+      responses:
+        '201':
+          description: Petición creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionRequestResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /news:
+    get:
+      tags:
+      - Noticias
+      summary: Listar noticias
+      description: Sin sesión devuelve solo las publicadas que ya se ven en la web (fecha de publicación pasada),
+        de la más reciente a la más antigua. `status=draft` (borradores) y `status=all` (todas, también las programadas)
+        son solo del administrador.
+      security:
+      - {}
+      - bearerAuth: []
+      x-roles: &id001
+      - COMMUNICATIONS
+      - ADMIN
+      parameters:
+      - name: type
+        in: query
+        schema:
+          $ref: '#/components/schemas/NewsType'
+      - name: featured
+        in: query
+        schema:
+          type: boolean
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - published
+          - draft
+          - all
+          default: published
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsSummaryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Noticias
+      summary: Crear una noticia
+      description: Se crea como borrador (sin `publishedAt`). El slug se genera a partir del título.
+      security:
+      - bearerAuth: []
+      x-roles: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsRequest'
+      responses:
+        '201':
+          description: Creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /news/preview:
+    post:
+      tags:
+      - Noticias
+      summary: Vista previa del cuerpo
+      description: Convierte y sanea el Markdown igual que al publicar, sin guardar nada (H13).
+      security:
+      - bearerAuth: []
+      x-roles: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsPreviewRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsPreviewResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /news/by-slug/{slug}:
+    get:
+      tags:
+      - Noticias
+      summary: Obtener una noticia publicada por su slug
+      description: El cuerpo llega en HTML ya saneado en el backend. Un borrador devuelve 404.
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 170
+        example: victoria-cadete-femenino-ante-alisios
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /news/{id}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      tags:
+      - Noticias
+      summary: Obtener una noticia por id (panel)
+      description: Incluye borradores y el cuerpo en Markdown.
+      security:
+      - bearerAuth: []
+      x-roles: *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - Noticias
+      summary: Sustituir una noticia
+      security:
+      - bearerAuth: []
+      x-roles: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags:
+      - Noticias
+      summary: Publicar, retirar o destacar
+      description: '`publishedAt` con fecha publica; `null` retira (vuelve a borrador).'
+      security:
+      - bearerAuth: []
+      x-roles: *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewsPatchRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags:
+      - Noticias
+      summary: Borrar una noticia
+      description: Borrado lógico.
+      security:
+      - bearerAuth: []
+      x-roles: *id001
+      responses:
+        '204':
+          description: Sin contenido
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /news/{id}/image:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    put:
+      tags:
+      - Noticias
+      summary: Subir la imagen de una noticia
+      security:
+      - bearerAuth: []
+      x-roles: *id001
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: JPG, PNG o WebP de 5 MB como máximo
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+    delete:
+      tags:
+      - Noticias
+      summary: Quitar la imagen de una noticia
+      description: Borra también el fichero. Si no tenía, no hace nada.
+      security:
+      - bearerAuth: []
+      x-roles: *id001
+      responses:
+        '204':
+          description: Sin contenido
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /announcements:
+    get:
+      tags:
+      - Avisos
+      summary: Listar los avisos que gestiono
+      description: El coordinador y el administrador ven todos; el resto de roles que publican, los que han escrito
+        ellos. Del más reciente al más antiguo (H34).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COACH
+      - COORDINATOR
+      - COMMUNICATIONS
+      - TREASURER
+      - ADMIN
+      parameters:
+      - name: audience
+        in: query
+        schema:
+          $ref: '#/components/schemas/Audience'
+      - name: teamId
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Avisos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Avisos
+      summary: Publicar un aviso
+      description: 'Quién puede a qué destinatario, según la matriz: club (coordinador, comunicación, administrador),
+        equipo (entrenador de ese equipo, coordinador, administrador) y persona (entrenador de un equipo de esa
+        persona, coordinador, tesorero, administrador). Si no puede, 403 (H34).'
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COORDINATOR
+      - COMMUNICATIONS
+      - TREASURER
+      - ADMIN
+      x-own-roles:
+      - COACH
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+      responses:
+        '201':
+          description: Aviso publicado
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /announcements/{id}:
+    delete:
+      tags:
+      - Avisos
+      summary: Borrar un aviso
+      description: Su autor, el coordinador o el administrador; el resto recibe 403 (H34).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COORDINATOR
+      - ADMIN
+      x-own-roles:
+      - COACH
+      - COMMUNICATIONS
+      - TREASURER
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Aviso borrado
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /seasons:
+    get:
+      tags:
+      - Configuración
+      summary: Listar temporadas
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SeasonResponse'
+    post:
+      tags:
+      - Configuración
+      summary: Crear una temporada
+      security:
+      - bearerAuth: []
+      x-roles: &id002
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeasonRequest'
+      responses:
+        '201':
+          description: Creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeasonResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /seasons/{id}:
+    put:
+      tags:
+      - Configuración
+      summary: Sustituir una temporada
+      security:
+      - bearerAuth: []
+      x-roles: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeasonRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeasonResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+      - Configuración
+      summary: Borrar una temporada
+      description: 409 si tiene registros que dependen de él.
+      security:
+      - bearerAuth: []
+      x-roles: *id002
+      responses:
+        '204':
+          description: Sin contenido
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+  /categories:
+    get:
+      tags:
+      - Configuración
+      summary: Listar categorías
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryResponse'
+    post:
+      tags:
+      - Configuración
+      summary: Crear una categoría
+      security:
+      - bearerAuth: []
+      x-roles: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '201':
+          description: Creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /categories/{id}:
+    put:
+      tags:
+      - Configuración
+      summary: Sustituir una categoría
+      security:
+      - bearerAuth: []
+      x-roles: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+      - Configuración
+      summary: Borrar una categoría
+      description: 409 si tiene registros que dependen de él.
+      security:
+      - bearerAuth: []
+      x-roles: *id002
+      responses:
+        '204':
+          description: Sin contenido
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+  /venues:
+    get:
+      tags:
+      - Configuración
+      summary: Listar instalaciones
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/VenueResponse'
+    post:
+      tags:
+      - Configuración
+      summary: Crear una instalación
+      security:
+      - bearerAuth: []
+      x-roles: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VenueRequest'
+      responses:
+        '201':
+          description: Creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VenueResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /venues/{id}:
+    put:
+      tags:
+      - Configuración
+      summary: Sustituir una instalación
+      security:
+      - bearerAuth: []
+      x-roles: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VenueRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VenueResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+      - Configuración
+      summary: Borrar una instalación
+      description: 409 si tiene registros que dependen de él.
+      security:
+      - bearerAuth: []
+      x-roles: *id002
+      responses:
+        '204':
+          description: Sin contenido
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+  /people:
+    get:
+      tags:
+      - Personas
+      summary: Listar personas (panel)
+      parameters:
+      - name: search
+        in: query
+        description: Parte del nombre o los apellidos
+        schema:
+          type: string
+          maxLength: 100
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+      - bearerAuth: []
+      x-roles: &id003
+      - COORDINATOR
+      - ADMIN
+    post:
+      tags:
+      - Personas
+      summary: Crear una persona
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonRequest'
+      responses:
+        '201':
+          description: Creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /people/{id}:
+    get:
+      tags:
+      - Personas
+      summary: Obtener una persona
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+    put:
+      tags:
+      - Personas
+      summary: Sustituir una persona
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PersonRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+      - Personas
+      summary: Borrar una persona
+      description: Borrado lógico; se conservan sus pertenencias y resultados.
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      responses:
+        '204':
+          description: Sin contenido
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+  /people/{id}/photo:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    put:
+      tags:
+      - Personas
+      summary: Subir la foto de una persona
+      description: Solo se muestra en la web pública si tiene consentimiento de imagen.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COORDINATOR
+      - COMMUNICATIONS
+      - ADMIN
+      x-own-roles:
+      - COACH
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: JPG, PNG o WebP de 5 MB como máximo
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+    delete:
+      tags:
+      - Personas
+      summary: Quitar la foto de una persona
+      description: Borra también el fichero. Si no tenía, no hace nada.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COORDINATOR
+      - COMMUNICATIONS
+      - ADMIN
+      x-own-roles:
+      - COACH
+      responses:
+        '204':
+          description: Sin contenido
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /people/{id}/guardians:
+    get:
+      tags:
+      - Personas
+      summary: Tutores de un menor
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COORDINATOR
+      - ADMIN
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Tutelas del menor
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GuardianshipResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags:
+      - Personas
+      summary: Registrar un tutor
+      description: El tutor tiene que ser adulto y la persona de la ruta, menor (400). La misma tutela dos veces,
+        409. Si el tutor tiene cuenta, gana el rol `GUARDIAN` (H31).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COORDINATOR
+      - ADMIN
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GuardianshipRequest'
+      responses:
+        '201':
+          description: Tutela registrada
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuardianshipResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /people/{id}/guardians/{guardianshipId}:
+    delete:
+      tags:
+      - Personas
+      summary: Quitar un tutor
+      description: Si era la última tutela del tutor, su cuenta pierde el rol `GUARDIAN` (H31).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COORDINATOR
+      - ADMIN
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      - name: guardianshipId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+      responses:
+        '204':
+          description: Tutela quitada
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /teams:
+    get:
+      tags:
+      - Equipos
+      summary: Listar equipos
+      parameters:
+      - name: seasonId
+        in: query
+        description: Por defecto, la temporada activa
+        schema:
+          type: integer
+          format: int64
+      - name: categoryId
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - name: ownClub
+        in: query
+        schema:
+          type: boolean
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TeamSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+      - Equipos
+      summary: Crear un equipo
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamRequest'
+      responses:
+        '201':
+          description: Creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /teams/{id}:
+    get:
+      tags:
+      - Equipos
+      summary: Obtener un equipo
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      description: 'Incluye la plantilla pública: nombre e inicial del apellido, dorsal, posición y foto solo con
+        consentimiento.'
+    put:
+      tags:
+      - Equipos
+      summary: Sustituir un equipo
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+      - Equipos
+      summary: Borrar un equipo
+      description: 409 si tiene registros que dependen de él.
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      responses:
+        '204':
+          description: Sin contenido
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+  /teams/{id}/crest:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    put:
+      tags:
+      - Equipos
+      summary: Subir el escudo o la foto de un equipo
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COORDINATOR
+      - COMMUNICATIONS
+      - ADMIN
+      x-own-roles:
+      - COACH
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: JPG, PNG o WebP de 5 MB como máximo
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+    delete:
+      tags:
+      - Equipos
+      summary: Quitar el escudo o la foto de un equipo
+      description: Borra también el fichero. Si no tenía, no hace nada.
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COORDINATOR
+      - COMMUNICATIONS
+      - ADMIN
+      x-own-roles:
+      - COACH
+      responses:
+        '204':
+          description: Sin contenido
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /teams/{id}/roster:
+    get:
+      tags:
+      - Equipos
+      summary: Plantilla con datos privados
+      description: Jugadores y entrenadores con apellidos, teléfono y, si son menores, sus tutores. El entrenador
+        solo la de sus equipos (403 en los demás) (H33, RNF-40).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COORDINATOR
+      - ADMIN
+      x-own-roles:
+      - COACH
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Plantilla
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PrivateRosterEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    post:
+      tags:
+      - Equipos
+      summary: Añadir una persona a la plantilla
+      description: 409 si la persona ya está con ese tipo o el dorsal está ocupado.
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipRequest'
+      responses:
+        '201':
+          description: Creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /teams/{id}/roster/{membershipId}:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    - name: membershipId
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+    patch:
+      tags:
+      - Equipos
+      summary: Cambiar dorsal o posición
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      x-own-roles:
+      - COACH
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MembershipPatchRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MembershipResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+      - Equipos
+      summary: Quitar de la plantilla
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      responses:
+        '204':
+          description: Sin contenido
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /competitions:
+    get:
+      tags:
+      - Competiciones
+      summary: Listar competiciones
+      parameters:
+      - name: seasonId
+        in: query
+        description: Por defecto, la temporada activa
+        schema:
+          type: integer
+          format: int64
+      - name: categoryId
+        in: query
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CompetitionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+      - Competiciones
+      summary: Crear una competición
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompetitionRequest'
+      responses:
+        '201':
+          description: Creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /competitions/{id}:
+    get:
+      tags:
+      - Competiciones
+      summary: Obtener una competición
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitionResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - Competiciones
+      summary: Sustituir una competición
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompetitionRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CompetitionResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+      - Competiciones
+      summary: Borrar una competición
+      description: 409 si tiene registros que dependen de él.
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      responses:
+        '204':
+          description: Sin contenido
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+  /competitions/{id}/standings:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      tags:
+      - Competiciones
+      summary: Clasificación de una competición
+      description: Ordenada por puntos, partidos ganados, cociente de sets y cociente de puntos.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StandingResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - Competiciones
+      summary: Sustituir la clasificación a mano
+      description: Solo en la fase 1; desaparece en la fase 3, cuando se calcula sola.
+      security:
+      - bearerAuth: []
+      x-roles: *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/StandingRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StandingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /competitions/{id}/matchdays:
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    get:
+      tags:
+      - Competiciones
+      summary: Jornadas con sus partidos
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MatchdayResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /matchdays:
+    post:
+      tags:
+      - Competiciones
+      summary: Crear una jornada
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchdayRequest'
+      responses:
+        '201':
+          description: Creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchdayResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /matchdays/{id}:
+    put:
+      tags:
+      - Competiciones
+      summary: Sustituir una jornada
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchdayRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchdayResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+      - Competiciones
+      summary: Borrar una jornada
+      description: 409 si tiene registros que dependen de él.
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      responses:
+        '204':
+          description: Sin contenido
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+  /matches:
+    get:
+      tags:
+      - Partidos
+      summary: Listar partidos
+      parameters:
+      - name: teamId
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - name: venueId
+        in: query
+        schema:
+          type: integer
+          format: int64
+      - name: from
+        in: query
+        description: Desde (incluido), ISO 8601
+        schema:
+          type: string
+          format: date
+        example: '2026-11-01'
+      - name: to
+        in: query
+        description: Hasta (incluido), ISO 8601
+        schema:
+          type: string
+          format: date
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/MatchStatus'
+      - name: ownClub
+        in: query
+        description: 'true: solo partidos con un equipo del club; false: solo sin ninguno'
+        schema:
+          type: boolean
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      - $ref: '#/components/parameters/Sort'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+    post:
+      tags:
+      - Partidos
+      summary: Crear un partido
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchRequest'
+      responses:
+        '201':
+          description: Creado
+          headers:
+            Location:
+              description: URL del recurso creado
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /matches/{id}:
+    get:
+      tags:
+      - Partidos
+      summary: Obtener un partido
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags:
+      - Partidos
+      summary: Sustituir un partido
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      tags:
+      - Partidos
+      summary: Borrar un partido
+      description: 409 si tiene registros que dependen de él.
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      responses:
+        '204':
+          description: Sin contenido
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    parameters:
+    - $ref: '#/components/parameters/Id'
+    patch:
+      tags:
+      - Partidos
+      summary: Cambiar estado o marcador de sets
+      description: Para aplazar, cancelar o registrar el resultado (pasa a `FINISHED`). Uno de los dos tiene que
+        llegar a 3 sets y el otro a menos de 3.
+      security:
+      - bearerAuth: []
+      x-roles: *id003
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatchPatchRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /admin/users:
+    get:
+      tags:
+      - Usuarios
+      summary: Listar cuentas
+      description: Busca por nombre o email, sin distinguir mayúsculas ni tildes (H26).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN
+      parameters:
+      - name: search
+        in: query
+        schema:
+          type: string
+          maxLength: 100
+      - name: role
+        in: query
+        schema:
+          $ref: '#/components/schemas/Role'
+      - $ref: '#/components/parameters/Page'
+      - $ref: '#/components/parameters/Size'
+      responses:
+        '200':
+          description: Cuentas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags:
+      - Usuarios
+      summary: Crear una cuenta e invitar
+      description: Crea la cuenta sin contraseña para una persona adulta y le envía la invitación (7 días). Persona
+        menor o rol `GUARDIAN` a mano, 400; email o persona que ya tienen cuenta, 409 (H22).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+      responses:
+        '201':
+          description: Cuenta creada e invitación enviada
+          headers:
+            Location:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /admin/users/{id}:
+    get:
+      tags:
+      - Usuarios
+      summary: Obtener una cuenta
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Cuenta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags:
+      - Usuarios
+      summary: Activar, desactivar o cambiar el email
+      description: Desactivar revoca sus sesiones. Dejar el club sin ningún administrador activo da 409; un email
+        que ya usa otra cuenta, también (H26).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPatchRequest'
+      responses:
+        '200':
+          description: Cuenta cambiada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /admin/users/{id}/roles:
+    put:
+      tags:
+      - Usuarios
+      summary: Sustituir los roles de una cuenta
+      description: Sustituye todos los roles menos `GUARDIAN`, que depende de las tutelas (enviarlo da 400). Quitar
+        el último `ADMIN` activo da 409. Los cambios valen desde el siguiente access token (H26).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRolesRequest'
+      responses:
+        '200':
+          description: Roles cambiados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /admin/users/{id}/invitation:
+    post:
+      tags:
+      - Usuarios
+      summary: Reenviar la invitación
+      description: Anula la invitación anterior y envía una nueva de 7 días. Si la cuenta ya tiene contraseña, 409
+        (H22).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Invitación enviada
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /admin/deletion-requests:
+    get:
+      tags:
+      - Usuarios
+      summary: Listar peticiones de borrado
+      description: Por defecto, las pendientes, de la que vence antes a la que vence después (H37).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN
+      parameters:
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - pending
+          - all
+          default: pending
+      responses:
+        '200':
+          description: Peticiones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeletionRequestResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /admin/deletion-requests/{id}/complete:
+    post:
+      tags:
+      - Usuarios
+      summary: Atender una petición de borrado
+      description: Anonimiza la persona de la cuenta, desactiva la cuenta y borra sus roles, tokens y sesiones;
+        partidos y clasificaciones se quedan. Si ya estaba atendida, 409 (H37).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - ADMIN
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Petición atendida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeletionRequestResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token de 15 minutos, en la cabecera `Authorization`
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+      description: '`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/v1/auth`'
+  headers:
+    RefreshCookie:
+      description: Refresh token nuevo
+      schema:
+        type: string
+      example: refresh_token=…; Path=/api/v1/auth; HttpOnly; Secure; SameSite=Strict
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    Size:
+      name: size
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Sort:
+      name: sort
+      in: query
+      description: Campo y dirección
+      schema:
+        type: string
+      example: publishedAt,desc
+  responses:
+    BadRequest:
+      description: Datos o filtros no válidos; `errors` detalla cada campo
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Unauthorized:
+      description: Sin sesión, token caducado o credenciales incorrectas
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Forbidden:
+      description: Sin permiso para esta acción
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    NotFound:
+      description: No existe
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    Conflict:
+      description: Duplicado o con registros que dependen de él
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    PayloadTooLarge:
+      description: Fichero de más de 5 MB
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    TooManyRequests:
+      description: 'Demasiadas peticiones: más de 20 por minuto en `/auth/**`'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+  schemas:
+    ProblemDetail:
+      type: object
+      description: Error RFC 7807 (`application/problem+json`).
+      required:
+      - title
+      - status
+      properties:
+        type:
+          type: string
+          format: uri
+          default: about:blank
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: array
+          description: Solo en errores de validación
+          items:
+            type: object
+            required:
+            - field
+            - message
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+    PageMeta:
+      type: object
+      required:
+      - page
+      - size
+      - totalElements
+      - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+    LoginRequest:
+      type: object
+      required:
+      - email
+      - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+    AccessTokenResponse:
+      type: object
+      required:
+      - accessToken
+      - expiresIn
+      properties:
+        accessToken:
+          type: string
+          description: JWT; se guarda solo en memoria
+        expiresIn:
+          type: integer
+          description: Segundos de validez
+          example: 900
+    NewsType:
+      type: string
+      enum:
+      - MATCH_REPORT
+      - EVENT
+      - STATEMENT
+      description: Crónica, evento o comunicado
+    NewsSummary:
+      type: object
+      required:
+      - id
+      - title
+      - slug
+      - summary
+      - type
+      - featured
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        title:
+          type: string
+        slug:
+          type: string
+        summary:
+          type: string
+        type:
+          $ref: '#/components/schemas/NewsType'
+        imageUrl:
+          type:
+          - string
+          - 'null'
+          format: uri
+        featured:
+          type: boolean
+        publishedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    NewsSummaryPage:
+      allOf:
+      - $ref: '#/components/schemas/PageMeta'
+      - type: object
+        required:
+        - content
+        properties:
+          content:
+            type: array
+            items:
+              $ref: '#/components/schemas/NewsSummary'
+    NewsResponse:
+      allOf:
+      - $ref: '#/components/schemas/NewsSummary'
+      - type: object
+        required:
+        - contentHtml
+        properties:
+          contentHtml:
+            type: string
+            description: Cuerpo en HTML saneado
+          contentMarkdown:
+            type: string
+            description: Solo para el administrador
+    NewsRequest:
+      type: object
+      required:
+      - title
+      - summary
+      - content
+      - type
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 300
+        content:
+          type: string
+          minLength: 1
+          maxLength: 50000
+          description: Markdown
+        type:
+          $ref: '#/components/schemas/NewsType'
+        featured:
+          type: boolean
+          default: false
+    NewsPreviewRequest:
+      type: object
+      required:
+      - content
+      properties:
+        content:
+          type: string
+          maxLength: 50000
+          description: Markdown
+    NewsPreviewResponse:
+      type: object
+      required:
+      - html
+      properties:
+        html:
+          type: string
+          description: HTML saneado
+    NewsPatchRequest:
+      type: object
+      description: Solo se cambian los campos enviados.
+      properties:
+        publishedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Fecha de publicación; `null` la retira (vuelve a borrador). Si es futura, la noticia no se
+            ve en la web hasta entonces.
+        featured:
+          type: boolean
+    SeasonRequest:
+      type: object
+      required:
+      - name
+      - startDate
+      - endDate
+      properties:
+        name:
+          type: string
+          pattern: ^\d{4}-\d{2}$
+          example: 2026-27
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        active:
+          type: boolean
+          default: false
+    SeasonResponse:
+      allOf:
+      - type: object
+        required:
+        - id
+        properties:
+          id:
+            type: integer
+            format: int64
+            readOnly: true
+      - $ref: '#/components/schemas/SeasonRequest'
+    Gender:
+      type: string
+      enum:
+      - MALE
+      - FEMALE
+      - MIXED
+    CategoryRequest:
+      type: object
+      required:
+      - name
+      - gender
+      - sortOrder
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 30
+          example: Cadete
+        gender:
+          $ref: '#/components/schemas/Gender'
+        sortOrder:
+          type: integer
+          minimum: 0
+    CategoryResponse:
+      allOf:
+      - type: object
+        required:
+        - id
+        properties:
+          id:
+            type: integer
+            format: int64
+            readOnly: true
+      - $ref: '#/components/schemas/CategoryRequest'
+    VenueRequest:
+      type: object
+      required:
+      - name
+      - address
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        address:
+          type: string
+          minLength: 1
+          maxLength: 200
+        latitude:
+          type:
+          - number
+          - 'null'
+          minimum: -90
+          maximum: 90
+        longitude:
+          type:
+          - number
+          - 'null'
+          minimum: -180
+          maximum: 180
+    VenueResponse:
+      allOf:
+      - type: object
+        required:
+        - id
+        properties:
+          id:
+            type: integer
+            format: int64
+            readOnly: true
+      - $ref: '#/components/schemas/VenueRequest'
+    PersonRequest:
+      type: object
+      required:
+      - firstName
+      - lastName
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 60
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        birthDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        phone:
+          $ref: '#/components/schemas/Phone'
+        imageConsent:
+          type: boolean
+          default: false
+    PersonResponse:
+      allOf:
+      - type: object
+        required:
+        - id
+        properties:
+          id:
+            type: integer
+            format: int64
+            readOnly: true
+          photoUrl:
+            type:
+            - string
+            - 'null'
+            format: uri
+      - $ref: '#/components/schemas/PersonRequest'
+      description: Datos completos; para el coordinador y el administrador.
+    PersonPage:
+      allOf:
+      - $ref: '#/components/schemas/PageMeta'
+      - type: object
+        required:
+        - content
+        properties:
+          content:
+            type: array
+            items:
+              $ref: '#/components/schemas/PersonResponse'
+    PublicPerson:
+      type: object
+      required:
+      - id
+      - displayName
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        displayName:
+          type: string
+          description: Nombre e inicial del apellido
+          example: Lucía M.
+        photoUrl:
+          type:
+          - string
+          - 'null'
+          format: uri
+          description: Nulo si no hay foto o no hay consentimiento de imagen
+    MembershipType:
+      type: string
+      enum:
+      - PLAYER
+      - COACH
+    MembershipRequest:
+      type: object
+      required:
+      - personId
+      - type
+      properties:
+        personId:
+          type: integer
+          format: int64
+        type:
+          $ref: '#/components/schemas/MembershipType'
+        shirtNumber:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 99
+        position:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+    MembershipPatchRequest:
+      type: object
+      properties:
+        shirtNumber:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 99
+        position:
+          type:
+          - string
+          - 'null'
+          maxLength: 30
+    MembershipResponse:
+      type: object
+      required:
+      - id
+      - person
+      - type
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        person:
+          $ref: '#/components/schemas/PublicPerson'
+        type:
+          $ref: '#/components/schemas/MembershipType'
+        shirtNumber:
+          type:
+          - integer
+          - 'null'
+        position:
+          type:
+          - string
+          - 'null'
+    TeamSummary:
+      type: object
+      required:
+      - id
+      - name
+      - ownClub
+      - category
+      - seasonId
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        name:
+          type: string
+        ownClub:
+          type: boolean
+        crestUrl:
+          type:
+          - string
+          - 'null'
+          format: uri
+        category:
+          $ref: '#/components/schemas/CategoryResponse'
+        seasonId:
+          type: integer
+          format: int64
+    TeamResponse:
+      allOf:
+      - $ref: '#/components/schemas/TeamSummary'
+      - type: object
+        required:
+        - players
+        - coaches
+        properties:
+          players:
+            type: array
+            items:
+              $ref: '#/components/schemas/MembershipResponse'
+          coaches:
+            type: array
+            items:
+              $ref: '#/components/schemas/MembershipResponse'
+    TeamRequest:
+      type: object
+      required:
+      - seasonId
+      - categoryId
+      - name
+      properties:
+        seasonId:
+          type: integer
+          format: int64
+        categoryId:
+          type: integer
+          format: int64
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        ownClub:
+          type: boolean
+          default: false
+    CompetitionRequest:
+      type: object
+      required:
+      - seasonId
+      - categoryId
+      - name
+      properties:
+        seasonId:
+          type: integer
+          format: int64
+        categoryId:
+          type: integer
+          format: int64
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        federation:
+          type:
+          - string
+          - 'null'
+          maxLength: 100
+        forfeitPenaltyPoints:
+          type: integer
+          minimum: 0
+          maximum: 10
+          default: 1
+    CompetitionResponse:
+      allOf:
+      - type: object
+        required:
+        - id
+        properties:
+          id:
+            type: integer
+            format: int64
+            readOnly: true
+      - $ref: '#/components/schemas/CompetitionRequest'
+    StandingRequest:
+      type: object
+      required:
+      - teamId
+      - points
+      - played
+      - won
+      - lost
+      - setsWon
+      - setsLost
+      - penaltyPoints
+      properties:
+        teamId:
+          type: integer
+          format: int64
+        points:
+          type: integer
+        played:
+          type: integer
+          minimum: 0
+        won:
+          type: integer
+          minimum: 0
+        lost:
+          type: integer
+          minimum: 0
+        setsWon:
+          type: integer
+          minimum: 0
+        setsLost:
+          type: integer
+          minimum: 0
+        penaltyPoints:
+          type: integer
+          minimum: 0
+    StandingResponse:
+      type: object
+      required:
+      - position
+      - team
+      - points
+      - played
+      - won
+      - lost
+      - setsWon
+      - setsLost
+      - penaltyPoints
+      properties:
+        position:
+          type: integer
+          minimum: 1
+        team:
+          $ref: '#/components/schemas/TeamSummary'
+        points:
+          type: integer
+        played:
+          type: integer
+        won:
+          type: integer
+        lost:
+          type: integer
+        setsWon:
+          type: integer
+        setsLost:
+          type: integer
+        penaltyPoints:
+          type: integer
+    MatchdayRequest:
+      type: object
+      required:
+      - competitionId
+      - number
+      properties:
+        competitionId:
+          type: integer
+          format: int64
+        number:
+          type: integer
+          minimum: 1
+          maximum: 99
+        scheduledDate:
+          type:
+          - string
+          - 'null'
+          format: date
+    MatchdayResponse:
+      allOf:
+      - type: object
+        required:
+        - id
+        properties:
+          id:
+            type: integer
+            format: int64
+            readOnly: true
+          matches:
+            type: array
+            items:
+              $ref: '#/components/schemas/MatchResponse'
+      - $ref: '#/components/schemas/MatchdayRequest'
+    MatchStatus:
+      type: string
+      enum:
+      - SCHEDULED
+      - IN_PROGRESS
+      - FINISHED
+      - POSTPONED
+      - CANCELLED
+      - FORFEITED
+      description: '`FORFEITED` se usa desde la fase 3'
+    MatchRequest:
+      type: object
+      required:
+      - matchdayId
+      - homeTeamId
+      - awayTeamId
+      - startsAt
+      properties:
+        matchdayId:
+          type: integer
+          format: int64
+        homeTeamId:
+          type: integer
+          format: int64
+        awayTeamId:
+          type: integer
+          format: int64
+          description: Distinto del local
+        venueId:
+          type:
+          - integer
+          - 'null'
+          format: int64
+        startsAt:
+          type: string
+          format: date-time
+          example: '2026-11-14T17:30:00Z'
+    MatchPatchRequest:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/MatchStatus'
+        homeSets:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 3
+        awaySets:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 3
+        startsAt:
+          type: string
+          format: date-time
+    MatchResponse:
+      type: object
+      required:
+      - id
+      - matchdayId
+      - competitionId
+      - homeTeam
+      - awayTeam
+      - startsAt
+      - status
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        matchdayId:
+          type: integer
+          format: int64
+        matchdayNumber:
+          type: integer
+        competitionId:
+          type: integer
+          format: int64
+        homeTeam:
+          $ref: '#/components/schemas/TeamSummary'
+        awayTeam:
+          $ref: '#/components/schemas/TeamSummary'
+        venue:
+          oneOf:
+          - $ref: '#/components/schemas/VenueResponse'
+          - type: 'null'
+        startsAt:
+          type: string
+          format: date-time
+        status:
+          $ref: '#/components/schemas/MatchStatus'
+        homeSets:
+          type:
+          - integer
+          - 'null'
+        awaySets:
+          type:
+          - integer
+          - 'null'
+    MatchPage:
+      allOf:
+      - $ref: '#/components/schemas/PageMeta'
+      - type: object
+        required:
+        - content
+        properties:
+          content:
+            type: array
+            items:
+              $ref: '#/components/schemas/MatchResponse'
+    Role:
+      type: string
+      enum:
+      - MEMBER
+      - GUARDIAN
+      - COACH
+      - COORDINATOR
+      - COMMUNICATIONS
+      - TREASURER
+      - ADMIN
+    Password:
+      type: string
+      minLength: 12
+      maxLength: 128
+      writeOnly: true
+      description: 12 caracteres o más (RNF-39)
+    InvitationAcceptRequest:
+      type: object
+      required:
+      - token
+      - password
+      properties:
+        token:
+          type: string
+          maxLength: 100
+          writeOnly: true
+        password:
+          $ref: '#/components/schemas/Password'
+    PasswordResetRequest:
+      type: object
+      required:
+      - email
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    PasswordResetConfirmRequest:
+      type: object
+      required:
+      - token
+      - password
+      properties:
+        token:
+          type: string
+          maxLength: 100
+          writeOnly: true
+        password:
+          $ref: '#/components/schemas/Password'
+    PasswordChangeRequest:
+      type: object
+      required:
+      - currentPassword
+      - newPassword
+      properties:
+        currentPassword:
+          type: string
+          minLength: 1
+          maxLength: 128
+          writeOnly: true
+        newPassword:
+          $ref: '#/components/schemas/Password'
+    Phone:
+      type:
+      - string
+      - 'null'
+      maxLength: 20
+      pattern: ^\+?[0-9 ]{9,19}$
+      description: Nunca sale en las respuestas públicas (RNF-17)
+    PrivatePerson:
+      type: object
+      required:
+      - id
+      - firstName
+      - lastName
+      - imageConsent
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        firstName:
+          type: string
+        lastName:
+          type: string
+        birthDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        phone:
+          $ref: '#/components/schemas/Phone'
+        photoUrl:
+          type:
+          - string
+          - 'null'
+          format: uri
+        imageConsent:
+          type: boolean
+    MeResponse:
+      type: object
+      required:
+      - id
+      - email
+      - roles
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        person:
+          description: Nula solo en el administrador inicial, que no tiene persona
+          oneOf:
+          - $ref: '#/components/schemas/PrivatePerson'
+          - type: 'null'
+    MeUpdateRequest:
+      type: object
+      required:
+      - imageConsent
+      properties:
+        phone:
+          $ref: '#/components/schemas/Phone'
+        imageConsent:
+          type: boolean
+    MyTeam:
+      type: object
+      required:
+      - team
+      - person
+      - type
+      properties:
+        team:
+          $ref: '#/components/schemas/TeamSummary'
+        person:
+          $ref: '#/components/schemas/PublicPerson'
+        type:
+          $ref: '#/components/schemas/MembershipType'
+        mine:
+          type: boolean
+          description: '`true` si la pertenencia es mía; `false` si es de un menor a mi cargo'
+    MyMatch:
+      type: object
+      required:
+      - match
+      - people
+      properties:
+        match:
+          $ref: '#/components/schemas/MatchResponse'
+        people:
+          type: array
+          description: Quién juega o entrena en ese partido (yo o mis menores)
+          items:
+            $ref: '#/components/schemas/PublicPerson'
+    Relationship:
+      type: string
+      enum:
+      - MOTHER
+      - FATHER
+      - LEGAL_GUARDIAN
+    Dependant:
+      allOf:
+      - $ref: '#/components/schemas/PrivatePerson'
+      - type: object
+        required:
+        - relationship
+        - teams
+        properties:
+          relationship:
+            $ref: '#/components/schemas/Relationship'
+          teams:
+            type: array
+            items:
+              $ref: '#/components/schemas/TeamSummary'
+    DependantUpdateRequest:
+      type: object
+      required:
+      - imageConsent
+      properties:
+        phone:
+          $ref: '#/components/schemas/Phone'
+        imageConsent:
+          type: boolean
+    GuardianshipRequest:
+      type: object
+      required:
+      - guardianId
+      - relationship
+      properties:
+        guardianId:
+          type: integer
+          format: int64
+        relationship:
+          $ref: '#/components/schemas/Relationship'
+    GuardianshipResponse:
+      type: object
+      required:
+      - id
+      - guardian
+      - relationship
+      - hasAccount
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        guardian:
+          $ref: '#/components/schemas/PrivatePerson'
+        relationship:
+          $ref: '#/components/schemas/Relationship'
+        hasAccount:
+          type: boolean
+    GuardianContact:
+      type: object
+      required:
+      - fullName
+      - relationship
+      properties:
+        fullName:
+          type: string
+        relationship:
+          $ref: '#/components/schemas/Relationship'
+        phone:
+          $ref: '#/components/schemas/Phone'
+    PrivateRosterEntry:
+      type: object
+      required:
+      - membershipId
+      - person
+      - type
+      - guardians
+      properties:
+        membershipId:
+          type: integer
+          format: int64
+        person:
+          $ref: '#/components/schemas/PrivatePerson'
+        type:
+          $ref: '#/components/schemas/MembershipType'
+        shirtNumber:
+          type:
+          - integer
+          - 'null'
+        position:
+          type:
+          - string
+          - 'null'
+        guardians:
+          type: array
+          description: Vacía si la persona es adulta
+          items:
+            $ref: '#/components/schemas/GuardianContact'
+    Audience:
+      type: string
+      enum:
+      - CLUB
+      - TEAM
+      - PERSON
+    AnnouncementRequest:
+      type: object
+      required:
+      - audience
+      - title
+      - body
+      properties:
+        audience:
+          $ref: '#/components/schemas/Audience'
+        teamId:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Solo y obligatorio con `TEAM`
+        recipientId:
+          type:
+          - integer
+          - 'null'
+          format: int64
+          description: Solo y obligatorio con `PERSON`
+        title:
+          type: string
+          minLength: 1
+          maxLength: 150
+        body:
+          type: string
+          minLength: 1
+          maxLength: 5000
+          description: Texto plano
+    AnnouncementResponse:
+      type: object
+      required:
+      - id
+      - audience
+      - title
+      - body
+      - author
+      - publishedAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        audience:
+          $ref: '#/components/schemas/Audience'
+        team:
+          oneOf:
+          - $ref: '#/components/schemas/TeamSummary'
+          - type: 'null'
+        recipient:
+          oneOf:
+          - $ref: '#/components/schemas/PublicPerson'
+          - type: 'null'
+        title:
+          type: string
+        body:
+          type: string
+        author:
+          type: string
+          description: Nombre de quien lo escribió
+        publishedAt:
+          type: string
+          format: date-time
+        forPerson:
+          oneOf:
+          - $ref: '#/components/schemas/PublicPerson'
+          - type: 'null'
+          description: En `/me/announcements`, el menor por el que me llega, si no es para mí
+    AnnouncementPage:
+      allOf:
+      - $ref: '#/components/schemas/PageMeta'
+      - type: object
+        required:
+        - content
+        properties:
+          content:
+            type: array
+            items:
+              $ref: '#/components/schemas/AnnouncementResponse'
+    UserResponse:
+      type: object
+      required:
+      - id
+      - email
+      - roles
+      - active
+      - invitationPending
+      - deletionRequested
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        email:
+          type: string
+          format: email
+        person:
+          oneOf:
+          - $ref: '#/components/schemas/PrivatePerson'
+          - type: 'null'
+        roles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Role'
+        active:
+          type: boolean
+        invitationPending:
+          type: boolean
+          description: '`true` mientras no ha creado su contraseña'
+        deletionRequested:
+          type: boolean
+          description: '`true` si tiene una petición de borrado pendiente'
+    UserPage:
+      allOf:
+      - $ref: '#/components/schemas/PageMeta'
+      - type: object
+        required:
+        - content
+        properties:
+          content:
+            type: array
+            items:
+              $ref: '#/components/schemas/UserResponse'
+    UserCreateRequest:
+      type: object
+      required:
+      - personId
+      - email
+      - roles
+      properties:
+        personId:
+          type: integer
+          format: int64
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        roles:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Role'
+    UserPatchRequest:
+      type: object
+      minProperties: 1
+      properties:
+        active:
+          type: boolean
+        email:
+          type: string
+          format: email
+          maxLength: 254
+    UserRolesRequest:
+      type: object
+      required:
+      - roles
+      properties:
+        roles:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/Role'
+    DeletionRequestResponse:
+      type: object
+      required:
+      - id
+      - user
+      - requestedAt
+      - dueAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          readOnly: true
+        user:
+          type: object
+          required:
+          - id
+          - email
+          properties:
+            id:
+              type: integer
+              format: int64
+            email:
+              type: string
+            fullName:
+              type:
+              - string
+              - 'null'
+        requestedAt:
+          type: string
+          format: date-time
+        dueAt:
+          type: string
+          format: date-time
+          description: 30 días después de `requestedAt` (RNF-20)
+        completedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+    MyDataExport:
+      type: object
+      description: Todo lo que el club guarda de mí y de mis menores; sin contraseña, tokens ni datos de otras personas.
+      required:
+      - exportedAt
+      - account
+      properties:
+        exportedAt:
+          type: string
+          format: date-time
+        account:
+          $ref: '#/components/schemas/MeResponse'
+        memberships:
+          type: array
+          items:
+            $ref: '#/components/schemas/MyTeam'
+        dependants:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dependant'
+        announcements:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnnouncementResponse'
