@@ -1,6 +1,6 @@
 # Visión y alcance
 
-Última revisión: 2026-11-22.
+Última revisión: 2026-12-05.
 
 Los Chicharros V.C. es la web completa de un club de voleibol: una parte pública para aficionados y familias, y áreas privadas para que jugadores, tutores, entrenadores y la junta gestionen el día a día. El club es ficticio, pero la web se diseña como si fuera para uno real.
 
@@ -45,9 +45,9 @@ El proyecto avanza por fases; cada una termina con una versión que se puede ens
 | Fase | Versión | Qué aporta |
 | --- | --- | --- |
 | 1. MVP público | v0.1.0 | Web pública desplegada (noticias, equipos, calendario, clasificación) y panel del administrador |
-| 2. Autenticación y roles | v0.2.0 | Cuentas, invitaciones, roles, tutores y áreas privadas |
+| 2. Autenticación y roles | v0.2.0 | Cuentas, invitaciones y recuperación de contraseña por email, roles, tutores y áreas privadas |
 | 3. Funciones de equipo | v0.3.0 | Convocatorias, entrenamientos, resultados set a set y clasificación automática |
-| 4. Extras e integraciones | v0.4.0 | Emails, calendario iCal, mapa de pabellones, cuotas y pago online |
+| 4. Extras e integraciones | v0.4.0 | Convocatorias y recordatorios por email, calendario iCal, mapa de pabellones, cuotas y pago online |
 | 5. Pulido y despliegue final | v1.0.0 | Calidad, accesibilidad, SEO y material para el portfolio |
 
 ### Fuera de alcance

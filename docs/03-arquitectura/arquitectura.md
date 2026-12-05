@@ -1,6 +1,6 @@
 # Arquitectura
 
-Última revisión: 2026-11-22.
+Última revisión: 2026-12-05.
 
 Cómo está montada la web: con quién se relaciona, de qué piezas se compone y cómo se organiza el backend por dentro. Es el entregable del paso 8 de la planificación, con diagramas C4 de contexto y de contenedores. Las decisiones de fondo están en los [ADR](../adr/README.md) y las reglas de cada pieza en las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md).
 
@@ -23,7 +23,7 @@ flowchart LR
         OSM["OpenStreetMap y Nominatim<br/>mapas (F4)"]
         ST["Stripe<br/>pagos (F4)"]
         SE["Sentry<br/>errores (F5)"]
-        MO["Monitor externo<br/>caídas"]
+        MO["Monitor de caídas<br/>GitHub Actions"]
     end
     V & F & D & G -->|HTTPS| W
     W --> CL & BR & OSM & ST & SE
