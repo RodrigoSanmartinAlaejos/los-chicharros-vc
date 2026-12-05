@@ -199,7 +199,7 @@ GitHub desactiva los `schedule` de un repositorio público tras 60 días sin act
 - Login del administrador en `/gestion` y subida de una imagen (llega a `los-chicharros/prod` en Cloudinary).
 - Búsqueda de personas con y sin tildes (colación `utf8mb4_0900_ai_ci`).
 - IP real: 6 intentos de login seguidos con un email inventado; el sexto deja en los logs de la API `Login rechazado: demasiados intentos fallidos desde <IP>`, y esa IP tiene que ser la pública del equipo (https://ifconfig.me). Una `10.x` es el proxy interno de Render y una `104.x` o `172.6x.x` es Cloudflare: `TRUST_PROXY` cuenta mal los saltos. La página siempre dice «Email o contraseña incorrectos», también bloqueada.
-- Memoria de la API: el panel del plan gratuito no enseña la gráfica, así que la API la escribe en su log al arrancar y cada 10 minutos (`Memoria: RSS … MB; heap … de … MB; fuera del heap … MB`, #97). El dato que cuenta es el RSS: si pasa del 80 % de 512 MB (unos 410 MB), se ajustan las opciones de la JVM del `Dockerfile`.
+- Memoria de la API: el panel del plan gratuito no enseña la gráfica, así que la API la escribe en su log al arrancar y cada 10 minutos (`Memoria: RSS … MB; heap … de … MB; fuera del heap … MB`, #97). El dato que cuenta es el RSS: si pasa del 80 % de 512 MB (unos 410 MB), se ajustan las opciones de la JVM del `Dockerfile`. En `prod` el log va en `warn`, así que `application-prod.yml` sube a `info` solo el paquete `common.monitoring`; hasta la v0.1.1 la línea sale gracias a la variable `LOGGING_LEVEL_COM_LOSCHICHARROS_API_COMMON_MONITORING=INFO` del servicio de la API en Render (se borra después).
 
 ## Monitor de caídas
 
