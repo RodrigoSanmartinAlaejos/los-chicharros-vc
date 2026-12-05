@@ -1,8 +1,8 @@
 # Wireframes y guía visual
 
-Última revisión: 2026-11-23.
+Última revisión: 2026-12-05.
 
-Bocetos de las pantallas clave de la fase 1 y la tipografía de la web. Es el entregable del paso 11 de la planificación. Los colores son los de la [paleta Atlántico y arena](paleta-colores.md) y los textos y datos son de ejemplo ([ficha del club](../01-vision/club.md)). Son bocetos de alta fidelidad hechos en HTML con los colores y las fuentes reales: muestran la estructura y la jerarquía, pero el diseño final se ajusta al programar cada pantalla.
+Bocetos de las pantallas clave de las fases 1 y 2 y la tipografía de la web. Es el entregable del paso 11 de la planificación de cada fase. Los colores son los de la [paleta Atlántico y arena](paleta-colores.md) y los textos y datos son de ejemplo ([ficha del club](../01-vision/club.md)). Son bocetos de alta fidelidad hechos en HTML con los colores y las fuentes reales: muestran la estructura y la jerarquía, pero el diseño final se ajusta al programar cada pantalla.
 
 Las pantallas públicas se dibujan en móvil (390 px), porque la web se diseña de móvil a escritorio; el panel de gestión, en escritorio (1280 px), porque es donde más se trabaja con él, y también en móvil.
 
@@ -72,6 +72,60 @@ En el móvil, el menú lateral se convierte en un menú desplegable desde el bot
 
 Las demás pantallas del panel (equipos, personas, competiciones, partidos, clasificación y configuración) siguen el mismo patrón: menú lateral, listado con filtros y formulario.
 
+## Fase 2: área privada, entrenador, usuarios y cuenta
+
+Mismo criterio que en la fase 1: lo que usan socios, tutores y entrenadores se dibuja en móvil, porque es donde lo van a mirar, y la gestión de usuarios en escritorio. Los datos son de ejemplo.
+
+### Mi área (H27, H30, H35)
+
+Inicio de una socia que también es tutora: últimos avisos, próximos partidos (con qué menor juega) y sus menores. Las pestañas dependen de los roles: sin menores no sale «Mis menores» y el entrenador ve además «Mis equipos». La cabecera pública muestra «Mi área» cuando hay sesión.
+
+<img src="../assets/wireframes/11-mi-area.png" width="320" alt="Boceto: inicio de Mi área">
+
+### Gestionar a un menor (H32)
+
+El tutor corrige el teléfono de contacto y da o retira el consentimiento de imagen; el resto lo cambia la coordinación.
+
+<img src="../assets/wireframes/12-mi-menor.png" width="320" alt="Boceto: datos de un menor a cargo">
+
+### Área de entrenador: plantilla (H33)
+
+Plantilla con los datos privados (apellidos, edad, tutor y teléfono). El entrenador solo cambia el dorsal y la posición, en la propia fila; el dorsal ocupado da el error junto al campo.
+
+<img src="../assets/wireframes/13-entrenador-plantilla.png" width="320" alt="Boceto: plantilla privada del entrenador">
+
+### Publicar un aviso (H34)
+
+Desde su equipo, el entrenador elige como destinatario uno de sus equipos o una persona de ellos; debajo, los que ha publicado, con «Borrar». En el panel, `/gestion/avisos` es igual, con todo el club como destinatario para coordinación, comunicación y administración.
+
+<img src="../assets/wireframes/14-publicar-aviso.png" width="320" alt="Boceto: publicar un aviso">
+
+### Mi perfil (H29, H36, H37)
+
+Teléfono y consentimiento de imagen propios, cambio de contraseña (pide la actual) y los derechos sobre sus datos: descargar el JSON y pedir el borrado.
+
+<img src="../assets/wireframes/15-perfil.png" width="320" alt="Boceto: perfil">
+
+### Gestión de usuarios (H22, H26, H37)
+
+Solo para el administrador. Lista con búsqueda, roles y estado (activa, invitación pendiente con su caducidad, desactivada), «Reenviar» en las invitaciones pendientes y el aviso de las peticiones de borrado, destacado cuando una pasa de 25 días. El menú lateral solo muestra las secciones de los roles de la cuenta (H28).
+
+<img src="../assets/wireframes/16-panel-usuarios.png" width="720" alt="Boceto: lista de usuarios del panel">
+
+### Alta y edición de una cuenta (H22, H26)
+
+Persona adulta, email y roles; el rol de tutor no se marca a mano porque lo ponen las tutelas. Al lado, reenviar la invitación (anula el enlace anterior) y desactivar la cuenta (no se puede con el último administrador).
+
+<img src="../assets/wireframes/17-panel-usuario.png" width="720" alt="Boceto: editar una cuenta">
+
+### Pantallas de la cuenta (H23, H24)
+
+Crear la contraseña desde la invitación, pedir la recuperación (el mismo mensaje exista o no la cuenta) y poner la contraseña nueva. Tienen el mismo diseño que el login, sin cabecera, y llevan `noindex`. El login gana el enlace «¿Has olvidado la contraseña?». Los flujos completos están en los [diagramas de la fase 2](../06-diagramas/README.md).
+
+<img src="../assets/wireframes/18-cuenta.png" width="720" alt="Bocetos: crear contraseña, recuperar contraseña y contraseña nueva">
+
+Las demás pantallas de la fase 2 siguen los patrones ya dibujados: los avisos de `/gestion/avisos` son un listado con filtros y un formulario, y las tutelas (H31) se añaden en la ficha de la persona de `/gestion/personas`, con el adulto, la relación (madre, padre o tutor legal) y «Quitar».
+
 ## Navegación
 
 ```mermaid
@@ -84,9 +138,21 @@ flowchart LR
         INI --> CLUB["Club, instalaciones y apúntate"]
         INI --> LEG["Privacidad, aviso legal y cookies"]
     end
-    subgraph Panel de gestión
-        LOG["Login"] --> PAN["/gestion: noticias, equipos, personas,<br/>competiciones, partidos, clasificaciones, configuración"]
+    subgraph Cuenta
+        LOG["Login"]
+        INV["Invitación"] --> LOG
+        REC["Recuperar contraseña"] --> NUE["Contraseña nueva"] --> LOG
     end
+    subgraph Área privada
+        MIA["/mi-area: inicio, avisos,<br/>mis menores, mis equipos, perfil"]
+    end
+    subgraph Panel de gestión
+        PAN["/gestion: noticias, avisos, equipos, personas, competiciones,<br/>partidos, clasificaciones, usuarios, configuración<br/>(cada rol ve sus secciones)"]
+    end
+    LOG --> PAN
+    LOG --> MIA
+    PAN <--> MIA
+    INI --> MIA
     FIC --> CAL
     FIC --> CLA
 ```
