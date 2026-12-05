@@ -1,8 +1,8 @@
 # API REST
 
-Última revisión: 2026-11-28.
+Última revisión: 2026-12-05.
 
-Convenciones de la API y contrato de la fase 1. Es el entregable del paso 9 de la planificación. El contrato completo, con cada ruta, sus parámetros, sus DTOs y sus errores, está en [`openapi-fase-1.yaml`](openapi-fase-1.yaml) (OpenAPI 3.1). Se puede abrir en [Swagger Editor](https://editor.swagger.io) pegando el fichero, o con la extensión *OpenAPI (Swagger) Editor* de VS Code. Desde el #90 (T08), la API genera la misma documentación a partir del código con springdoc, en `/swagger-ui` (JSON en `/v3/api-docs`), con solo las rutas que ya existen; `OpenApiIT` comprueba que coinciden con este contrato en etiquetas, resúmenes, seguridad y códigos de respuesta. En `prod` es solo de lectura.
+Convenciones de la API y contrato de cada fase. Es el entregable del paso 9 de la planificación. El contrato vigente, con cada ruta, sus parámetros, sus DTOs, sus errores y los roles que pueden usarla, está en [`openapi-fase-2.yaml`](openapi-fase-2.yaml) (OpenAPI 3.1): las rutas de la fase 1 y las de la fase 2. [`openapi-fase-1.yaml`](openapi-fase-1.yaml) se queda como estaba al cerrar la fase 1; `OpenApiIT` lo usa hasta que la primera historia de la fase 2 que añade una ruta lo cambie por el de la fase 2. Se puede abrir en [Swagger Editor](https://editor.swagger.io) pegando el fichero, o con la extensión *OpenAPI (Swagger) Editor* de VS Code. Desde el #90 (T08), la API genera la misma documentación a partir del código con springdoc, en `/swagger-ui` (JSON en `/v3/api-docs`), con solo las rutas que ya existen; `OpenApiIT` comprueba que coinciden con este contrato en etiquetas, resúmenes, seguridad y códigos de respuesta. En `prod` es solo de lectura.
 
 ## Convenciones
 
@@ -11,7 +11,7 @@ Resumen de las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md), que son 
 - Todas las rutas cuelgan de `/api/v1`, en inglés, en plural y en `kebab-case`. El navegador siempre llama a través del proxy del SSR ([ADR-004](../adr/004-ssr-api-proxy.md)).
 - JSON en `camelCase`; fechas con hora en ISO 8601 y UTC (`2026-11-14T17:30:00Z`); fechas sin hora como `2026-11-14`.
 - Paginación con `?page=0&size=20&sort=publishedAt,desc`; tamaño máximo 100. La respuesta trae `content`, `page`, `size`, `totalElements` y `totalPages`.
-- Lectura pública y gestión comparten ruta; quién puede escribir lo decide la [matriz de permisos](../02-requisitos/matriz-permisos.md). En la fase 1 solo escribe el administrador. Desde #53 la escritura exige el access token en `Authorization: Bearer`; sin token, o con uno caducado o falso, la respuesta es 401, y con sesión pero sin el rol, 403. Bajo `/api/v1` toda ruta exige sesión salvo el login y las lecturas públicas.
+- Lectura pública y gestión comparten ruta; quién puede escribir lo decide la [matriz de permisos](../02-requisitos/matriz-permisos.md). En la fase 1 solo escribe el administrador. Desde la fase 2, cada operación del contrato lleva en `x-roles` los roles que la pueden usar sobre cualquier registro y en `x-own-roles` los que solo pueden sobre lo suyo (sus equipos, sus menores o lo que han escrito), que comprueba el servicio; los tests de seguridad salen de ahí (RNF-12, RNF-40). Lo propio que no es suyo da 403 en los equipos y 404 en los menores, para no confirmar que existen. Desde #53 la escritura exige el access token en `Authorization: Bearer`; sin token, o con uno caducado o falso, la respuesta es 401, y con sesión pero sin el rol, 403. Bajo `/api/v1` toda ruta exige sesión salvo el login y las lecturas públicas.
 - Las respuestas públicas muestran las personas como `displayName` («Lucía M.») y la foto solo con consentimiento de imagen.
 
 ## Métodos y códigos
@@ -61,6 +61,19 @@ El login fallido devuelve siempre el mismo 401, exista o no el email y esté o n
 
 Fuera de `/api/v1` queda `/actuator/health`, que solo devuelve el estado.
 
+## Rutas de la fase 2
+
+| Área | Rutas |
+| --- | --- |
+| Autenticación | `POST /auth/invitation/accept` · `POST /auth/password-reset` · `POST /auth/password-reset/confirm` |
+| Mi cuenta | `GET, PUT /me` · `PUT /me/password` · `GET /me/teams`, `/me/matches`, `/me/announcements` · `GET /me/dependants` · `PUT /me/dependants/{id}` · `GET /me/export` · `POST /me/deletion-request` |
+| Avisos | `GET, POST /announcements` · `DELETE /announcements/{id}` |
+| Equipos | `GET /teams/{id}/roster` (plantilla con datos privados) |
+| Personas | `GET, POST /people/{id}/guardians` · `DELETE /people/{id}/guardians/{guardianshipId}` |
+| Usuarios | `GET, POST /admin/users` · `GET, PATCH /admin/users/{id}` · `PUT /admin/users/{id}/roles` · `POST /admin/users/{id}/invitation` · `GET /admin/deletion-requests` · `POST /admin/deletion-requests/{id}/complete` |
+
+Las rutas de la fase 1 no cambian, salvo quién puede usarlas (`x-roles`, según la matriz) y el teléfono, que se añade a las personas (`phone`).
+
 ## Decisiones
 
 Decisiones tomadas al escribir el contrato que cambian o completan el [plan](../00-plan/plan-proyecto.md); confirmadas el 2026-11-23 y ya llevadas al plan:
@@ -81,3 +94,14 @@ Decisiones tomadas al escribir el contrato que cambian o completan el [plan](../
 - **Vista previa del cuerpo** (#57, 2026-11-29): `POST /news/preview` recibe `{"content": "..."}` y devuelve `{"html": "..."}`, el mismo HTML convertido y saneado que tendría `contentHtml`, sin guardar nada. Solo para administradores (401 sin sesión, 403 sin el rol) y con el mismo límite de 50 000 caracteres (400 en `content`). El editor la pide cuando se deja de escribir; así la vista previa coincide siempre con lo que se publicará, en lugar de convertir el Markdown con otra biblioteca en el navegador.
 - **Clasificación** (#65, 2026-11-28): `GET /competitions/{id}/standings` es público y devuelve las filas ya ordenadas, con su `position`: por puntos, partidos ganados y cociente de sets, de mayor a menor, y a igualdad, por el nombre del equipo. `PUT /competitions/{id}/standings` sustituye la clasificación entera por la lista que llega (una lista vacía la borra). Cada equipo tiene que ser de la temporada y la categoría de la competición y aparecer una sola vez; los ganados y los perdidos suman los jugados. Los errores de una fila llegan con su índice en `field` (`[2].played`). Los puntos pueden ser negativos por sanciones; las demás cifras, no. Desaparece en la fase 3, cuando la clasificación se calcule sola.
 - **Búsqueda de personas** (`GET /people?search=`): busca el texto dentro del nombre, de los apellidos y del nombre completo, sin distinguir mayúsculas ni tildes («lucia» encuentra a «Lucía»). Ordena por apellidos y nombre si no se pide otro orden; se puede ordenar por `firstName`, `lastName` o `birthDate`.
+
+Decisiones del contrato de la fase 2, tomadas al escribirlo (2026-12-05):
+
+- **Un contrato por fase, completo:** `openapi-fase-2.yaml` repite las rutas de la fase 1 para que `OpenApiIT` y Swagger tengan un solo fichero; el de la fase 1 no se toca.
+- **Roles en el propio contrato** (`x-roles` y `x-own-roles`), en lugar de solo en la matriz: así cada operación dice quién puede usarla y los tests de seguridad se pueden comprobar contra él.
+- **La plantilla privada en `GET /teams/{id}/roster`**, la misma ruta donde ya se añade a la plantilla (`POST`), en lugar de una ruta aparte. La ficha pública sigue siendo `GET /teams/{id}`.
+- **Aceptar una invitación inicia la sesión**, como el login (200 con el access token y la cookie); recuperar la contraseña no, porque la persona entra después con la nueva.
+- **Tokens de cuenta no válidos: 400 en `token`**, sea porque caducaron, porque ya se usaron o porque no existen, para no confirmar nada (RNF-38). `POST /auth/password-reset` responde siempre 202.
+- **Mis avisos y los que gestiono, separados:** `GET /me/announcements` es lo que me llega; `GET /announcements`, lo que puedo gestionar (todos para el coordinador y el administrador, los suyos para el resto).
+- **El rol de tutor no se asigna a mano:** `PUT /admin/users/{id}/roles` con `GUARDIAN` da 400, porque lo ponen y lo quitan las tutelas.
+- **No dejar el club sin administrador:** quitar el último `ADMIN` activo o desactivarlo da 409.
