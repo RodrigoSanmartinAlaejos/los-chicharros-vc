@@ -1,6 +1,6 @@
 # Plan de proyecto: Web del club de voleibol
 
-Última revisión: 2026-11-22.
+Última revisión: 2026-12-05.
 
 ## Visión general
 
@@ -152,31 +152,33 @@ Las rutas de gestión son las del propio recurso, protegidas por rol; `/api/v1/a
 
 ### Tareas
 
-- [ ] Entidades JPA y migraciones Flyway, con `created_by` y `updated_by` en las tablas de negocio (excepciones en las reglas técnicas)
-- [ ] Datos semilla (seed) con una temporada de ejemplo
-- [ ] Capas controller, service, repository con DTOs (no exponer entidades)
-- [ ] Validación con Bean Validation y manejo global de errores (`@RestControllerAdvice`)
-- [ ] Login: Spring Security, BCrypt, access token JWT y admin creado desde variables de entorno
-- [ ] Límite de intentos de login: 5 fallos seguidos por email + IP bloquean esa combinación 15 minutos, máximo 20 peticiones por minuto por IP en `/api/v1/auth/**` (Bucket4j), contadores en memoria (Caffeine) y respuesta 401 genérica
-- [ ] Refresh token en cookie httpOnly con rotación y detección de reutilización, sesión deslizante (2 h sin actividad, 7 días como máximo) y cierre de sesión; access token corto solo en memoria
-- [ ] Cookie de refresco sin Domain, servida a través del proxy /api del frontend; CORS desactivado en la API
-- [ ] Paginación en noticias
-- [ ] Noticias en Markdown: conversión a HTML y saneado en el backend con lista blanca de etiquetas
-- [ ] Subida de imágenes con la interfaz `ImageStorage` (disco local en `dev`, Cloudinary en `prod`)
-- [ ] Swagger con todos los endpoints
-- [ ] Actuator con `/actuator/health` y monitor externo de caídas
-- [ ] Frontend con SSR: layout, menú, inicio, noticias, equipos, calendario, clasificación
-- [ ] Proxy de `/api` en el servidor SSR (y `proxy.conf.json` en local), con `X-Forwarded-For` y el mismo tamaño máximo de cuerpo que la API
-- [ ] Frontend: login, renovación del access token antes de que caduque y panel de admin con formularios CRUD (editor Markdown con vista previa y borrador guardado en el navegador)
-- [ ] Diseño responsive desde el principio (móvil primero)
-- [ ] Tests: unitarios e integración (Testcontainers) en backend, Vitest en frontend
-- [ ] Primer despliegue en Render y TiDB Cloud Starter (`prod`)
-- [ ] Workflow de despliegue a producción: se lanza al publicar una etiqueta vX.Y.Z, espera la aprobación manual (GitHub Environments), exporta la base con Dumpling, ejecuta Flyway contra TiDB con el usuario `*_migrator` y, si termina bien, deploy hook de Render (auto-deploy desactivado)
-- [ ] Comprobar si TiDB Cloud Starter permite activar `tidb_enable_check_constraint`; si no, `CHECK` solo en Java y ADR
-- [ ] Medir el consumo de memoria de la API en Render tras el primer despliegue y ajustar las opciones de la JVM si pasa del 80 % (unos 410 MB)
-- [ ] Copias de seguridad de club_prod: exportación Dumpling cifrada con age, semanal y antes de cada release, guardada 30 días como artifact; primera prueba de restauración en local
+- [x] Entidades JPA y migraciones Flyway, con `created_by` y `updated_by` en las tablas de negocio (excepciones en las reglas técnicas)
+- [x] Datos semilla (seed) con una temporada de ejemplo
+- [x] Capas controller, service, repository con DTOs (no exponer entidades)
+- [x] Validación con Bean Validation y manejo global de errores (`@RestControllerAdvice`)
+- [x] Login: Spring Security, BCrypt, access token JWT y admin creado desde variables de entorno
+- [x] Límite de intentos de login: 5 fallos seguidos por email + IP bloquean esa combinación 15 minutos, máximo 20 peticiones por minuto por IP en `/api/v1/auth/**` (Bucket4j), contadores en memoria (Caffeine) y respuesta 401 genérica
+- [x] Refresh token en cookie httpOnly con rotación y detección de reutilización, sesión deslizante (2 h sin actividad, 7 días como máximo) y cierre de sesión; access token corto solo en memoria
+- [x] Cookie de refresco sin Domain, servida a través del proxy /api del frontend; CORS desactivado en la API
+- [x] Paginación en noticias
+- [x] Noticias en Markdown: conversión a HTML y saneado en el backend con lista blanca de etiquetas
+- [x] Subida de imágenes con la interfaz `ImageStorage` (disco local en `dev`, Cloudinary en `prod`)
+- [x] Swagger con todos los endpoints
+- [x] Actuator con `/actuator/health` y monitor externo de caídas
+- [x] Frontend con SSR: layout, menú, inicio, noticias, equipos, calendario, clasificación
+- [x] Proxy de `/api` en el servidor SSR (y `proxy.conf.json` en local), con `X-Forwarded-For` y el mismo tamaño máximo de cuerpo que la API
+- [x] Frontend: login, renovación del access token antes de que caduque y panel de admin con formularios CRUD (editor Markdown con vista previa y borrador guardado en el navegador)
+- [x] Diseño responsive desde el principio (móvil primero)
+- [x] Tests: unitarios e integración (Testcontainers) en backend, Vitest en frontend
+- [x] Primer despliegue en Render y TiDB Cloud Starter (`prod`)
+- [x] Workflow de despliegue a producción: se lanza al publicar una etiqueta vX.Y.Z, espera la aprobación manual (GitHub Environments), exporta la base con Dumpling, ejecuta Flyway contra TiDB con el usuario `*_migrator` y, si termina bien, deploy hook de Render (auto-deploy desactivado)
+- [x] Comprobar si TiDB Cloud Starter permite activar `tidb_enable_check_constraint`; si no, `CHECK` solo en Java y ADR
+- [x] Medir el consumo de memoria de la API en Render tras el primer despliegue y ajustar las opciones de la JVM si pasa del 80 % (unos 410 MB)
+- [x] Copias de seguridad de club_prod: exportación Dumpling cifrada con age, semanal y antes de cada release, guardada 30 días como artifact; primera prueba de restauración en local
 
 **Criterio de salida:** la web está online, el admin puede publicar una noticia y un partido, y cualquiera los ve desde el móvil.
+
+**Terminada el 2026-12-05** con la versión **v0.1.0**, en 11 sprints y 124 puntos ([plan de sprints](sprints-fase-1.md)): la web está en https://los-chicharros-web.onrender.com y el criterio de salida se comprobó en producción.
 
 ## Fase 2: Autenticación y roles
 
