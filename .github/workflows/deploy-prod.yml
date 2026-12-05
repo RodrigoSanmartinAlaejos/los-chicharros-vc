@@ -6,7 +6,7 @@
 #
 # Pasos, cada uno solo si el anterior ha terminado bien:
 #   1. Copia de club_prod con Dumpling (usuario readonly, hasta 3 intentos), cifrada con age, como
-#      artefacto 30 días.
+#      artefacto 30 días (acción .github/actions/backup-club-prod, la misma que la copia semanal).
 #   2. Migraciones con Flyway (usuario migrator) con las de la etiqueta.
 #   3. Despliegue en Render de ese commit: primero la API y después la web, esperando a cada una.
 #   4. Smoke de prod.
@@ -70,68 +70,16 @@ jobs:
           fi
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-      - name: Instala Dumpling y age
-        run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://tiup-mirrors.pingcap.com/install.sh | sh
-          echo "$HOME/.tiup/bin" >> "$GITHUB_PATH"
-          # age de Ubuntu (1.1) no entiende las claves post-cuánticas (age1pq1…) que crea
-          # age-keygen desde la 1.4: se instala la misma versión que en Windows, comprobando el fichero
-          curl -fsSL -o "$RUNNER_TEMP/age.tar.gz" \
-            https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
-          echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  $RUNNER_TEMP/age.tar.gz" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
-
       - name: Copia de seguridad de club_prod
         id: backup
-        env:
-          TIDB_HOST: ${{ vars.TIDB_HOST }}
-          TIDB_DATABASE: ${{ vars.TIDB_DATABASE }}
-          READONLY_USER: ${{ vars.READONLY_USER }}
-          READONLY_PASSWORD: ${{ secrets.READONLY_PASSWORD }}
-          AGE_RECIPIENT: ${{ vars.AGE_RECIPIENT }}
-        run: |
-          dump="$RUNNER_TEMP/dump"
-          # La misma versión que la instancia de TiDB Cloud
-          tiup install dumpling:v8.5.3
-          # En TiDB Cloud Starter, fijar la instantánea (--consistency snapshot, el valor por defecto) a
-          # veces se queda colgado unos 5 minutos y acaba en «invalid connection». Sin instantánea la
-          # copia no es atómica, pero la base es pequeña y en un despliegue nadie escribe en ella.
-          # Cada intento tiene 3 minutos (la copia tarda menos de 1) y hay 3 intentos.
-          for attempt in 1 2 3; do
-            rm -rf "$dump"
-            if timeout 180 tiup dumpling:v8.5.3 --host "$TIDB_HOST" --port 4000 \
-              --user "$READONLY_USER" --password "$READONLY_PASSWORD" \
-              --ca /etc/ssl/certs/ca-certificates.crt --database "$TIDB_DATABASE" \
-              --consistency none --filetype sql --output "$dump"; then
-              break
-            fi
-            if [ "$attempt" -eq 3 ]; then
-              echo "::error::Dumpling falló 3 veces"
-              exit 1
-            fi
-            echo "::warning::Dumpling falló en el intento $attempt; se repite"
-          done
-          tables=$(find "$dump" -name "$TIDB_DATABASE.*-schema.sql" | wc -l)
-          if [ "$tables" -eq 0 ]; then
-            echo "::error::Dumpling no exportó ninguna tabla de $TIDB_DATABASE"
-            exit 1
-          fi
-          file="$TIDB_DATABASE-$TAG-$(date -u +%Y%m%dT%H%M%SZ).tar.gz.age"
-          tar -czf - -C "$dump" . | age --recipient "$AGE_RECIPIENT" --output "$RUNNER_TEMP/$file"
-          rm -rf "$dump"
-          echo "file=$file" >> "$GITHUB_OUTPUT"
-          echo "Copia: $tables tablas en $file" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Guarda la copia
-        uses: actions/upload-artifact@v7
+        uses: ./.github/actions/backup-club-prod
         with:
-          name: ${{ steps.backup.outputs.file }}
-          path: ${{ runner.temp }}/${{ steps.backup.outputs.file }}
-          retention-days: 30
-          if-no-files-found: error
-          # Ya va comprimida y cifrada
-          compression-level: 0
+          host: ${{ vars.TIDB_HOST }}
+          database: ${{ vars.TIDB_DATABASE }}
+          user: ${{ vars.READONLY_USER }}
+          password: ${{ secrets.READONLY_PASSWORD }}
+          age-recipient: ${{ vars.AGE_RECIPIENT }}
+          label: ${{ env.TAG }}
 
       - uses: actions/setup-java@v6
         with:

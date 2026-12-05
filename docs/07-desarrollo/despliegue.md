@@ -156,17 +156,35 @@ $uid = gh api user -q .id
 gh api repos/RodrigoSanmartinAlaejos/los-chicharros-vc/environments/prod -q '.protection_rules[].type'
 ```
 
-**Restaurar una copia.** `gh run download` deja cada artefacto en una carpeta con su nombre, y el fichero cifrado va dentro (por eso `-File`). Se descifra con la clave privada y se descomprime:
+**Restaurar una copia.** `gh run download` deja cada artefacto en una carpeta con su nombre, y el fichero cifrado va dentro (por eso `-File`). Todo se hace en una carpeta temporal fuera del repositorio, para que nada acabe en un commit. Se descifra con la clave privada, se descomprime y `scripts/restaurar-copia.mjs` lo carga en una base nueva del MySQL de Docker Compose (`docker compose up -d` antes):
 
 ```powershell
-gh run download <id del run> --dir copia
-$f = Get-ChildItem copia -Recurse -File -Filter *.age | Select-Object -First 1
-age --decrypt --identity "$HOME\club-prod-backup.key" --output club_prod.tar.gz $f.FullName
-New-Item -ItemType Directory copia-sql | Out-Null
-tar -xzf club_prod.tar.gz -C copia-sql
+$c = "$env:TEMP\copia-club"
+gh run download <id del run> --dir $c
+$f = Get-ChildItem $c -Recurse -File -Filter *.age | Select-Object -First 1
+age --decrypt --identity "$HOME\club-prod-backup.key" --output "$c\club_prod.tar.gz" $f.FullName
+New-Item -ItemType Directory "$c\sql" | Out-Null
+tar -xzf "$c\club_prod.tar.gz" -C "$c\sql"
+node scripts/restaurar-copia.mjs "$c\sql"
 ```
 
-Quedan los ficheros SQL de Dumpling: `club_prod-schema-create.sql`, un `club_prod.<tabla>-schema.sql` por tabla y los datos en `club_prod.<tabla>.*.sql`. Se cargan con el cliente `mysql` como la semilla de arriba, primero los de esquema y después los de datos, en una base vacía. La copia descifrada tiene datos de producción (personas, usuarios, hashes de contraseñas): se borra en cuanto deja de hacer falta.
+Dumpling deja `club_prod-schema-create.sql`, un `club_prod.<tabla>-schema.sql` por tabla y los datos en `club_prod.<tabla>.*.sql`. El script crea la base `club_restore` (otro nombre como segundo argumento; si ya existe no toca nada, así que no puede pisar `club_dev`), carga el esquema y después los datos con las claves ajenas desactivadas y termina con las filas de cada tabla, para compararlas con producción. La contraseña de root la pone el propio contenedor. Con `--solo-sql` escribe el SQL en lugar de cargarlo.
+
+La copia descifrada y la base restaurada tienen datos de producción (personas, usuarios, hashes de contraseñas): se borran en cuanto dejan de hacer falta (`Remove-Item -Recurse -Force $c` y `DROP DATABASE club_restore`; el script dice cómo al terminar).
+
+## Copias semanales
+
+`.github/workflows/backup-prod.yml` hace cada lunes a las 03:23 UTC la misma copia que el primer paso del despliegue (los dos usan la acción `.github/actions/backup-club-prod`) y la guarda 30 días como artefacto. Se lanza también a mano con `gh workflow run backup-prod.yml`. Si falla, el run sale en rojo y GitHub avisa por email. Junto con la copia diaria automática de TiDB Cloud Starter (1 día) y la de cada despliegue, cumple RNF-07.
+
+Usa el entorno `prod-backup` de GitHub, no `prod`: `prod` pide aprobación y cada copia semanal se quedaría esperando. `prod-backup` no pide aprobación, solo se puede usar desde `develop` (la rama de los `schedule`) y solo tiene lo que necesita la copia; nada que escriba en la base ni despliegue:
+
+| Tipo | Nombre | Valor |
+| --- | --- | --- |
+| Protección | Ramas | Solo `develop` |
+| Variable | `TIDB_HOST`, `TIDB_DATABASE`, `READONLY_USER`, `AGE_RECIPIENT` | Los mismos que en `prod` |
+| Secreto | `READONLY_PASSWORD` | La contraseña de `readonly` |
+
+GitHub desactiva los `schedule` de un repositorio público tras 60 días sin actividad: si pasa, se reactiva en **Actions → Backup prod → Enable workflow**. La restauración se prueba en local una vez por fase (RNF-07).
 
 ## Comprobaciones tras el despliegue
 

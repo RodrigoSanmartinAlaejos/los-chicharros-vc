@@ -1,0 +1,47 @@
+# Copia semanal de club_prod (#96; guía en docs/07-desarrollo/despliegue.md).
+#
+# Cada lunes de madrugada y a mano (Actions → Backup prod → Run workflow). Hace lo mismo que el primer
+# paso del despliegue (acción .github/actions/backup-club-prod): Dumpling con el usuario de solo
+# lectura, cifrado con age y artefacto de 30 días. Si falla, el run sale en rojo y GitHub avisa por
+# email.
+#
+# Usa el entorno prod-backup y no prod: prod pide aprobación y cada copia semanal se quedaría
+# esperando. prod-backup no pide aprobación, solo deja usarlo desde develop (la rama de los schedule)
+# y solo tiene lo que necesita la copia: variables TIDB_HOST, TIDB_DATABASE, READONLY_USER y
+# AGE_RECIPIENT, y el secreto READONLY_PASSWORD. Nada que pueda escribir en la base ni desplegar.
+#
+# GitHub desactiva los schedule de un repositorio público tras 60 días sin actividad: si pasa, se
+# vuelve a activar en Actions → Backup prod → Enable workflow.
+name: Backup prod
+
+on:
+  schedule:
+    # Lunes a las 03:23 UTC (03:23 o 04:23 en Canarias); un minuto poco usado, para no esperar cola
+    - cron: "23 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nunca dos copias a la vez
+concurrency:
+  group: backup-prod
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: prod-backup
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Copia de seguridad de club_prod
+        uses: ./.github/actions/backup-club-prod
+        with:
+          host: ${{ vars.TIDB_HOST }}
+          database: ${{ vars.TIDB_DATABASE }}
+          user: ${{ vars.READONLY_USER }}
+          password: ${{ secrets.READONLY_PASSWORD }}
+          age-recipient: ${{ vars.AGE_RECIPIENT }}
+          label: semanal
