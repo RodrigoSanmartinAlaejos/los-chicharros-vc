@@ -1,6 +1,6 @@
 # Documentación del proyecto
 
-Última revisión: 2026-11-23.
+Última revisión: 2026-12-05.
 
 Toda la documentación del club vive aquí, en Markdown, y se cambia con un PR como el código.
 
@@ -13,6 +13,7 @@ Toda la documentación del club vive aquí, en Markdown, y se cambia con un PR c
 | [Ficha del club](01-vision/club.md) | Datos del club ficticio, escudo, pabellones, categorías, competiciones y rivales de ejemplo |
 | [Glosario](01-vision/glosario.md) | Términos del dominio y su nombre en el código |
 | [Historias de usuario de la fase 1](02-requisitos/historias-fase-1.md) | Backlog del MVP: 21 historias con criterios de aceptación, prioridad y puntos |
+| [Historias de usuario de la fase 2](02-requisitos/historias-fase-2.md) | Backlog de autenticación y roles: 16 historias con criterios de aceptación, prioridad y puntos |
 | [Matriz de permisos](02-requisitos/matriz-permisos.md) | Qué puede hacer cada rol |
 | [Requisitos no funcionales](02-requisitos/requisitos-no-funcionales.md) | Rendimiento, seguridad, privacidad, accesibilidad, compatibilidad, SEO y mantenibilidad, con medidas comprobables |
 | [Casos de uso por rol](06-diagramas/casos-de-uso.md) | Diagramas de lo que puede hacer cada rol, con la fase en la que llega cada caso |
