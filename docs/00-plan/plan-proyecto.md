@@ -259,7 +259,7 @@ Los 12 pasos de las pautas, ahora para la fase 2. Los pasos 1, 2, 3, 4 y 8 se hi
 - [x] 8. Arquitectura: revisada el 2026-12-05 (el monitor es un workflow de GitHub Actions)
 - [x] 9. [Contrato OpenAPI de la fase 2](../05-api/openapi-fase-2.yaml): 28 operaciones nuevas y los roles de cada operación (`x-roles`); convenciones y decisiones en el [README de la API](../05-api/README.md)
 - [x] 10. Flujos de la fase 2: [invitación](../06-diagramas/secuencia-invitacion.md), [recuperación de contraseña y aviso de intentos fallidos](../06-diagramas/secuencia-recuperar-contrasena.md) y [acceso por rol](../06-diagramas/acceso-por-rol.md)
-- [ ] 11. Wireframes: área privada, área de entrenador, gestión de usuarios y pantallas de la cuenta
+- [x] 11. [Wireframes de la fase 2](../02-requisitos/wireframes.md#fase-2-área-privada-entrenador-usuarios-y-cuenta): mi área, menores, plantilla y avisos del entrenador, perfil, gestión de usuarios y pantallas de la cuenta (8 bocetos)
 - [ ] 12. Plan de sprints de la fase 2 y revisión completa (cada historia con su pantalla, su endpoint, sus tablas y su fila en la matriz)
 
 ## Fase 3: Funciones de equipo
