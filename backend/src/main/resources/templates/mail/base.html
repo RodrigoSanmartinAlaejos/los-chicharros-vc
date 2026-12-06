@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!--/* Plantilla común de los emails en HTML: tablas y estilos en línea, porque muchos programas de
+correo no admiten CSS externo ni flexbox, y sin imágenes externas. Colores de la paleta del club. */-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(content)">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title th:text="${subject}">Asunto</title>
+  </head>
+  <body style="margin: 0; padding: 0; background-color: #f5f1e8">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color: #f5f1e8">
+      <tr>
+        <td align="center" style="padding: 24px 12px">
+          <table
+            role="presentation"
+            width="100%"
+            cellpadding="0"
+            cellspacing="0"
+            style="max-width: 560px; background-color: #fffdf8; border: 1px solid #ddd5c5"
+          >
+            <tr>
+              <td
+                style="
+                  background-color: #12394a;
+                  color: #fffdf8;
+                  padding: 18px 24px;
+                  font-family: Arial, Helvetica, sans-serif;
+                  font-size: 20px;
+                  font-weight: bold;
+                "
+              >
+                Los Chicharros V.C.
+              </td>
+            </tr>
+            <tr>
+              <td style="height: 4px; line-height: 4px; font-size: 0; background-color: #c9a66b">&nbsp;</td>
+            </tr>
+            <tr th:replace="${content}">
+              <td>Contenido del email</td>
+            </tr>
+            <tr>
+              <td
+                style="
+                  padding: 16px 24px;
+                  border-top: 1px solid #ddd5c5;
+                  color: #4a5b63;
+                  font-family: Arial, Helvetica, sans-serif;
+                  font-size: 12px;
+                  line-height: 18px;
+                "
+              >
+                Los Chicharros V.C. es un club de voleibol ficticio, de un proyecto de portfolio. Este
+                email se ha enviado automáticamente: no respondas a esta dirección.
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

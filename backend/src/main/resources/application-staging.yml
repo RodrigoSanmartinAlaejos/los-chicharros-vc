@@ -22,3 +22,8 @@ app:
   images:
     storage: ${IMAGE_STORAGE:cloudinary}
     cloudinary-folder: los-chicharros/staging
+  # Brevo en modo de pruebas: valida cada envío pero no entrega nada (RNF-43). Hacen falta
+  # MAIL_API_KEY (la clave los-chicharros-staging) y MAIL_FROM
+  mail:
+    sender: ${MAIL_SENDER:brevo}
+    sandbox: true

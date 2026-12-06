@@ -1,0 +1,4 @@
+Email de prueba
+
+Si lees esto, la web ya envía emails desde el entorno [(${entorno})].
+[# th:insert="~{pie}" /]

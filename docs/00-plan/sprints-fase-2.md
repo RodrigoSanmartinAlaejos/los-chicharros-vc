@@ -69,7 +69,7 @@ El orden sigue las dependencias:
 <!-- tarea T17 -->
 ### T17. Envío de emails con Brevo y Mailpit
 
-**Qué hay que hacer.** Implementar la interfaz `mail/EmailSender` que existe desde el #87: SMTP a Mailpit en local (servicio nuevo en Docker Compose) y la API HTTP de Brevo en `staging` y `prod`, porque el plan gratuito de Render bloquea SMTP. Plantillas Thymeleaf en HTML y texto, envío asíncrono con `@Async`, clave en `MAIL_API_KEY` y remitente en `MAIL_FROM`, validadas al arrancar. En `staging`, el modo de pruebas de Brevo (RNF-43). Un fallo del proveedor queda en el log sin datos personales y no rompe la acción del usuario (RNF-41).
+**Qué hay que hacer.** Implementar la interfaz `mail/EmailSender` que existe desde el #87: SMTP a Mailpit en local (servicio nuevo en Docker Compose) y la API HTTP de Brevo en `staging` y `prod`, porque el plan gratuito de Render bloquea SMTP. Plantillas Thymeleaf en HTML y texto, envío asíncrono (al final con un ejecutor propio en vez de `@Async`, ver la regla 14 de Java), clave en `MAIL_API_KEY` y remitente en `MAIL_FROM`, validadas al arrancar. En `staging`, el modo de pruebas de Brevo (RNF-43). Un fallo del proveedor queda en el log sin datos personales y no rompe la acción del usuario (RNF-41).
 
 **Por qué.** La invitación (H22), la recuperación de contraseña (H24) y el aviso de intentos fallidos (H25) envían emails.
 

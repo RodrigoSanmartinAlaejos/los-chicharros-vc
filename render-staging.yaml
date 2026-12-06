@@ -36,6 +36,11 @@ services:
       # La misma cuenta de Cloudinary; las imágenes van a los-chicharros/staging
       - key: CLOUDINARY_URL
         sync: false
+      # Brevo: la clave de API los-chicharros-staging y el remitente verificado en su panel
+      - key: MAIL_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
       - key: PROXY_SECRET
         generateValue: true
 

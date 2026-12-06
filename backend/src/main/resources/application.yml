@@ -71,6 +71,16 @@ app:
     local-directory: ${IMAGE_DIR:uploads}
     cloudinary-url: ${CLOUDINARY_URL:}
     cloudinary-folder: los-chicharros/dev
+  # Emails (#215): SMTP contra Mailpit en dev y la API HTTP de Brevo en staging y prod (reglas
+  # técnicas, regla 14 de Java). MAIL_FROM es el remitente verificado en Brevo; si MAIL_TEST_TO tiene
+  # un email, se le envía un email de prueba al arrancar (TestEmailOnStartup)
+  mail:
+    sender: ${MAIL_SENDER:smtp}
+    from: ${MAIL_FROM:}
+    from-name: Los Chicharros V.C.
+    api-key: ${MAIL_API_KEY:}
+    sandbox: false
+    test-to: ${MAIL_TEST_TO:}
 
 # Documentación de la API (T08): /swagger-ui y /v3/api-docs, solo con las rutas de /api/v1. Las
 # respuestas de error salen de la convención de la API (OpenApiConfig), no de ApiExceptionHandler
@@ -82,6 +92,10 @@ springdoc:
     path: /swagger-ui
 
 management:
+  # Sin comprobar el servidor de correo en /actuator/health: en dev, Mailpit parado no es una caída
+  health:
+    mail:
+      enabled: false
   endpoints:
     access:
       default: none

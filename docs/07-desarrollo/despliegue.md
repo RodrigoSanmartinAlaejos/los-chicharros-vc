@@ -108,6 +108,7 @@ Comprobación: `SELECT (SELECT COUNT(*) FROM club_prod.teams), (SELECT COUNT(*) 
    | `DB_USER` / `DB_PASSWORD` | `<prefijo>.app` y su contraseña |
    | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Administrador inicial (contraseña de 12 caracteres o más, distinta de la de `dev`) |
    | `CLOUDINARY_URL` | Una clave de API propia de producción (Cloudinary → *Settings* → *API Keys* → *Generate New API Key*), en formato `cloudinary://<key>:<secret>@<cloud>` |
+   | `MAIL_API_KEY` / `MAIL_FROM` | La clave de API de Brevo `los-chicharros-prod` y el remitente verificado (ver [Emails con Brevo](#emails-con-brevo)) |
 
    `JWT_SECRET` y `PROXY_SECRET` los genera Render; `API_URL` y el `PROXY_SECRET` del SSR salen de la API. `NG_ALLOWED_HOSTS` va escrito en `render.yaml` (`los-chicharros-web.onrender.com`): si el servicio tuviera otro nombre, hay que cambiarlo, porque Angular rechaza las peticiones a cualquier otro host («Header "host" ... is not allowed»).
 3. **Apply**. Render construye y arranca los dos servicios (la API tarda varios minutos en construir la imagen la primera vez).
@@ -223,6 +224,7 @@ Desde el #214, `develop` se despliega sola en el entorno de pruebas. Es igual qu
 | Copias | No | Semanales y antes de cada release |
 | Web | `noindex` y franja «Entorno de pruebas» (`APP_ENV=staging`) | Sin `noindex` |
 | Imágenes | `los-chicharros/staging` en Cloudinary | `los-chicharros/prod` |
+| Emails | Brevo en modo de pruebas (`X-Sib-Sandbox: drop`): no llega ninguno | Brevo, de verdad |
 
 **Puesta en marcha (una vez):**
 
@@ -235,6 +237,15 @@ Desde el #214, `develop` se despliega sola en el entorno de pruebas. Es igual qu
 **Cada push a `develop`** que cambia código lanza `deploy-staging.yml`: migraciones con `migrator`, datos de ejemplo con el cliente `mysql` (igual que la carga única de `prod`, porque Flyway no puede crear su tabla de historial de la semilla en TiDB, #162), despliegue de la API y la web con `?ref=<commit>` y smoke de `staging`. Los cambios que solo tocan documentación (`docs/**` y `*.md`) no despliegan. Dos despliegues nunca se solapan: el segundo espera.
 
 **Horas de Render:** con `staging` hay 4 servicios gratuitos que comparten las 750 horas al mes de la cuenta. Los de `staging` solo están despiertos mientras alguien prueba (se duermen a los 15 minutos) y el monitor solo vigila `prod`; aun así, conviene mirar el consumo en el panel de Render a mitad de mes.
+
+## Emails con Brevo
+
+Desde el #215, `staging` y `prod` envían los emails con la API HTTP de Brevo (plan gratuito, 300 emails al día). La API no arranca sin `MAIL_API_KEY` y `MAIL_FROM`, así que **se ponen en Render antes de desplegar una versión que los necesite**.
+
+1. **Cuenta y remitente (una vez):** cuenta Free en Brevo y el remitente «Los Chicharros V.C.» verificado en *Senders, Domains & Dedicated IPs → Senders*. Hecho el 2026-12-06. Sin dominio propio, los emails que salen desde un Gmail pueden acabar en spam (riesgo aceptado en el plan).
+2. **Claves (una por entorno):** *SMTP & API → API Keys*, con acceso **Restricted** y solo **Read/write** en los emails transaccionales; el resto, en *None*. `los-chicharros-staging` y `los-chicharros-prod`, cada una en su servicio: si hay que revocar una, la otra sigue. Sin caducidad, pero Brevo desactiva una clave tras 90 días sin ninguna llamada correcta: si la API de `prod` deja un `WARN` «No se ha podido enviar el email … HTTP 401» después de una temporada sin emails, hay que crear otra. No se activa el bloqueo por IP de Brevo: Render gratuito no tiene una IP de salida fija.
+3. **Render:** en cada API, *Environment*: `MAIL_API_KEY` con su clave y `MAIL_FROM` con el email del remitente. Están en los Blueprints con `sync: false`, pero en servicios que ya existen se escriben a mano en el panel.
+4. **Comprobar:** con `MAIL_TEST_TO` en el panel, la API envía un email de prueba al arrancar. En `staging` no llega (modo de pruebas), pero si Brevo rechaza la clave o el remitente sale un `WARN` en el log; sin `WARN`, funciona. Después se borra `MAIL_TEST_TO`.
 
 ## Problemas del primer despliegue
 
