@@ -346,7 +346,7 @@ frontend/src/app/
 1. `strict: true` en `tsconfig.json` y prohibido `any` (regla de ESLint en error). Si un tipo no se conoce, `unknown` y se comprueba.
 2. Los modelos de la API son `interface` en `<funcionalidad>.models.ts` y copian exactamente los DTOs del backend.
 3. Las llamadas HTTP solo se hacen desde servicios; los componentes nunca usan `HttpClient` directamente.
-4. En el navegador la API se llama siempre con la ruta relativa /api/v1; en el servidor SSR, con la URL pública de la API, de la variable API\_URL (los servicios gratuitos de Render no reciben tráfico de red privada). Nunca se escribe `http://localhost:8080` en el código.
+4. En el navegador la API se llama siempre con la ruta relativa /api/v1; en el servidor SSR, con la URL pública de la API, de la variable API\_URL (los servicios gratuitos de Render no reciben tráfico de red privada). Nunca se escribe `http://localhost:8080` en el código. Lo hace `core/config/ApiOriginBackend`, que también reconoce la URL absoluta con el host de la página en que Angular convierte antes la ruta relativa; si no, el SSR se llamaría a sí mismo a través de internet (pasaba hasta diciembre de 2026; lo encontró k6 en el #125).
 5. El access token se guarda solo en memoria (un servicio), nunca en `localStorage` ni `sessionStorage`, y se añade en un interceptor. Al cargar la aplicación en el navegador se pide uno nuevo con la cookie de refresco.
 6. Los permisos por rol se comprueban con guards. Ocultar un botón no es seguridad: el backend vuelve a comprobarlo.
 7. Rutas con carga diferida (*lazy loading*) por funcionalidad.

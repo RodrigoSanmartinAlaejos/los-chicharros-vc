@@ -395,7 +395,7 @@ pnpm exec playwright show-report                      # informe del último pase
 - Una pasada de 5 minutos por release: TiDB Cloud Starter tiene una cuota mensual de consumo y Render, horas limitadas.
 - Hasta que exista `staging`, se puede ensayar contra Docker Compose en local, pero esos números no se comparan con los de Render.
 
-**Escenario y umbrales:** 20 usuarios virtuales (1 minuto de subida, 3 minutos estables y 1 de bajada) que recorren portada, noticias, equipos y clasificación con pausas de 1 a 3 segundos. La prueba falla si se supera cualquiera de estos umbrales:
+**Escenario y umbrales** (`perf/public-read.js`, desde el #125): 5 usuarios virtuales (1 minuto de subida, 3 minutos estables y 1 de bajada) que recorren portada, noticias, equipos y clasificación con pausas de 1 a 3 segundos. Cada vuelta pide 4 páginas SSR (`/`, `/noticias`, `/equipos`, `/clasificacion`) y 3 llamadas a la API (`/api/v1/news?page=0`, `/api/v1/teams?ownClub=true` y la clasificación de la primera competición de la temporada activa, que el `setup()` busca al empezar). Son 5 y no 20 porque con 20 los servicios gratuitos de Render (0,1 CPU cada uno) se saturan y la prueba mide su límite, no las regresiones (decidido en el #125, tras la primera pasada en `staging`). La prueba falla si se supera cualquiera de estos umbrales:
 
 | Métrica | Umbral |
 | --- | --- |
@@ -403,50 +403,22 @@ pnpm exec playwright show-report                      # informe del último pase
 | p95 de la API (`/api/v1/...`) | Menos de 500 ms |
 | p95 de las páginas SSR | Menos de 1 s |
 
-```javascript
-import http from 'k6/http';
-import { check, sleep } from 'k6';
+**Cómo se ejecuta** (con Docker, sin instalar nada; imagen fijada en `grafana/k6:2.4.0`), desde la raíz del repositorio en PowerShell:
 
-const BASE_URL = __ENV.BASE_URL;
+```powershell
+# staging: primero el smoke, que despierta la web y la API (no se mide el arranque en frío)
+$web = gh variable get WEB_URL --env staging
+$api = gh variable get API_URL --env staging
+& "C:\Program Files\Git\bin\bash.exe" scripts/smoke.sh $web $api staging
+docker run --rm -v "${PWD}\perf:/perf" -e BASE_URL=$web grafana/k6:2.4.0 run /perf/public-read.js
 
-export const options = {
-  stages: [
-    { duration: '1m', target: 20 },
-    { duration: '3m', target: 20 },
-    { duration: '1m', target: 0 },
-  ],
-  thresholds: {
-    http_req_failed: ['rate<0.01'],
-    'http_req_duration{type:api}': ['p(95)<500'],
-    'http_req_duration{type:page}': ['p(95)<1000'],
-  },
-};
-
-export default function () {
-  const home = http.get(`${BASE_URL}/`, { tags: { type: 'page' } });
-  check(home, { 'portada 200': (r) => r.status === 200 });
-
-  const news = http.get(`${BASE_URL}/api/v1/news?page=0`, { tags: { type: 'api' } });
-  check(news, { 'noticias 200': (r) => r.status === 200 });
-
-  const teams = http.get(`${BASE_URL}/api/v1/teams`, { tags: { type: 'api' } });
-  check(teams, { 'equipos 200': (r) => r.status === 200 });
-
-  sleep(1 + Math.random() * 2);
-}
+# Ensayo en local: API en el 8080 y SSR compilado en el 4000, que tiene que aceptar el host del
+# contenedor (NG_ALLOWED_HOSTS de la consola manda sobre el del .env)
+$env:NG_ALLOWED_HOSTS = 'localhost,host.docker.internal'; pnpm --dir frontend serve:ssr:frontend
+docker run --rm -v "${PWD}\perf:/perf" -e BASE_URL=http://host.docker.internal:4000 grafana/k6:2.4.0 run /perf/public-read.js
 ```
 
-**Cómo se ejecuta:**
-
-```bash
-winget install k6 --source winget                         # una vez, en Windows
-k6 run -e BASE_URL=https://<frontend-staging>.onrender.com perf/public-read.js
-
-# Sin instalar nada, con Docker:
-docker run --rm -i -e BASE_URL=https://<frontend-staging>.onrender.com grafana/k6 run - < perf/public-read.js
-```
-
-Las peticiones van al frontend, como las de un visitante real: las de la API pasan por el proxy del SSR. Si algún umbral falla, k6 termina con error y la release espera hasta que la regresión tenga explicación o arreglo, con su issue. El resumen (p95 y porcentaje de errores) se pega en la descripción del PR de release.
+Las peticiones van al frontend, como las de un visitante real: las de la API pasan por el proxy del SSR. Si algún umbral falla, k6 termina con error (código 99) y la release espera hasta que la regresión tenga explicación o arreglo, con su issue. El resumen (los tres umbrales de `THRESHOLDS`: p95 de la API, p95 de las páginas y porcentaje de errores) se pega en la descripción del PR de release; está en la [checklist de la release](despliegue.md#antes-de-cada-release). Los números de local no se comparan con los de Render.
 
 ## Qué test acompaña a cada cambio
 
@@ -470,4 +442,4 @@ Cada punto es un issue propio:
 - [x] Workflows de la CI: `backend-build`, `backend-test`, `frontend-lint` y `frontend-test` (#12)
 - [x] Playwright: dependencia, `playwright.config.ts`, fixtures de sesión y datos, los E2E de la fase 1 y el job `e2e` en el PR de release (#93)
 - [x] `scripts/smoke.sh` y `.github/workflows/smoke.yml` (#92)
-- [ ] `perf/public-read.js`, cuando exista `staging` (#125, fase 2)
+- [x] `perf/public-read.js` con k6 contra `staging` (#125)
