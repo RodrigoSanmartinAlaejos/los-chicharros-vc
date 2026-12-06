@@ -11,7 +11,10 @@ import java.time.ZoneId;
 public final class ClubTime {
 
   /** Zona horaria del club (Canarias: UTC en invierno, UTC+1 en verano). */
-  public static final ZoneId ZONE = ZoneId.of("Atlantic/Canary");
+  /** La zona como texto, para las anotaciones ({@code @Scheduled(zone = …)}). */
+  public static final String ZONE_ID = "Atlantic/Canary";
+
+  public static final ZoneId ZONE = ZoneId.of(ZONE_ID);
 
   private ClubTime() {}
 
