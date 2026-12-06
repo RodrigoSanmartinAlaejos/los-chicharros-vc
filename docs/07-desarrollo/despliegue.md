@@ -1,6 +1,6 @@
 # Despliegue en producción
 
-Última revisión: 2026-12-05.
+Última revisión: 2026-12-06.
 
 Cómo está montada la web en producción, cómo se hizo el primer despliegue (#94) y cómo se despliega cada versión con el workflow de producción (#95). `staging` se despliega desde el #214 (fase 2) con estos mismos pasos y su propia instancia de TiDB: ver [Staging](#staging).
 
@@ -227,10 +227,10 @@ Desde el #214, `develop` se despliega sola en el entorno de pruebas. Es igual qu
 **Puesta en marcha (una vez):**
 
 1. **TiDB:** instancia `club-staging` (Starter, AWS Frankfurt, límite de gasto 0), `tidb_enable_check_constraint` en `ON`, base `club_staging` y usuarios `.app`, `.migrator` y `.readonly`, como en [Base de datos](#base-de-datos-en-tidb-cloud-starter). Hecho el 2026-12-05.
-2. **Render:** **New → Blueprint**, el mismo repositorio, rama **`develop`** y **Blueprint Path `render-staging.yaml`**. Los valores que pide son los de `prod`, pero de `staging`: `DB_URL` con `club_staging`, el usuario `<prefijo de club-staging>.app`, un administrador propio y la misma `CLOUDINARY_URL` (la carpeta la pone `application-staging.yml`). Si Render cambia el nombre de la web, hay que cambiar `NG_ALLOWED_HOSTS` en `render-staging.yaml`.
-3. **Deploy hooks:** en cada servicio de `staging`, **Settings → Deploy Hook**, como secretos `RENDER_DEPLOY_HOOK_API` y `RENDER_DEPLOY_HOOK_WEB` del entorno `staging` de GitHub.
-4. **Entorno `staging` de GitHub:** sin *Required reviewers* y solo para la rama `develop`. Variables `TIDB_HOST`, `TIDB_DATABASE` (`club_staging`), `MIGRATOR_USER`, `WEB_URL` y `API_URL`; secretos `MIGRATOR_PASSWORD` y los dos deploy hooks. `RENDER_API_KEY` ya está en el repositorio.
-5. **Primer despliegue:** `gh workflow run deploy-staging.yml`. Mientras falten `TIDB_HOST` o `WEB_URL`, el workflow solo avisa y no despliega nada, para no fallar en cada push a `develop`.
+2. **Render:** **New → Blueprint**, el mismo repositorio, rama **`develop`** y **Blueprint Path `render-staging.yaml`**. Los valores que pide son los de `prod`, pero de `staging`: `DB_URL` con `club_staging`, el usuario `<prefijo de club-staging>.app`, un administrador propio y la misma `CLOUDINARY_URL` (la carpeta la pone `application-staging.yml`). Si Render cambia el nombre de la web, hay que cambiar `NG_ALLOWED_HOSTS` en `render-staging.yaml`. **Al hacer *Apply*, la API falla** (`Schema validation: missing table`): `club_staging` aún no tiene tablas y la API arranca con Flyway desactivado. Render corta ahí la sincronización y **la web no se crea**: se crea después con **Manual Sync** en el Blueprint, cuando el primer despliegue (paso 5) ya ha dejado la API en marcha. Si el error es `'url' must start with "jdbc"`, `DB_URL` se pegó con algo delante: se vuelve a escribir en una sola línea.
+3. **Deploy hooks:** en cada servicio de `staging`, **Settings → Build & Deploy → Deploy Hook**, como secretos `RENDER_DEPLOY_HOOK_API` y `RENDER_DEPLOY_HOOK_WEB` del entorno `staging` de GitHub. El de la web, cuando exista.
+4. **Entorno `staging` de GitHub:** sin *Required reviewers* y solo para la rama `develop`. Variables `TIDB_HOST`, `TIDB_DATABASE` (`club_staging`), `MIGRATOR_USER`, `WEB_URL` y `API_URL`; secretos `MIGRATOR_PASSWORD`, `RENDER_API_KEY` y los dos deploy hooks. `RENDER_API_KEY` no es un secreto del repositorio sino de cada entorno: está en `prod` y hay que ponerla también en `staging` (la misma clave u otra nueva de *Account Settings → API Keys*). Los secretos se escriben en el aviso de `gh secret set <NOMBRE> --env staging`, nunca en el comando.
+5. **Primer despliegue:** `gh workflow run deploy-staging.yml --ref develop`. Mientras falten `TIDB_HOST` o `WEB_URL`, el workflow solo avisa y no despliega nada, para no fallar en cada push a `develop`. Sin la web creada, el run deja la API en marcha y falla en «Despliega la web» (falta el hook); tras el *Manual Sync* y el hook de la web, se repite y queda todo en verde. Hecho el 2026-12-05 (runs 47555723460 y 47556914171).
 
 **Cada push a `develop`** que cambia código lanza `deploy-staging.yml`: migraciones con `migrator`, datos de ejemplo con el cliente `mysql` (igual que la carga única de `prod`, porque Flyway no puede crear su tabla de historial de la semilla en TiDB, #162), despliegue de la API y la web con `?ref=<commit>` y smoke de `staging`. Los cambios que solo tocan documentación (`docs/**` y `*.md`) no despliegan. Dos despliegues nunca se solapan: el segundo espera.
 
