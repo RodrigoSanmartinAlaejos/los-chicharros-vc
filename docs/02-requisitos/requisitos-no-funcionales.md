@@ -1,6 +1,6 @@
 # Requisitos no funcionales
 
-Última revisión: 2026-12-06.
+Última revisión: 2026-12-05.
 
 Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. Es el entregable del paso 6 de la planificación y vale para todo el proyecto; la columna «Desde» indica la fase en la que empieza a exigirse. El detalle técnico de cada regla está en las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md) y el de las pruebas en la [guía de tests](../07-desarrollo/guia-tests.md).
 
@@ -8,7 +8,7 @@ Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. E
 
 | Id | Requisito | Medida | Cómo se comprueba | Desde |
 | --- | --- | --- | --- | --- |
-| RNF-01 | Lectura pública rápida con la web despierta | p95 de la API por debajo de 500 ms y p95 de las páginas SSR por debajo de 1 s, con 5 usuarios simultáneos | k6 contra `staging` antes de cada release | F1 |
+| RNF-01 | Lectura pública rápida con la web despierta | p95 de la API por debajo de 500 ms y p95 de las páginas SSR por debajo de 1 s, con 20 usuarios simultáneos | k6 contra `staging` antes de cada release | F1 |
 | RNF-02 | Pocos errores bajo carga | Menos del 1 % de peticiones fallidas en la misma prueba | k6 | F1 |
 | RNF-03 | Arranque en frío aceptable | La primera visita tras estar dormida carga en menos de 2 minutos | Monitor de caídas (`monitor-prod.yml`, 120 s de espera) | F1 |
 | RNF-04 | Páginas ligeras en móvil | Puntuación de rendimiento de Lighthouse (móvil) de al menos 80 en portada, noticias y clasificación | Lighthouse en Chrome, antes de cada release | F1 |
@@ -105,7 +105,3 @@ Revisadas al planificar la fase 2 (2026-12-05):
 
 - **RNF-37 a RNF-43:** nuevos, para las cuentas, la comprobación de lo propio y los emails. Los plazos de los enlaces y la longitud de la contraseña salen de las historias H22 a H24.
 - **RNF-03, RNF-05 y RNF-06:** dicen cómo se comprueban de verdad desde la fase 1: el monitor es un workflow de GitHub Actions y la memoria se lee en el log de la API.
-
-Revisada con la primera prueba de k6 (2026-12-06, #125):
-
-- **RNF-01:** 5 usuarios simultáneos en lugar de 20. Con 20, los servicios gratuitos de Render (0,1 CPU cada uno) se saturaban: sin errores, pero con un p95 de 1,7 s en la API y de 4 s en las páginas. Con 5, la prueba sigue midiendo la rapidez con una carga propia de un club pequeño, y gasta menos horas de Render y cuota de TiDB.

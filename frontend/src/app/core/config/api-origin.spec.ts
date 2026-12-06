@@ -51,13 +51,23 @@ describe('ApiOriginBackend', () => {
     ).toBe('https://api.example.com/api/v1/news?page=0&size=6');
   });
 
-  it('no toca las URL absolutas de otros hosts ni las que no son de la API', () => {
-    const page = 'https://web.example.com/';
-    expect(send('https://otro.example.com/api/v1/news', 'https://api.example.com', page)).toBe(
-      'https://otro.example.com/api/v1/news',
-    );
-    expect(send('https://web.example.com/escudo.svg', 'https://api.example.com', page)).toBe(
-      'https://web.example.com/escudo.svg',
-    );
+  it('no toca las URL absolutas de otros hosts', () => {
+    expect(
+      send(
+        'https://otro.example.com/api/v1/news',
+        'https://api.example.com',
+        'https://web.example.com/',
+      ),
+    ).toBe('https://otro.example.com/api/v1/news');
+  });
+
+  it('no toca las URL absolutas del propio host que no son de la API', () => {
+    expect(
+      send(
+        'https://web.example.com/escudo.svg',
+        'https://api.example.com',
+        'https://web.example.com/',
+      ),
+    ).toBe('https://web.example.com/escudo.svg');
   });
 });
