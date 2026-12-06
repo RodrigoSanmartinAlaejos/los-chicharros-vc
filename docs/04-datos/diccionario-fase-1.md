@@ -176,7 +176,7 @@ En la fase 1 solo existe el administrador, creado al arrancar desde `ADMIN_EMAIL
 
 ## `refresh_tokens` (tokens de refresco)
 
-Sin columnas de auditoría: tiene sus propias fechas.
+Sin columnas de auditoría: tiene sus propias fechas. Las filas caducadas o revocadas hace más de 7 días se borran cada día (`TokenCleanup`, #218).
 
 | Columna | Tipo | Nulo | Reglas | Significado |
 | --- | --- | --- | --- | --- |
