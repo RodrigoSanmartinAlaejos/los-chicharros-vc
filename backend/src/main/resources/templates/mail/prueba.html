@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!--/* Email de prueba (#215): lo envía TestEmailOnStartup cuando MAIL_TEST_TO tiene un email. */-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::contenido})}">
+  <body>
+    <table>
+      <tr th:fragment="contenido">
+        <td
+          style="
+            padding: 24px;
+            color: #0f2a36;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 16px;
+            line-height: 24px;
+          "
+        >
+          <h1 style="margin: 0 0 12px; color: #12394a; font-size: 22px">Email de prueba</h1>
+          <p style="margin: 0">
+            Si lees esto, la web ya envía emails desde el entorno
+            <strong th:text="${entorno}">dev</strong>.
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

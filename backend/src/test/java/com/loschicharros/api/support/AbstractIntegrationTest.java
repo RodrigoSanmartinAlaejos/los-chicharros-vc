@@ -2,6 +2,7 @@ package com.loschicharros.api.support;
 
 import com.loschicharros.api.auth.AuthRateLimitFilter;
 import com.loschicharros.api.auth.LoginAttempts;
+import com.loschicharros.api.support.probe.MailProbeController;
 import com.loschicharros.api.support.probe.ProbeController;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +27,8 @@ import org.springframework.test.web.servlet.MockMvc;
   TestCurrentUser.class,
   TempDirImageStorage.class,
   RecordingEmailSender.class,
-  ProbeController.class
+  ProbeController.class,
+  MailProbeController.class
 })
 public abstract class AbstractIntegrationTest {
 

@@ -28,3 +28,6 @@ app:
   images:
     storage: ${IMAGE_STORAGE:cloudinary}
     cloudinary-folder: los-chicharros/prod
+  # Brevo de verdad. Hacen falta MAIL_API_KEY (la clave los-chicharros-prod) y MAIL_FROM
+  mail:
+    sender: ${MAIL_SENDER:brevo}

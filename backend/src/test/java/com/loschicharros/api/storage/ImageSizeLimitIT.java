@@ -3,6 +3,7 @@ package com.loschicharros.api.storage;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.loschicharros.api.support.AuthTokens;
+import com.loschicharros.api.support.RecordingEmailSender;
 import com.loschicharros.api.support.TempDirImageStorage;
 import com.loschicharros.api.support.TestcontainersConfiguration;
 import com.loschicharros.api.support.probe.ProbeController;
@@ -31,6 +32,7 @@ import org.springframework.test.context.ActiveProfiles;
   TestcontainersConfiguration.class,
   ProbeController.class,
   TempDirImageStorage.class,
+  RecordingEmailSender.class,
   AuthTokens.class
 })
 class ImageSizeLimitIT {

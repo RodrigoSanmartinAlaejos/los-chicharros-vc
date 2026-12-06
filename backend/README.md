@@ -42,6 +42,19 @@ Con `cloudinary` hace falta `CLOUDINARY_URL`, que se copia de «API environment 
 
 Para probar Cloudinary en local: pon `IMAGE_STORAGE=cloudinary` en el `.env`, arranca la API y sube una imagen desde el panel. Debe aparecer en la carpeta `los-chicharros/dev` de la Media Library, y al cambiarla, la anterior desaparece. Vuelve a `IMAGE_STORAGE=local` al terminar.
 
+## Emails
+
+Los emails (desde la fase 2: invitación, recuperar contraseña) se envían según `MAIL_SENDER`:
+
+| Valor | Cómo | Cuándo |
+| --- | --- | --- |
+| `smtp` | Por SMTP a Mailpit (`docker compose up`), que los enseña en http://localhost:8025 sin que salgan a internet | `dev`, por defecto |
+| `brevo` | Con la API HTTP de Brevo. En `staging`, en modo de pruebas: Brevo comprueba el envío pero no lo entrega | `staging` y `prod`, por defecto |
+
+Con `brevo` hacen falta `MAIL_API_KEY` (una clave de API de Brevo por entorno, solo con permiso de lectura y escritura en los emails transaccionales) y `MAIL_FROM` (el remitente verificado en Brevo). Si falta alguna, la API no arranca y dice cuál, sin mostrar la clave.
+
+Para ver un email de prueba en local: con `docker compose up -d`, pon `MAIL_TEST_TO=tu@email.com` en el `.env` (cualquier dirección: no sale de Mailpit) y arranca la API. El email aparece en http://localhost:8025 con su versión HTML y la de texto. Vuelve a dejar `MAIL_TEST_TO` vacío al terminar.
+
 ## Documentación de la API
 
 Con la API arrancada, la documentación interactiva está en <http://localhost:8080/swagger-ui> y el
