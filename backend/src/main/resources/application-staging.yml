@@ -27,3 +27,6 @@ app:
   mail:
     sender: ${MAIL_SENDER:brevo}
     sandbox: true
+  # Contraseña de los usuarios de demo (DemoPasswords, T18). Vacía: no pueden entrar
+  demo:
+    password: ${DEMO_PASSWORD:}

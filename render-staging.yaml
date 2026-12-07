@@ -33,6 +33,9 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
+      # Contraseña común de los usuarios de demo de cada rol (T18), 12 caracteres o más
+      - key: DEMO_PASSWORD
+        sync: false
       # La misma cuenta de Cloudinary; las imágenes van a los-chicharros/staging
       - key: CLOUDINARY_URL
         sync: false

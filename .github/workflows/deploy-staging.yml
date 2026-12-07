@@ -6,9 +6,9 @@
 #
 # Pasos, cada uno solo si el anterior ha terminado bien:
 #   1. Migraciones con Flyway (usuario migrator).
-#   2. Datos de ejemplo de db/seed con el cliente mysql (se pueden repetir sin duplicar filas). Van
-#      con el cliente y no con Flyway porque TiDB no admite el CREATE TABLE ... SELECT de la línea
-#      base de Flyway (#162).
+#   2. Datos de ejemplo de db/seed y usuarios de demo de db/demo (T18) con el cliente mysql (se
+#      pueden repetir sin duplicar filas). Van con el cliente y no con Flyway porque TiDB no admite el
+#      CREATE TABLE ... SELECT de la línea base de Flyway (#162). db/demo nunca se carga en prod.
 #   3. Despliegue en Render de ese commit: primero la API y después la web, esperando a cada una.
 #   4. Smoke de staging.
 #
@@ -85,8 +85,8 @@ jobs:
           MYSQL_PWD: ${{ secrets.MIGRATOR_PASSWORD }}
         run: |
           docker run --rm -e MYSQL_PWD -e TIDB_HOST -e TIDB_DATABASE -e MIGRATOR_USER \
-            -v "$PWD/backend/src/main/resources/db/seed:/seed:ro" mysql:8.4 \
-            sh -c 'for f in /seed/R__seed_*.sql; do
+            -v "$PWD/backend/src/main/resources/db:/db:ro" mysql:8.4 \
+            sh -c 'for f in /db/seed/R__seed_*.sql /db/demo/R__seed_*.sql; do
                      echo "$f"
                      mysql --host="$TIDB_HOST" --port=4000 --user="$MIGRATOR_USER" \
                        --ssl-mode=VERIFY_IDENTITY --ssl-ca=/etc/pki/tls/certs/ca-bundle.crt \

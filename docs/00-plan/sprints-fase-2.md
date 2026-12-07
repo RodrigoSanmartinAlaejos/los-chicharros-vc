@@ -90,7 +90,7 @@ El orden sigue las dependencias:
 **Cuándo está terminada.**
 
 - [ ] Con `dev` arrancado, cada usuario de demo entra y llega a su destino (`/gestion` o `/mi-area`)
-- [ ] La guía de desarrollo lista los usuarios de demo y dice dónde está su contraseña
+- [ ] El README lista los usuarios de demo y dice dónde está su contraseña
 <!-- fin -->
 
 <!-- tarea T19 -->
