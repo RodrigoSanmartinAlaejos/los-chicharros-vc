@@ -1,0 +1,219 @@
+<div class="panel__header page-header">
+  <h1>Usuarios</h1>
+  @if (!formOpen()) {
+    <button type="button" class="button button--primary" (click)="startCreate()">
+      + Nueva cuenta
+    </button>
+  }
+</div>
+<p class="intro">
+  Cuentas para entrar en la web. Al crear una, la persona recibe un email para crear su contraseña.
+</p>
+
+<section aria-labelledby="users-title">
+  <h2 id="users-title" class="visually-hidden">Listado de cuentas</h2>
+
+  @if (success(); as message) {
+    <p class="alert alert--success" role="status">{{ message }}</p>
+  }
+
+  @if (formOpen()) {
+    <form class="form form--top" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h3>Nueva cuenta</h3>
+      @if (formError(); as message) {
+        <p class="alert" role="alert">{{ message }}</p>
+      }
+      <div class="field field--wide">
+        @if (chosen(); as person) {
+          <span class="field__label">Persona</span>
+          <p class="chosen">
+            <strong>{{ describe(person) }}</strong>
+            <button type="button" class="link-button" (click)="changePerson()">Cambiar</button>
+          </p>
+          @if (errorOf('personId'); as message) {
+            <p class="field__error" role="alert">{{ message }}</p>
+          }
+        } @else {
+          <label for="user-person">Persona</label>
+          <input
+            id="user-person"
+            type="search"
+            [formControl]="searchControl"
+            autocomplete="off"
+            placeholder="Nombre o apellidos"
+            aria-describedby="user-person-hint"
+          />
+          <span id="user-person-hint" class="field__hint"
+            >Solo adultos: los menores no tienen cuenta. Si no está, dala de alta antes en
+            Personas.</span
+          >
+          @if (candidates().length > 0) {
+            <ul class="candidates" aria-label="Personas encontradas">
+              @for (person of candidates(); track person.id) {
+                <li>
+                  @if (isAdult(person)) {
+                    <button type="button" class="link-button" (click)="choose(person)">
+                      {{ describe(person) }}
+                    </button>
+                  } @else {
+                    <span class="candidate--disabled"
+                      >{{ describe(person) }} ({{ whyNot(person) }})</span
+                    >
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
+      <div class="field field--wide">
+        <label for="user-email">Email</label>
+        <input
+          id="user-email"
+          type="email"
+          formControlName="email"
+          maxlength="254"
+          autocomplete="off"
+          aria-describedby="user-email-hint user-email-error"
+          [attr.aria-invalid]="errorOf('email') ? 'true' : null"
+        />
+        <span id="user-email-hint" class="field__hint"
+          >Le llegará la invitación y con él entrará en la web.</span
+        >
+        <p id="user-email-error" class="field__error">{{ errorOf('email') }}</p>
+      </div>
+      <fieldset
+        class="field field--wide roles"
+        formGroupName="roles"
+        aria-describedby="user-roles-error"
+      >
+        <legend class="field__label">Roles</legend>
+        <div class="roles__grid">
+          @for (role of assignableRoles; track role) {
+            <label class="field--check">
+              <input type="checkbox" [formControlName]="role" />
+              {{ roleLabels[role] }}
+            </label>
+          }
+          <label class="field--check roles__guardian">
+            <input type="checkbox" disabled />
+            {{ roleLabels.GUARDIAN }} · lo ponen las tutelas
+          </label>
+        </div>
+        <p id="user-roles-error" class="field__error">{{ errorOf('roles') }}</p>
+      </fieldset>
+      <div class="form__buttons">
+        <button type="submit" class="button button--primary" [disabled]="saving()">
+          {{ saving() ? 'Creando…' : 'Crear e invitar' }}
+        </button>
+        <button type="button" class="button" (click)="cancel()">Cancelar</button>
+      </div>
+    </form>
+  }
+
+  <div class="panel__card">
+    @if (listError(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+    @switch (status()) {
+      @case ('loading') {
+        <p class="state">Cargando cuentas…</p>
+      }
+      @case ('error') {
+        <p class="state">
+          No se han podido cargar las cuentas.
+          <button type="button" class="link-button" (click)="load()">Reintentar</button>
+        </p>
+      }
+      @default {
+        @if (result(); as page) {
+          <table class="panel__table">
+            <thead>
+              <tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">Email</th>
+                <th scope="col">Roles</th>
+                <th scope="col">Estado</th>
+                <th scope="col"><span class="visually-hidden">Acciones</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (user of page.content; track user.id) {
+                <tr>
+                  <td data-label="Nombre">
+                    <strong>{{ nameOf(user) }}</strong>
+                  </td>
+                  <td data-label="Email" class="email">{{ user.email }}</td>
+                  <td data-label="Roles">
+                    <span class="tags">
+                      @for (role of user.roles; track role) {
+                        <span class="tag">{{ roleLabels[role] }}</span>
+                      }
+                    </span>
+                  </td>
+                  <td data-label="Estado">
+                    @if (user.invitationPending) {
+                      <span class="state-cell">
+                        <span class="badge badge--warning">Invitación pendiente</span>
+                        <span class="hint">
+                          @if (user.invitationExpiresAt; as expires) {
+                            caduca el {{ formatDate(expires) }}
+                          } @else {
+                            caducada
+                          }
+                        </span>
+                      </span>
+                    } @else if (user.active) {
+                      <span class="badge">Activa</span>
+                    } @else {
+                      <span class="badge badge--muted">Desactivada</span>
+                    }
+                  </td>
+                  <td>
+                    @if (user.invitationPending) {
+                      <div class="panel__actions">
+                        <button
+                          type="button"
+                          class="link-button"
+                          [disabled]="resendingId() === user.id"
+                          (click)="resend(user)"
+                        >
+                          {{ resendingId() === user.id ? 'Reenviando…' : 'Reenviar invitación'
+                          }}<span class="visually-hidden"> a {{ user.email }}</span>
+                        </button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (page.totalPages > 1) {
+            <nav class="pager" aria-label="Páginas de cuentas">
+              <button
+                type="button"
+                class="button"
+                [disabled]="page.page === 0"
+                (click)="load(page.page - 1)"
+              >
+                Anterior
+              </button>
+              <span>Página {{ page.page + 1 }} de {{ page.totalPages }}</span>
+              <button
+                type="button"
+                class="button"
+                [disabled]="page.page + 1 >= page.totalPages"
+                (click)="load(page.page + 1)"
+              >
+                Siguiente
+              </button>
+            </nav>
+          }
+        }
+      }
+    }
+  </div>
+  <p class="footnote">
+    Reenviar una invitación anula el enlace anterior. Las invitaciones caducan a los 7 días.
+  </p>
+</section>

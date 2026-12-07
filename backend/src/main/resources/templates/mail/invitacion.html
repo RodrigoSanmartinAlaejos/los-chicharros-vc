@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!--/* Invitación a crear la contraseña (H22): la envía InvitationMail al crear la cuenta o reenviarla. */-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::contenido})}">
+  <body>
+    <table>
+      <tr th:fragment="contenido">
+        <td
+          style="
+            padding: 24px;
+            color: #0f2a36;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 16px;
+            line-height: 24px;
+          "
+        >
+          <h1 style="margin: 0 0 12px; color: #12394a; font-size: 22px">
+            Hola<span th:if="${!#strings.isEmpty(nombre)}" th:text="|, ${nombre}|">, Lucía</span>
+          </h1>
+          <p style="margin: 0 0 16px">
+            El club te ha creado una cuenta en la web de Los Chicharros V.C. Para empezar a usarla,
+            crea tu contraseña:
+          </p>
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 0 0 16px">
+            <tr>
+              <td style="background-color: #c9a66b; border-radius: 4px">
+                <a
+                  th:href="${enlace}"
+                  href="#"
+                  style="
+                    display: inline-block;
+                    padding: 12px 20px;
+                    color: #0f2a36;
+                    font-weight: bold;
+                    text-decoration: none;
+                  "
+                  >Crear mi contraseña</a
+                >
+              </td>
+            </tr>
+          </table>
+          <p style="margin: 0 0 16px">
+            El enlace caduca el <strong th:text="${caduca}">14 de diciembre a las 13:20</strong> (hora
+            de Canarias) y solo sirve una vez. Si caduca, pide al club que te lo reenvíe.
+          </p>
+          <p style="margin: 0 0 8px; font-size: 14px; color: #4a5b63">
+            Si el botón no funciona, copia este enlace en el navegador:
+          </p>
+          <p style="margin: 0 0 16px; font-size: 14px; word-break: break-all">
+            <a th:href="${enlace}" th:text="${enlace}" href="#" style="color: #12394a">enlace</a>
+          </p>
+          <p style="margin: 0; font-size: 14px; color: #4a5b63">
+            Si no esperabas este email, puedes ignorarlo: sin la contraseña no se puede entrar.
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

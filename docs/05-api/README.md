@@ -1,6 +1,6 @@
 # API REST
 
-Última revisión: 2026-12-05.
+Última revisión: 2026-12-07.
 
 Convenciones de la API y contrato de cada fase. Es el entregable del paso 9 de la planificación. El contrato vigente, con cada ruta, sus parámetros, sus DTOs, sus errores y los roles que pueden usarla, está en [`openapi-fase-2.yaml`](openapi-fase-2.yaml) (OpenAPI 3.1): las rutas de la fase 1 y las de la fase 2. [`openapi-fase-1.yaml`](openapi-fase-1.yaml) se queda como estaba al cerrar la fase 1; `OpenApiIT` lo usa hasta que la primera historia de la fase 2 que añade una ruta lo cambie por el de la fase 2. Se puede abrir en [Swagger Editor](https://editor.swagger.io) pegando el fichero, o con la extensión *OpenAPI (Swagger) Editor* de VS Code. Desde el #90 (T08), la API genera la misma documentación a partir del código con springdoc, en `/swagger-ui` (JSON en `/v3/api-docs`), con solo las rutas que ya existen; `OpenApiIT` comprueba que coinciden con este contrato en etiquetas, resúmenes, seguridad y códigos de respuesta. En `prod` es solo de lectura.
 
@@ -105,3 +105,4 @@ Decisiones del contrato de la fase 2, tomadas al escribirlo (2026-12-05):
 - **Mis avisos y los que gestiono, separados:** `GET /me/announcements` es lo que me llega; `GET /announcements`, lo que puedo gestionar (todos para el coordinador y el administrador, los suyos para el resto).
 - **El rol de tutor no se asigna a mano:** `PUT /admin/users/{id}/roles` con `GUARDIAN` da 400, porque lo ponen y lo quitan las tutelas.
 - **No dejar el club sin administrador:** quitar el último `ADMIN` activo o desactivarlo da 409.
+- **Invitaciones** (#186, 2026-12-07): `POST /admin/users` solo admite personas adultas y con fecha de nacimiento (si falta, 400 en `personId`: sin ella no se puede comprobar la edad). Un email o una persona que ya tienen cuenta dan 409 con `errors` en `email` o en `personId`, para que el formulario lo muestre junto al campo: es el único 409 con `errors`. El email se guarda en minúsculas. `UserResponse` lleva `invitationExpiresAt`, porque la lista enseña cuándo caduca; una invitación caducada sigue pendiente, pero sin fecha. Reenviar responde 204 y anula el enlace anterior. `GET /admin/users` ordena por email y, hasta H26, no busca ni filtra.

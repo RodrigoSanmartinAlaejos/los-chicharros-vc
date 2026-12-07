@@ -2,6 +2,17 @@
 export type Role =
   'ADMIN' | 'COORDINATOR' | 'COMMUNICATIONS' | 'TREASURER' | 'COACH' | 'GUARDIAN' | 'MEMBER';
 
+/** Nombre de cada rol en el panel, en el orden del contrato. */
+export const ROLE_LABELS: Readonly<Record<Role, string>> = {
+  MEMBER: 'Socio',
+  GUARDIAN: 'Tutor',
+  COACH: 'Entrenador',
+  COORDINATOR: 'Coordinador',
+  COMMUNICATIONS: 'Comunicación',
+  TREASURER: 'Tesorero',
+  ADMIN: 'Administrador',
+};
+
 /** Roles que entran al panel de gestión (flujo «Acceso por rol»). */
 export const MANAGEMENT_ROLES: readonly Role[] = [
   'ADMIN',

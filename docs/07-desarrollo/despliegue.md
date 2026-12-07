@@ -247,6 +247,8 @@ Desde el #214, `develop` se despliega sola en el entorno de pruebas. Es igual qu
 
 **Usuarios de demo (T18):** `staging` tiene las cuentas de demo de cada rol (lista en el README de la raíz). Su contraseña es la variable `DEMO_PASSWORD` del servicio `los-chicharros-api-staging` (12 caracteres o más), que se escribe en el panel de Render y nunca en el repositorio; al cambiarla, se reinicia la API. `prod` nunca tiene esas cuentas: `db/demo` no está en `db/seed`.
 
+**Enlaces de los emails (H22):** la API construye el enlace de las invitaciones con `PUBLIC_URL`, la URL de la web. No es secreta: está en `render-staging.yaml` y `render.yaml` y, por si el servicio ya existía y el Blueprint no la añade, también como valor por defecto en `application-staging.yml` y `application-prod.yml`. Si cambia el nombre de la web en Render, hay que cambiarla en los dos sitios. La API no arranca si está vacía o no es una URL `http` o `https` sin ruta.
+
 **Cada push a `develop`** que cambia código lanza `deploy-staging.yml`: migraciones con `migrator`, datos de ejemplo y usuarios de demo (`db/seed` y `db/demo`) con el cliente `mysql` (igual que la carga única de `prod`, porque Flyway no puede crear su tabla de historial de la semilla en TiDB, #162), despliegue de la API y la web con `?ref=<commit>` y smoke de `staging`. Los cambios que solo tocan documentación (`docs/**` y `*.md`) no despliegan. Dos despliegues nunca se solapan: el segundo espera.
 
 **Horas de Render:** con `staging` hay 4 servicios gratuitos que comparten las 750 horas al mes de la cuenta. Los de `staging` solo están despiertos mientras alguien prueba (se duermen a los 15 minutos) y el monitor solo vigila `prod`; aun así, conviene mirar el consumo en el panel de Render a mitad de mes.

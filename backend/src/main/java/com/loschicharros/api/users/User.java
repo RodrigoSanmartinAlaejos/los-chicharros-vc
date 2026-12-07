@@ -19,6 +19,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import org.hibernate.annotations.BatchSize;
 
 /**
  * Cuenta con la que se inicia sesión. Es de una persona del club (salvo el administrador inicial,
@@ -49,6 +50,8 @@ public class User extends Auditable {
   @Column(name = "deleted_at")
   private Instant deletedAt;
 
+  // Los roles de una página de cuentas se cargan en una sola consulta, no una por cuenta
+  @BatchSize(size = 100)
   @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
   private List<UserRole> roles = new ArrayList<>();
 
@@ -60,6 +63,16 @@ public class User extends Auditable {
     this.passwordHash = passwordHash;
   }
 
+  /**
+   * Cuenta nueva de una persona del club, sin contraseña: la invitación queda pendiente hasta que
+   * la crea desde el enlace del email (H22, H23).
+   */
+  public static User invite(Person person, String email) {
+    var user = new User(email, null);
+    user.person = person;
+    return user;
+  }
+
   /** Forma en que se guardan y se buscan los emails: sin espacios alrededor y en minúsculas. */
   public static String normalizeEmail(String email) {
     return email.strip().toLowerCase(Locale.ROOT);
@@ -68,6 +81,11 @@ public class User extends Auditable {
   /** Si puede iniciar sesión: activa, no borrada y con contraseña (invitación aceptada). */
   public boolean canLogIn() {
     return active && deletedAt == null && passwordHash != null;
+  }
+
+  /** Si todavía no ha creado su contraseña. */
+  public boolean isInvitationPending() {
+    return passwordHash == null;
   }
 
   /** Cambia la contraseña por la de ese hash BCrypt (usuarios de demo y, en H23, la invitación). */
@@ -103,5 +121,9 @@ public class User extends Auditable {
 
   public String getPasswordHash() {
     return passwordHash;
+  }
+
+  public boolean isActive() {
+    return active;
   }
 }

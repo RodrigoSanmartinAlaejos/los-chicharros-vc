@@ -29,8 +29,9 @@ export interface AdminNavItem extends NavItem {
 
 /**
  * Menú lateral del panel de gestión. Cada historia añade su sección al crear su pantalla (orden de
- * los wireframes: noticias, equipos, personas, competiciones, partidos, clasificaciones,
- * configuración). Hasta H28 todas son solo del administrador, como en la API.
+ * los wireframes: noticias, equipos, personas, competiciones, partidos, clasificaciones, usuarios,
+ * configuración). Hasta H28 todas son solo del administrador, como en la API; «Usuarios» lo será
+ * siempre (H22).
  */
 export const ADMIN_NAV: readonly AdminNavItem[] = [
   { path: '/gestion/noticias', label: 'Noticias', roles: ['ADMIN'] },
@@ -38,6 +39,7 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { path: '/gestion/personas', label: 'Personas', roles: ['ADMIN'] },
   { path: '/gestion/competiciones', label: 'Competiciones', roles: ['ADMIN'] },
   { path: '/gestion/partidos', label: 'Partidos', roles: ['ADMIN'] },
+  { path: '/gestion/usuarios', label: 'Usuarios', roles: ['ADMIN'] },
   { path: '/gestion/configuracion', label: 'Configuración', roles: ['ADMIN'] },
 ];
 

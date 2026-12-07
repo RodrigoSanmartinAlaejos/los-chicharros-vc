@@ -71,6 +71,10 @@ app:
     local-directory: ${IMAGE_DIR:uploads}
     cloudinary-url: ${CLOUDINARY_URL:}
     cloudinary-folder: los-chicharros/dev
+  # Dirección pública de la web, para los enlaces de los emails (H22): cada perfil pone la suya y
+  # PUBLIC_URL la cambia
+  web:
+    public-url: ${PUBLIC_URL:}
   # Emails (#215): SMTP contra Mailpit en dev y la API HTTP de Brevo en staging y prod (reglas
   # técnicas, regla 14 de Java). MAIL_FROM es el remitente verificado en Brevo; si MAIL_TEST_TO tiene
   # un email, se le envía un email de prueba al arrancar (TestEmailOnStartup)

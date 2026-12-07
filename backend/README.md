@@ -60,7 +60,7 @@ Para ver un email de prueba en local: con `docker compose up -d`, pon `MAIL_TEST
 Con la API arrancada, la documentación interactiva está en <http://localhost:8080/swagger-ui> y el
 JSON de OpenAPI en <http://localhost:8080/v3/api-docs>. Se genera desde el código con springdoc y
 solo muestra las rutas de `/api/v1`; `OpenApiIT` comprueba que coincide con el contrato
-[docs/05-api/openapi-fase-1.yaml](../docs/05-api/openapi-fase-1.yaml).
+[docs/05-api/openapi-fase-2.yaml](../docs/05-api/openapi-fase-2.yaml).
 
 Para probar una ruta con candado: `POST /api/v1/auth/login` con el administrador del `.env`,
 copiar en **Authorize** solo el valor de `accessToken` (el texto que empieza por `eyJ`, sin

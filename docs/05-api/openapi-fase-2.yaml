@@ -3671,6 +3671,13 @@ components:
         invitationPending:
           type: boolean
           description: '`true` mientras no ha creado su contraseña'
+        invitationExpiresAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Cuándo caduca la invitación que todavía sirve; `null` si no está pendiente o ya caducó
+            (H22)
         deletionRequested:
           type: boolean
           description: '`true` si tiene una petición de borrado pendiente'

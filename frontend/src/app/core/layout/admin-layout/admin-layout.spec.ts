@@ -51,6 +51,7 @@ describe('AdminLayout', () => {
       'Personas',
       'Competiciones',
       'Partidos',
+      'Usuarios',
       'Configuración',
     ]);
     expect(links[0].getAttribute('href')).toBe('/gestion/noticias');

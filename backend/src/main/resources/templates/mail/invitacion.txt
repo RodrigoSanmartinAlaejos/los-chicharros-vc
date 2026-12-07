@@ -1,0 +1,12 @@
+Hola[# th:if="${!#strings.isEmpty(nombre)}"], [(${nombre})][/]
+
+El club te ha creado una cuenta en la web de Los Chicharros V.C. Para empezar a usarla, crea tu
+contraseña en este enlace:
+
+[(${enlace})]
+
+El enlace caduca el [(${caduca})] (hora de Canarias) y solo sirve una vez. Si caduca, pide al club
+que te lo reenvíe.
+
+Si no esperabas este email, puedes ignorarlo: sin la contraseña no se puede entrar.
+[# th:insert="~{pie}" /]
