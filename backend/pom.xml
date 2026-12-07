@@ -28,7 +28,7 @@
     <spotless-maven-plugin.version>3.12.0</spotless-maven-plugin.version>
     <google-java-format.version>2.0.0</google-java-format.version>
     <maven-checkstyle-plugin.version>3.6.0</maven-checkstyle-plugin.version>
-    <checkstyle.version>14.4.0</checkstyle.version>
+    <checkstyle.version>14.5.0</checkstyle.version>
     <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
     <!-- Documentación de la API en /swagger-ui (Spring Boot no la gestiona) -->
     <springdoc.version>3.2.1</springdoc.version>
