@@ -1,6 +1,6 @@
 # Plan de sprints de la fase 2
 
-Última revisión: 2026-12-05.
+Última revisión: 2026-12-07.
 
 Cómo se reparte el trabajo de la fase 2 (autenticación y roles) en sprints de dos semanas, sin fechas. Es el entregable del paso 12 de la planificación de la fase 2. Las historias están en [historias de la fase 2](../02-requisitos/historias-fase-2.md); las tareas técnicas, que no son historias, se describen [más abajo](#tareas-técnicas) y se crean como issues con la plantilla de tarea técnica. La numeración de los sprints sigue la de la [fase 1](sprints-fase-1.md).
 
@@ -168,6 +168,26 @@ Las 28 operaciones nuevas del contrato tienen historia, y todas las filas de la 
 
 Demo y qué mejorar de cada sprint terminado, como en la fase 1. Las capturas de la demo van en `docs/assets/demos/`.
 
+### Sprint 11: staging y emails
+
+Terminado el 2026-12-07 con 11 de 11 puntos. Objetivo cumplido: `develop` se despliega sola en `staging` y la API ya sabe enviar emails sin que nadie real los reciba.
+
+- **Demo:**
+  - **`staging`:** tiene su propia instancia de TiDB (`club-staging`) y sus servicios en Render. Cada push a `develop` que cambia código migra la base, recarga los datos de ejemplo, despliega la API y la web y pasa el smoke. Hubo cinco despliegues seguidos en verde, todos en unos 8 minutos. La web lleva `noindex` y la franja «Entorno de pruebas».
+  - **Emails:** la API los envía con plantillas en HTML y en texto. En local llegan a Mailpit; en `staging` van a Brevo en modo de pruebas, que comprueba el envío sin entregarlo; en `prod` se enviarán de verdad. Si un envío falla, la petición del usuario termina bien y solo queda un aviso en el log, sin el destinatario.
+  - **Sesiones caducadas:** se borran cada noche y al arrancar la API. En local, el primer arranque borró 13.
+  - **Rendimiento:** k6 con 5 usuarios contra `staging`, con la API caliente, da un p95 de 308 ms en la API y de 631 ms en las páginas, sin errores. Esa prueba encontró un fallo que venía de la fase 1 (#227): el SSR pedía los datos a su propia dirección pública y en Render salía a internet para volver a entrar.
+
+  <img src="../assets/demos/sprint-11-staging-escritorio.png" width="640" alt="Demo del sprint 11: portada de staging con la franja «Entorno de pruebas»">
+  <img src="../assets/demos/sprint-11-mailpit-escritorio.png" width="640" alt="Demo del sprint 11: email de prueba del club en Mailpit, en su versión HTML">
+
+- **Qué mejorar:**
+  - **Prueba de rendimiento desde el principio.** El fallo del SSR llevaba desde la fase 1 sin verse, porque en local la web se probaba siempre desde `localhost`, donde funcionaba. Una prueba contra el entorno desplegado (o desde un contenedor) lo habría encontrado antes. Desde ahora, k6 va en la checklist de cada release.
+  - **SQL con los valores reales.** Al montar `staging` se ejecutó un SQL con `<prefijo>` y `…` sin sustituir, y una `DB_URL` pegada con algo delante. Hubo que cambiar contraseñas y repetir pasos. Los comandos se dan ya con los valores reales, y la guía avisa de los errores.
+  - **Bases locales tras cambiar una migración aplicada.** El cambio de `V11` del #162 rompió el arranque en local días después (checksum distinto). Cuando se toca una migración ya aplicada, se hace `flyway:repair` también en `club_dev`, en el mismo momento.
+  - **Tests en local antes del push.** El test nuevo del #227 configuraba Angular dos veces en un solo caso y falló en la CI. Además, el mismo commit se llevó tres documentos que se estaban editando a la vez desde la sesión de Claude. Se corrigió con un segundo commit. Desde ahora no se edita la carpeta mientras se ejecuta un bloque, y los tests del frontend se pasan antes de subir.
+  - **Lo que salió bien:** las variables de Brevo se pusieron en Render antes del merge, y `staging` arrancó a la primera con los emails.
+
 ## Decisiones
 
 - **Sprints numerados desde el 11**, siguiendo la fase 1, para que el tablero y los cierres no repitan nombres.
@@ -175,4 +195,5 @@ Demo y qué mejorar de cada sprint terminado, como en la fase 1. Las capturas de
 - **Release v0.1.1 antes de empezar**, para que la fase 2 parta de `main` y `develop` alineados y quitar la variable temporal de Render.
 - **`staging` en el primer sprint**, en lugar de al final como `prod` en la fase 1: desde aquí la demo de cada sprint se hace en `staging`.
 - **Los tests de seguridad se generan del contrato** (T19) en lugar de escribirse a mano ruta por ruta, porque el contrato ya dice los roles de cada operación.
+- **Velocidad tras el sprint 11** (2026-12-07): sigue en 13. El sprint terminó todo lo planificado (11 puntos), y uno completo no baja la velocidad.
 - **Release v0.2.0 al cerrar el sprint 17**, con k6 contra `staging` y los E2E por rol en verde; cumple el criterio de salida de la fase 2.
