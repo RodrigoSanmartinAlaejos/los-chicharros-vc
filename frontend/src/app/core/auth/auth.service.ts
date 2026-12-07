@@ -77,6 +77,16 @@ export class AuthService {
   }
 
   /**
+   * Acepta una invitación con la contraseña nueva e inicia la sesión, como el login (H23). Si el
+   * enlace no sirve o la contraseña no vale, el observable falla con el 400 de la API.
+   */
+  acceptInvitation(token: string, password: string): Observable<void> {
+    return this.http
+      .post<AccessTokenResponse>('/api/v1/auth/invitation/accept', { token, password })
+      .pipe(map((response) => this.start(response)));
+  }
+
+  /**
    * Pide un access token nuevo con la cookie de refresco. Devuelve `true` si lo consigue; si no,
    * cierra la sesión en memoria y devuelve `false`. Nunca falla.
    */

@@ -1,6 +1,7 @@
 package com.loschicharros.api.auth;
 
 import com.loschicharros.api.auth.dto.AccessTokenResponse;
+import com.loschicharros.api.auth.dto.InvitationAcceptRequest;
 import com.loschicharros.api.auth.dto.LoginRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -70,6 +71,24 @@ class AuthController {
   ResponseEntity<AccessTokenResponse> login(
       @Valid @RequestBody LoginRequest request, HttpServletRequest http) {
     return withCookie(service.login(request, http.getRemoteAddr()));
+  }
+
+  @Operation(
+      summary = "Aceptar una invitación",
+      description =
+          "Recibe el token del enlace del email y la contraseña nueva, activa la cuenta e inicia la"
+              + " sesión (como el login). Un token caducado, usado o que no existe da el mismo 400 en"
+              + " `token`, sin decir si la cuenta existe (RNF-38). H23.")
+  @ApiResponse(
+      responseCode = "200",
+      description = "Cuenta activada y sesión iniciada",
+      headers = @Header(name = HttpHeaders.SET_COOKIE, ref = SET_COOKIE_REF))
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "429", ref = TOO_MANY_REQUESTS)
+  @PostMapping("/invitation/accept")
+  ResponseEntity<AccessTokenResponse> acceptInvitation(
+      @Valid @RequestBody InvitationAcceptRequest request) {
+    return withCookie(service.acceptInvitation(request));
   }
 
   @Operation(

@@ -1,8 +1,12 @@
 package com.loschicharros.api.auth;
 
 import com.loschicharros.api.auth.dto.AccessTokenResponse;
+import com.loschicharros.api.auth.dto.InvitationAcceptRequest;
 import com.loschicharros.api.auth.dto.LoginRequest;
+import com.loschicharros.api.common.error.InvalidFieldException;
 import com.loschicharros.api.security.TokenService;
+import com.loschicharros.api.users.AccountTokenService;
+import com.loschicharros.api.users.AccountTokenType;
 import com.loschicharros.api.users.User;
 import com.loschicharros.api.users.UserRepository;
 import org.slf4j.Logger;
@@ -11,9 +15,13 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Inicio, renovación y cierre de la sesión. */
+/** Inicio, renovación y cierre de la sesión, y aceptar una invitación (H23). */
 @Service
 public class AuthService {
+
+  /** El mismo mensaje para cualquier enlace que no sirve, sin decir por qué (RNF-38). */
+  static final String INVALID_INVITATION =
+      "El enlace no sirve: ha caducado o ya se usó. Pide una invitación nueva al club";
 
   private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
@@ -22,6 +30,7 @@ public class AuthService {
   private final TokenService tokens;
   private final RefreshTokenService refreshTokens;
   private final LoginAttempts attempts;
+  private final AccountTokenService accountTokens;
 
   /**
    * Hash con el que se compara cuando el email no existe, para que la respuesta tarde lo mismo y no
@@ -34,12 +43,14 @@ public class AuthService {
       PasswordEncoder passwordEncoder,
       TokenService tokens,
       RefreshTokenService refreshTokens,
-      LoginAttempts attempts) {
+      LoginAttempts attempts,
+      AccountTokenService accountTokens) {
     this.users = users;
     this.passwordEncoder = passwordEncoder;
     this.tokens = tokens;
     this.refreshTokens = refreshTokens;
     this.attempts = attempts;
+    this.accountTokens = accountTokens;
     this.dummyHash = passwordEncoder.encode("contraseña-que-nunca-coincide");
   }
 
@@ -71,8 +82,27 @@ public class AuthService {
     }
     attempts.recordSuccess(email, ip);
     log.info("Login correcto del usuario {}", user.get().getId());
-    var refresh = refreshTokens.startSession(user.get().getId());
-    return new IssuedSession(accessTokenFor(user.get()), refresh.value(), refresh.expiresAt());
+    return startSession(user.get());
+  }
+
+  /**
+   * Acepta una invitación: guarda la contraseña, marca el enlace como usado y abre la sesión como
+   * el login (H23).
+   *
+   * @throws InvalidFieldException en {@code token} si el enlace no existe, caducó, ya se usó o se
+   *     anuló, o si la cuenta está desactivada, borrada o ya tiene contraseña; siempre el mismo
+   *     mensaje
+   */
+  @Transactional
+  public IssuedSession acceptInvitation(InvitationAcceptRequest request) {
+    var user =
+        accountTokens
+            .consume(request.token(), AccountTokenType.INVITATION)
+            .filter(User::isInvitationPending)
+            .orElseThrow(() -> new InvalidFieldException("token", INVALID_INVITATION));
+    user.changePassword(passwordEncoder.encode(request.password()));
+    log.info("Invitación aceptada por el usuario {}", user.getId());
+    return startSession(user);
   }
 
   /**
@@ -98,6 +128,12 @@ public class AuthService {
    */
   public void logout(String rawRefreshToken) {
     refreshTokens.endSession(rawRefreshToken);
+  }
+
+  /** Abre una sesión: access token con los roles y refresh token nuevo. */
+  private IssuedSession startSession(User user) {
+    var refresh = refreshTokens.startSession(user.getId());
+    return new IssuedSession(accessTokenFor(user), refresh.value(), refresh.expiresAt());
   }
 
   private AccessTokenResponse accessTokenFor(User user) {

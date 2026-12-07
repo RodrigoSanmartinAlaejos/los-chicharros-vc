@@ -1,10 +1,12 @@
 package com.loschicharros.api.users;
 
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,7 +15,11 @@ import org.springframework.transaction.annotation.Transactional;
 /** Acceso a los tokens de cuenta. */
 public interface AccountTokenRepository extends JpaRepository<AccountToken, Long> {
 
-  /** Busca un token por su hash y su tipo (H23 y H24). */
+  /**
+   * Busca un token por su hash y su tipo y lo bloquea hasta el final de la transacción (H23 y H24),
+   * para que dos peticiones a la vez con el mismo enlace no lo usen las dos.
+   */
+  @Lock(LockModeType.PESSIMISTIC_WRITE)
   Optional<AccountToken> findByTokenHashAndType(String tokenHash, AccountTokenType type);
 
   /** Anula los tokens de ese tipo de una cuenta que siguen sin usar. */

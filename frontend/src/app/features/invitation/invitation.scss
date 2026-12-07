@@ -1,0 +1,16 @@
+// Lo propio de la invitación; la tarjeta, el título y los botones son los del login.
+
+.invitation__invalid {
+  gap: var(--space-3);
+
+  p {
+    margin: 0;
+  }
+
+  .login__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: var(--space-2);
+  }
+}

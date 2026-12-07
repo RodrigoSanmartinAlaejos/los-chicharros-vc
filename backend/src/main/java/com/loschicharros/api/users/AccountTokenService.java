@@ -11,6 +11,7 @@ import java.util.Base64;
 import java.util.Collection;
 import java.util.HexFormat;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -56,6 +57,31 @@ public class AccountTokenService {
     var expiresAt = now.plus(type.validity());
     tokens.save(new AccountToken(user, type, hash(raw), now, expiresAt));
     return new IssuedToken(raw, expiresAt);
+  }
+
+  /**
+   * Usa un token: si todavía sirve y su cuenta puede usarlo, lo marca como usado y devuelve la
+   * cuenta. Un token que no existe, caducado, usado o anulado, o de una cuenta desactivada o
+   * borrada, da lo mismo: vacío, sin decir por qué (RNF-38).
+   *
+   * @param rawToken token en claro del enlace
+   * @param type tipo que se espera
+   * @return la cuenta del token, o vacío si no sirve
+   */
+  @Transactional
+  public Optional<User> consume(String rawToken, AccountTokenType type) {
+    if (rawToken == null || rawToken.isBlank()) {
+      return Optional.empty();
+    }
+    var now = now();
+    return tokens
+        .findByTokenHashAndType(hash(rawToken), type)
+        .filter(token -> token.isUsable(now))
+        .filter(token -> token.getUser().isActive() && !token.getUser().isDeleted())
+        .map(token -> {
+          token.markUsed(now);
+          return token.getUser();
+        });
   }
 
   /**
