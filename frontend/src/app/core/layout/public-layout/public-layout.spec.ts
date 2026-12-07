@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PublicLayout } from './public-layout';
@@ -6,7 +8,7 @@ describe('PublicLayout', () => {
   it('muestra la cabecera, el contenido y el pie', async () => {
     await TestBed.configureTestingModule({
       imports: [PublicLayout],
-      providers: [provideRouter([])],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
     const fixture = TestBed.createComponent(PublicLayout);
     await fixture.whenStable();

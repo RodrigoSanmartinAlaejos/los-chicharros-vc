@@ -1,0 +1,15 @@
+<section class="member-area">
+  <h1>Mi área</h1>
+  @if (email(); as email) {
+    <p class="member-area__session">
+      Sesión iniciada como <strong>{{ email }}</strong>
+    </p>
+  }
+  <p>Aquí verás tus avisos, tus próximos partidos y los datos de tu cuenta.</p>
+  <div class="member-area__actions">
+    @if (management()) {
+      <a class="button button--primary" routerLink="/gestion">Ir al panel de gestión</a>
+    }
+    <button type="button" class="button" (click)="logout()">Cerrar sesión</button>
+  </div>
+</section>

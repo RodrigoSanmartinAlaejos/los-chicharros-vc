@@ -48,7 +48,7 @@ describe('Páginas legales', () => {
 
     const time = page().querySelector('time');
     expect(time?.getAttribute('datetime')).toBe(LEGAL_UPDATED);
-    expect(time?.textContent).toBe('30 de noviembre de 2026');
+    expect(time?.textContent).toBe('7 de diciembre de 2026');
   });
 
   it('el aviso legal dice que el club es ficticio', async () => {

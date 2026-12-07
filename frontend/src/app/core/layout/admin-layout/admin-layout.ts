@@ -1,11 +1,14 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
-import { ADMIN_NAV } from '../navigation';
+import { hasPersonalRole } from '../../auth/roles';
+import { adminNavFor } from '../navigation';
 
 /**
  * Estructura del panel de gestión (wireframes 08 y 10): menú lateral fijo en escritorio y barra con
- * menú desplegable en móvil. Abajo, quién tiene la sesión y el botón para cerrarla.
+ * menú desplegable en móvil. El menú solo enseña las secciones de los roles de la cuenta y, si
+ * también tiene un rol personal, el enlace a «Mi área». Abajo, quién tiene la sesión y el botón
+ * para cerrarla.
  */
 @Component({
   selector: 'cv-admin-layout',
@@ -15,8 +18,9 @@ import { ADMIN_NAV } from '../navigation';
   host: { '(document:keydown.escape)': 'closeMenu()' },
 })
 export class AdminLayout {
-  protected readonly navItems = ADMIN_NAV;
   private readonly auth = inject(AuthService);
+  protected readonly navItems = computed(() => adminNavFor(this.auth.roles()));
+  protected readonly memberArea = computed(() => hasPersonalRole(this.auth.roles()));
   private readonly router = inject(Router);
   protected readonly menuOpen = signal(false);
   protected readonly email = this.auth.email;

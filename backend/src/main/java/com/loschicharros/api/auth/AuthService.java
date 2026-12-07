@@ -2,11 +2,9 @@ package com.loschicharros.api.auth;
 
 import com.loschicharros.api.auth.dto.AccessTokenResponse;
 import com.loschicharros.api.auth.dto.LoginRequest;
-import com.loschicharros.api.security.Roles;
 import com.loschicharros.api.security.TokenService;
 import com.loschicharros.api.users.User;
 import com.loschicharros.api.users.UserRepository;
-import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -58,6 +56,7 @@ public class AuthService {
   public IssuedSession login(LoginRequest request, String ip) {
     var email = User.normalizeEmail(request.email());
     var user = users.findByEmail(email);
+    // Sin contraseña (invitación pendiente) también se compara con el hash ficticio
     var hash = user.map(User::getPasswordHash).orElse(dummyHash);
     // Se compara siempre, también si está bloqueado, para que la respuesta tarde lo mismo
     var matches = passwordEncoder.matches(request.password(), hash);
@@ -102,7 +101,8 @@ public class AuthService {
   }
 
   private AccessTokenResponse accessTokenFor(User user) {
-    var token = tokens.issueAccessToken(user.getId(), user.getEmail(), List.of(Roles.ADMIN));
+    var roles = user.getRoles().stream().map(Enum::name).toList();
+    var token = tokens.issueAccessToken(user.getId(), user.getEmail(), roles);
     return new AccessTokenResponse(token, tokens.accessTokenSeconds());
   }
 }

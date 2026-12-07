@@ -2,6 +2,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { DestroyRef, Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, map, of, shareReplay } from 'rxjs';
+import { Role } from './roles';
 
 /** Respuesta del login y de la renovación (contrato OpenAPI, `AccessTokenResponse`). */
 interface AccessTokenResponse {
@@ -12,6 +13,7 @@ interface AccessTokenResponse {
 interface Session {
   readonly accessToken: string;
   readonly email: string | null;
+  readonly roles: readonly Role[];
   /** Momento en que caduca el token, en milisegundos. */
   readonly expiresAt: number;
   /** Momento en que se emitió, para saber si ha habido actividad desde entonces. */
@@ -42,6 +44,15 @@ export class AuthService {
 
   /** Email con el que se inició la sesión, para mostrarlo en el panel. */
   readonly email = computed(() => this.session()?.email ?? null);
+
+  /** Si hay sesión en memoria (aunque el token esté a punto de renovarse). */
+  readonly signedIn = computed(() => this.session() !== null);
+
+  /**
+   * Roles de la cuenta, del access token. Solo deciden la navegación: la API vuelve a comprobar cada
+   * petición (reglas técnicas, regla 6 de Angular).
+   */
+  readonly roles = computed<readonly Role[]>(() => this.session()?.roles ?? []);
 
   constructor() {
     if (this.browser) {
@@ -106,9 +117,13 @@ export class AuthService {
 
   private start({ accessToken, expiresIn }: AccessTokenResponse): void {
     const now = Date.now();
+    const claims = claimsOf(accessToken);
     this.session.set({
       accessToken,
-      email: emailOf(accessToken),
+      email: typeof claims['email'] === 'string' ? claims['email'] : null,
+      roles: Array.isArray(claims['roles'])
+        ? claims['roles'].filter((role): role is Role => typeof role === 'string')
+        : [],
       expiresAt: now + expiresIn * 1000,
       issuedAt: now,
     });
@@ -137,16 +152,16 @@ export class AuthService {
   }
 }
 
-/** Email de la claim `email` del token (JWT: cabecera.carga.firma, en base64url). */
-function emailOf(token: string): string | null {
+/** Claims del token (JWT: cabecera.carga.firma, en base64url), sin comprobar la firma. */
+function claimsOf(token: string): Record<string, unknown> {
   try {
     const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
     const json = new TextDecoder().decode(
       Uint8Array.from(atob(payload), (char) => char.charCodeAt(0)),
     );
-    const email = (JSON.parse(json) as { email?: unknown }).email;
-    return typeof email === 'string' ? email : null;
+    const claims: unknown = JSON.parse(json);
+    return typeof claims === 'object' && claims !== null ? (claims as Record<string, unknown>) : {};
   } catch {
-    return null;
+    return {};
   }
 }

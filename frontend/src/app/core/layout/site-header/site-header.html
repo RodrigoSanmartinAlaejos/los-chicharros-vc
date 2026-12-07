@@ -41,6 +41,13 @@
             >
           </li>
         }
+        <li class="site-header__session">
+          @if (session()) {
+            <a class="site-header__link" [routerLink]="home()" (click)="closeMenu()">Mi área</a>
+          } @else {
+            <a class="site-header__link" routerLink="/login" (click)="closeMenu()">Entrar</a>
+          }
+        </li>
       </ul>
     </nav>
   </div>

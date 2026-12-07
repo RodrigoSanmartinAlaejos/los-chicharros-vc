@@ -1,6 +1,6 @@
 # Secuencia: login del administrador
 
-Última revisión: 2026-11-23.
+Última revisión: 2026-12-07.
 
 Cómo entra el administrador en el panel y cómo accede después a una ruta protegida (historias H09 y H11). Todas las peticiones del navegador pasan por el proxy del SSR ([ADR-004](../adr/004-ssr-api-proxy.md)).
 
@@ -29,7 +29,7 @@ sequenceDiagram
             API->>DB: Guarda el hash del refresh token (2 h, sesión de 7 días)
             API-->>N: 200 {accessToken, expiresIn: 900} y Set-Cookie refresh_token
             N->>N: Guarda el access token solo en memoria
-            N-->>A: Abre /gestion
+            N-->>A: Abre la página pedida o su destino (/gestion o /mi-area)
         end
     end
     A->>N: Abre una sección del panel

@@ -1,3 +1,5 @@
+import { Role } from '../auth/roles';
+
 /** Un enlace del menú principal de la web pública. */
 export interface NavItem {
   readonly path: string;
@@ -20,16 +22,26 @@ export const LEGAL_NAV: readonly NavItem[] = [
   { path: '/cookies', label: 'Cookies' },
 ];
 
+/** Una sección del panel de gestión y los roles que la ven en el menú. */
+export interface AdminNavItem extends NavItem {
+  readonly roles: readonly Role[];
+}
+
 /**
  * Menú lateral del panel de gestión. Cada historia añade su sección al crear su pantalla (orden de
  * los wireframes: noticias, equipos, personas, competiciones, partidos, clasificaciones,
- * configuración).
+ * configuración). Hasta H28 todas son solo del administrador, como en la API.
  */
-export const ADMIN_NAV: readonly NavItem[] = [
-  { path: '/gestion/noticias', label: 'Noticias' },
-  { path: '/gestion/equipos', label: 'Equipos' },
-  { path: '/gestion/personas', label: 'Personas' },
-  { path: '/gestion/competiciones', label: 'Competiciones' },
-  { path: '/gestion/partidos', label: 'Partidos' },
-  { path: '/gestion/configuracion', label: 'Configuración' },
+export const ADMIN_NAV: readonly AdminNavItem[] = [
+  { path: '/gestion/noticias', label: 'Noticias', roles: ['ADMIN'] },
+  { path: '/gestion/equipos', label: 'Equipos', roles: ['ADMIN'] },
+  { path: '/gestion/personas', label: 'Personas', roles: ['ADMIN'] },
+  { path: '/gestion/competiciones', label: 'Competiciones', roles: ['ADMIN'] },
+  { path: '/gestion/partidos', label: 'Partidos', roles: ['ADMIN'] },
+  { path: '/gestion/configuracion', label: 'Configuración', roles: ['ADMIN'] },
 ];
+
+/** Secciones del panel que permiten esos roles, en el orden del menú. */
+export function adminNavFor(roles: readonly Role[]): AdminNavItem[] {
+  return ADMIN_NAV.filter((item) => item.roles.some((role) => roles.includes(role)));
+}

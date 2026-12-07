@@ -2,6 +2,7 @@ package com.loschicharros.api.support;
 
 import com.loschicharros.api.security.Roles;
 import com.loschicharros.api.security.TokenService;
+import com.loschicharros.api.users.Role;
 import java.util.List;
 import org.springframework.boot.test.context.TestComponent;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -39,15 +40,33 @@ public class AuthTokens {
     return ids.isEmpty() ? createUser(ADMIN_EMAIL, PASSWORD, true) : ids.getFirst();
   }
 
-  /** Crea una cuenta con la contraseña cifrada como la guarda la API y devuelve su id. */
+  /**
+   * Crea una cuenta con el rol {@code ADMIN}, como las de la fase 1, con la contraseña cifrada como
+   * la guarda la API, y devuelve su id.
+   */
   public long createUser(String email, String password, boolean active) {
+    return createUser(email, password, active, Role.ADMIN);
+  }
+
+  /**
+   * Crea una cuenta con esos roles y devuelve su id. Con {@code password} nulo, la invitación queda
+   * pendiente (H22).
+   */
+  public long createUser(String email, String password, boolean active, Role... roles) {
     jdbc.update(
         "INSERT INTO users (email, password_hash, active, created_at, updated_at)"
             + " VALUES (?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
         email,
-        passwordEncoder.encode(password),
+        password == null ? null : passwordEncoder.encode(password),
         active);
-    return jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
+    var id = jdbc.queryForObject("SELECT id FROM users WHERE email = ?", Long.class, email);
+    for (var role : roles) {
+      jdbc.update(
+          "INSERT INTO user_roles (user_id, role, created_at) VALUES (?, ?, UTC_TIMESTAMP(6))",
+          id,
+          role.name());
+    }
+    return id;
   }
 
   /** Cabecera {@code Authorization} con un token para ese usuario y esos roles. */
