@@ -115,6 +115,17 @@ Comprobación: `SELECT (SELECT COUNT(*) FROM club_prod.teams), (SELECT COUNT(*) 
 4. Comprobar `https://<api>.onrender.com/actuator/health` (`{"status":"UP"}`) y la portada en `https://<web>.onrender.com`.
 5. En cada servicio, **Settings → Deploy Hook**: copiar la URL y guardarla como secreto del entorno `prod` de GitHub (#95). Quien tiene esa URL puede desplegar: no se comparte.
 
+## Antes de cada release
+
+Con `develop` congelado y desplegado en `staging`, antes de abrir el PR `develop → main` (reglas técnicas, «Release»):
+
+- [ ] `deploy-staging.yml` del último commit de `develop` en verde, con su smoke.
+- [ ] Probado a mano en `staging` lo que cambia en la versión.
+- [ ] **Rendimiento:** `perf/public-read.js` con k6 contra `staging` en verde, como dice la [guía de tests](guia-tests.md#rendimiento) (un minuto de calentamiento y una pasada de 5 minutos). Los tres umbrales del resumen (p95 de la API, p95 de las páginas y errores) se pegan en la descripción del PR de release.
+- [ ] OWASP Top 10 revisado en lo que cambia (RNF-16).
+- [ ] `CHANGELOG.md` con la versión y la fecha.
+- [ ] En el PR de release, el job `e2e` en verde.
+
 ## Desplegar una versión (workflow)
 
 Desde el #95, cada versión la despliega `.github/workflows/deploy-prod.yml`. Se lanza solo al publicar una release con etiqueta `vX.Y.Z` (la etiqueta tiene que estar en `main`), o a mano para repetir un despliegue:
