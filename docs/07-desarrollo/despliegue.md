@@ -1,6 +1,6 @@
 # Despliegue en producción
 
-Última revisión: 2026-12-06.
+Última revisión: 2026-12-07.
 
 Cómo está montada la web en producción, cómo se hizo el primer despliegue (#94) y cómo se despliega cada versión con el workflow de producción (#95). `staging` se despliega desde el #214 (fase 2) con estos mismos pasos y su propia instancia de TiDB: ver [Staging](#staging).
 
@@ -245,7 +245,9 @@ Desde el #214, `develop` se despliega sola en el entorno de pruebas. Es igual qu
 4. **Entorno `staging` de GitHub:** sin *Required reviewers* y solo para la rama `develop`. Variables `TIDB_HOST`, `TIDB_DATABASE` (`club_staging`), `MIGRATOR_USER`, `WEB_URL` y `API_URL`; secretos `MIGRATOR_PASSWORD`, `RENDER_API_KEY` y los dos deploy hooks. `RENDER_API_KEY` no es un secreto del repositorio sino de cada entorno: está en `prod` y hay que ponerla también en `staging` (la misma clave u otra nueva de *Account Settings → API Keys*). Los secretos se escriben en el aviso de `gh secret set <NOMBRE> --env staging`, nunca en el comando.
 5. **Primer despliegue:** `gh workflow run deploy-staging.yml --ref develop`. Mientras falten `TIDB_HOST` o `WEB_URL`, el workflow solo avisa y no despliega nada, para no fallar en cada push a `develop`. Sin la web creada, el run deja la API en marcha y falla en «Despliega la web» (falta el hook); tras el *Manual Sync* y el hook de la web, se repite y queda todo en verde. Hecho el 2026-12-05 (runs 47555723460 y 47556914171).
 
-**Cada push a `develop`** que cambia código lanza `deploy-staging.yml`: migraciones con `migrator`, datos de ejemplo con el cliente `mysql` (igual que la carga única de `prod`, porque Flyway no puede crear su tabla de historial de la semilla en TiDB, #162), despliegue de la API y la web con `?ref=<commit>` y smoke de `staging`. Los cambios que solo tocan documentación (`docs/**` y `*.md`) no despliegan. Dos despliegues nunca se solapan: el segundo espera.
+**Usuarios de demo (T18):** `staging` tiene las cuentas de demo de cada rol (lista en el README de la raíz). Su contraseña es la variable `DEMO_PASSWORD` del servicio `los-chicharros-api-staging` (12 caracteres o más), que se escribe en el panel de Render y nunca en el repositorio; al cambiarla, se reinicia la API. `prod` nunca tiene esas cuentas: `db/demo` no está en `db/seed`.
+
+**Cada push a `develop`** que cambia código lanza `deploy-staging.yml`: migraciones con `migrator`, datos de ejemplo y usuarios de demo (`db/seed` y `db/demo`) con el cliente `mysql` (igual que la carga única de `prod`, porque Flyway no puede crear su tabla de historial de la semilla en TiDB, #162), despliegue de la API y la web con `?ref=<commit>` y smoke de `staging`. Los cambios que solo tocan documentación (`docs/**` y `*.md`) no despliegan. Dos despliegues nunca se solapan: el segundo espera.
 
 **Horas de Render:** con `staging` hay 4 servicios gratuitos que comparten las 750 horas al mes de la cuenta. Los de `staging` solo están despiertos mientras alguien prueba (se duermen a los 15 minutos) y el monitor solo vigila `prod`; aun así, conviene mirar el consumo en el panel de Render a mitad de mes.
 

@@ -70,6 +70,11 @@ public class User extends Auditable {
     return active && deletedAt == null && passwordHash != null;
   }
 
+  /** Cambia la contraseña por la de ese hash BCrypt (usuarios de demo y, en H23, la invitación). */
+  public void changePassword(String passwordHash) {
+    this.passwordHash = passwordHash;
+  }
+
   /** Añade el rol si aún no lo tiene. */
   public void addRole(Role role) {
     if (!getRoles().contains(role)) {
