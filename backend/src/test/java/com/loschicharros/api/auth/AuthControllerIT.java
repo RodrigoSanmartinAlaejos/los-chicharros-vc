@@ -10,11 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import com.loschicharros.api.support.AbstractIntegrationTest;
+import com.loschicharros.api.users.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /** Inicio de sesión (issue #53, H09). */
@@ -24,6 +26,7 @@ class AuthControllerIT extends AbstractIntegrationTest {
   private static final String GENERIC = "Email o contraseña incorrectos";
 
   @Autowired private JdbcTemplate jdbc;
+  @Autowired private JwtDecoder jwtDecoder;
 
   @Test
   void shouldReturnAccessTokenWhenCredentialsAreRight() throws Exception {
@@ -52,6 +55,60 @@ class AuthControllerIT extends AbstractIntegrationTest {
                 .content("{\"name\":\"Pabellón del Puerto\",\"address\":\"Avenida Marítima, 12\"}"))
         .andExpect(status().isCreated());
     assertThat(jdbc.queryForObject("SELECT created_by FROM venues", Long.class)).isEqualTo(id);
+  }
+
+  @Test
+  void shouldPutAllAccountRolesInToken() throws Exception {
+    // Dado: coordinador y entrenador (H27)
+    authTokens.createUser(
+        "coordina@loschicharros.test", "una-contrasena-larga", true, Role.COACH, Role.COORDINATOR);
+
+    // Cuando
+    var response =
+        mockMvc
+            .perform(login("coordina@loschicharros.test", "una-contrasena-larga"))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+
+    // Entonces: el token lleva los dos, en el orden de los roles
+    var jwt = jwtDecoder.decode(JsonPath.read(response, "$.accessToken"));
+    assertThat(jwt.getClaimAsStringList("roles")).containsExactly("COACH", "COORDINATOR");
+  }
+
+  @Test
+  void shouldNotLetMemberUseAdminRoutes() throws Exception {
+    // Dado: un socio con su sesión
+    authTokens.createUser("socio@loschicharros.test", "una-contrasena-larga", true, Role.MEMBER);
+    var response =
+        mockMvc
+            .perform(login("socio@loschicharros.test", "una-contrasena-larga"))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String token = JsonPath.read(response, "$.accessToken");
+
+    // Cuando / Entonces: el panel sigue siendo solo del administrador hasta H28
+    mockMvc
+        .perform(
+            post("/api/v1/venues")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Pabellón del Puerto\",\"address\":\"Avenida Marítima, 12\"}"))
+        .andExpect(status().isForbidden());
+  }
+
+  @Test
+  void shouldRejectPendingInvitationWithGenericError() throws Exception {
+    // Una cuenta sin contraseña (invitación pendiente) no entra con ninguna
+    authTokens.createUser("invitada@loschicharros.test", null, true, Role.MEMBER);
+
+    mockMvc
+        .perform(login("invitada@loschicharros.test", "contrasena-ficticia"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.detail").value(GENERIC));
   }
 
   @Test

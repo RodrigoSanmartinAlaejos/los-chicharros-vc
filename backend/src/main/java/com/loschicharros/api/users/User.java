@@ -1,18 +1,29 @@
 package com.loschicharros.api.users;
 
 import com.loschicharros.api.common.audit.Auditable;
+import com.loschicharros.api.people.Person;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
- * Cuenta con la que se inicia sesión. En la fase 1 solo existe el administrador; en la fase 2 se
- * enlaza con una persona y tiene roles.
+ * Cuenta con la que se inicia sesión. Es de una persona del club (salvo el administrador inicial,
+ * ADR-003) y tiene uno o varios roles. Sin contraseña, la invitación está pendiente (H22) y no
+ * puede entrar.
  */
 @Entity
 @Table(name = "users")
@@ -22,10 +33,14 @@ public class User extends Auditable {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  @OneToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "person_id")
+  private Person person;
+
   @Column(nullable = false, length = 254)
   private String email;
 
-  @Column(name = "password_hash", nullable = false, length = 100)
+  @Column(name = "password_hash", length = 100)
   private String passwordHash;
 
   @Column(nullable = false)
@@ -33,6 +48,9 @@ public class User extends Auditable {
 
   @Column(name = "deleted_at")
   private Instant deletedAt;
+
+  @OneToMany(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<UserRole> roles = new ArrayList<>();
 
   protected User() {}
 
@@ -47,13 +65,31 @@ public class User extends Auditable {
     return email.strip().toLowerCase(Locale.ROOT);
   }
 
-  /** Si puede iniciar sesión: activa y no borrada. */
+  /** Si puede iniciar sesión: activa, no borrada y con contraseña (invitación aceptada). */
   public boolean canLogIn() {
-    return active && deletedAt == null;
+    return active && deletedAt == null && passwordHash != null;
+  }
+
+  /** Añade el rol si aún no lo tiene. */
+  public void addRole(Role role) {
+    if (!getRoles().contains(role)) {
+      roles.add(new UserRole(this, role));
+    }
+  }
+
+  /** Roles de la cuenta, en el orden del enum. */
+  public Set<Role> getRoles() {
+    var result = EnumSet.noneOf(Role.class);
+    roles.forEach(userRole -> result.add(userRole.getRole()));
+    return result;
   }
 
   public Long getId() {
     return id;
+  }
+
+  public Person getPerson() {
+    return person;
   }
 
   public String getEmail() {

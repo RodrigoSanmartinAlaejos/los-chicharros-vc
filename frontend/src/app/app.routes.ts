@@ -1,9 +1,13 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard, managementGuard } from './core/auth/auth.guard';
+import { AuthService } from './core/auth/auth.service';
+import { adminNavFor } from './core/layout/navigation';
 
 /**
  * Rutas de la web, todas con carga diferida (reglas técnicas, regla 7 de Angular). Hay dos zonas,
- * cada una con su layout: el panel de gestión (`/gestion`, con su `/login`) y la web pública.
+ * cada una con su layout: el panel de gestión (`/gestion`, con su `/login`) y la web pública, que
+ * también enmarca «Mi área» (`/mi-area`).
  */
 export const routes: Routes = [
   {
@@ -12,13 +16,24 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
   },
   {
-    // Panel de gestión: solo con sesión (H09). La API vuelve a comprobar cada petición
+    // Panel de gestión: con sesión y un rol de gestión (H09, H27). La API vuelve a comprobar cada
+    // petición
     path: 'gestion',
-    canActivate: [authGuard],
+    canActivate: [managementGuard],
     loadComponent: () =>
       import('./core/layout/admin-layout/admin-layout').then((m) => m.AdminLayout),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'noticias' },
+      {
+        // La primera sección que permiten sus roles; si aún no tiene ninguna, el inicio del panel
+        path: '',
+        pathMatch: 'full',
+        redirectTo: () => adminNavFor(inject(AuthService).roles())[0]?.path ?? '/gestion/inicio',
+      },
+      {
+        path: 'inicio',
+        title: 'Panel de gestión',
+        loadComponent: () => import('./features/admin/home/admin-home').then((m) => m.AdminHome),
+      },
       {
         path: 'noticias',
         title: 'Noticias',
@@ -168,6 +183,13 @@ export const routes: Routes = [
               import('./features/club/club-join/club-join').then((m) => m.ClubJoin),
           },
         ],
+      },
+      {
+        // Área personal: solo con sesión (H27). Sus secciones llegan con H29 a H35
+        path: 'mi-area',
+        title: 'Mi área',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/member-area/member-area').then((m) => m.MemberArea),
       },
       {
         path: 'privacidad',

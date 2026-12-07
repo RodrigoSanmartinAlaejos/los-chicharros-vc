@@ -1,6 +1,9 @@
 package com.loschicharros.api.security;
 
-/** Roles de la matriz de permisos. En la fase 1 solo existe el administrador. */
+/**
+ * Nombres de rol para {@code @PreAuthorize}. Los roles de una cuenta están en {@link
+ * com.loschicharros.api.users.Role}; hasta H28 todo el panel es solo del administrador.
+ */
 public final class Roles {
 
   /** Nombre del rol en la claim {@code roles} del token y en {@code hasRole(...)}. */

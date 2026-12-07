@@ -1,6 +1,6 @@
 # Reglas técnicas: lenguajes, ramas y entornos
 
-Última revisión: 2026-12-01.
+Última revisión: 2026-12-07.
 
 Estas reglas son obligatorias para todo el código del proyecto: cada lenguaje tiene sus convenciones y cada rama tiene su propio entorno y su propia base de datos, sin cruces.
 
@@ -274,6 +274,7 @@ Solo la configuración exclusiva del administrador (usuarios, roles e historial)
 6. Las respuestas de login y de recuperación no revelan si un email existe ni si está bloqueado: un login fallido devuelve siempre 401 con el mismo mensaje.
 7. CORS desactivado: el navegador solo habla con el frontend, que reenvía /api a la API (ver SSR, regla 6), así que la API no admite ningún origen externo. La API solo se fía de X-Forwarded-For cuando viene del proxy (server.forward-headers-strategy), para que el bloqueo de login y los logs usen la IP real. Nunca `*`.
 8. Login, refresco y cierre de sesión existen desde la fase 1. Mientras hay actividad (teclado o clic desde el último token), el frontend pide un access token nuevo un minuto antes de que caduque el actual; sin actividad lo deja caducar, y la siguiente petición lo renueva con la cookie si aún no han pasado 2 horas. Las renovaciones de una pestaña van de una en una. El editor de noticias guarda un borrador en el navegador (sin datos de sesión) para no perder trabajo si la sesión termina.
+9. Los roles de una cuenta están en `user_roles` (una cuenta puede tener varios) y van todos en el access token, en el login y en cada renovación. Tras entrar, el frontend lleva a la página que se pedía si es del panel o de «Mi área»; si no, los roles de gestión (`ADMIN`, `COORDINATOR`, `COMMUNICATIONS`, `TREASURER`) van a `/gestion` y el resto a `/mi-area` (`core/auth/roles.ts`, `homeFor`). `managementGuard` protege `/gestion` y `authGuard` protege `/mi-area`; el menú del panel solo enseña las secciones de sus roles (`adminNavFor`). Es navegación: la API vuelve a comprobar cada petición con `@PreAuthorize`. Una cuenta sin contraseña (invitación pendiente) no puede entrar. Desde el #191 (H27).
 
 ## SQL y MySQL
 
