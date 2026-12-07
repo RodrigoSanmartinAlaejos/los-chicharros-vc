@@ -188,6 +188,29 @@ Terminado el 2026-12-07 con 11 de 11 puntos. Objetivo cumplido: `develop` se des
   - **Tests en local antes del push.** El test nuevo del #227 configuraba Angular dos veces en un solo caso y falló en la CI. Además, el mismo commit se llevó tres documentos que se estaban editando a la vez desde la sesión de Claude. Se corrigió con un segundo commit. Desde ahora no se edita la carpeta mientras se ejecuta un bloque, y los tests del frontend se pasan antes de subir.
   - **Lo que salió bien:** las variables de Brevo se pusieron en Render antes del merge, y `staging` arrancó a la primera con los emails.
 
+### Sprint 12: cuentas con roles
+
+Terminado el 2026-12-07 con 12 de 12 puntos. Objetivo cumplido: cualquier rol entra con su cuenta, y el administrador invita a una persona que crea su contraseña.
+
+- **Demo:**
+  - **Entrar con la cuenta de cada rol (H27):** las cuentas tienen una persona y uno o más roles, y el token los lleva todos. Al entrar, los roles de gestión van al panel y solo ven en el menú sus secciones; el resto va a «Mi área». La cabecera de la web cambia «Entrar» por «Mi área» cuando hay sesión.
+  - **Usuarios de demo (T18):** siete cuentas `<rol>@demo.loschicharros.test`, una por rol, en local y en `staging` (nunca en `prod`). Su contraseña sale de la variable `DEMO_PASSWORD`, así que no está en el repositorio.
+  - **Invitar (H22):** en **Usuarios**, el administrador elige a una persona adulta, escribe su email y marca sus roles. La cuenta se crea sin contraseña y le llega un email con un enlace que dura 7 días. Los menores no pueden tener cuenta y el rol de tutor no se pone a mano. «Reenviar invitación» manda un enlace nuevo y anula el anterior. En `staging` se creó una cuenta y quedó como «Invitación pendiente» con su caducidad.
+  - **Aceptar la invitación (H23):** el enlace abre «Crea tu contraseña», que quita el token de la barra de direcciones. Con la contraseña repetida (12 caracteres o más), la cuenta queda activa y la persona entra con la sesión iniciada. El mismo enlace ya no sirve: un enlace caducado, usado o anulado da siempre el mismo aviso, sin decir si la cuenta existe. Probado de punta a punta en local, del email de Mailpit a la sesión iniciada.
+
+  <img src="../assets/demos/sprint-12-mi-area-escritorio.png" width="640" alt="Demo del sprint 12: «Mi área» con la sesión iniciada como el socio de demo">
+  <img src="../assets/demos/sprint-12-usuarios-staging-escritorio.png" width="640" alt="Demo del sprint 12: pantalla «Usuarios» de staging con una invitación pendiente y su caducidad">
+  <img src="../assets/demos/sprint-12-email-invitacion-escritorio.png" width="640" alt="Demo del sprint 12: email «Crea tu contraseña» en Mailpit, con el botón y la caducidad">
+  <img src="../assets/demos/sprint-12-invitacion-escritorio.png" width="640" alt="Demo del sprint 12: página «Crea tu contraseña» con el error junto al campo">
+  <img src="../assets/demos/sprint-12-invitacion-usada-escritorio.png" width="640" alt="Demo del sprint 12: aviso «Este enlace no sirve» al abrir un enlace ya usado">
+
+- **Qué mejorar:**
+  - **Variables de Render antes del merge.** `DEMO_PASSWORD` se creó después de desplegar, y la API no la leyó hasta un despliegue manual. En el sprint 11 se hizo bien con Brevo: las variables nuevas se crean antes de fusionar.
+  - **Cambios en los Blueprints.** Al cambiar `render-staging.yaml` (H22), Render desplegó la API por su cuenta a la vez que el workflow, y el paso «Despliega la API» falló. Bastó con repetirlo. Ahora está en la guía: si cambia un `render*.yaml`, se espera ese fallo y se repite el job.
+  - **La prueba manual antes del PR.** La prueba de punta a punta de H22 y H23 se hizo después de fusionar, y fue la que encontró el enlace con el puerto equivocado: `PUBLIC_URL` estaba en el `.env` local con el puerto del SSR compilado. No era un fallo del código, pero se habría visto antes. La comprobación en local va antes del bloque del PR.
+  - **Capturas sin datos personales.** El repositorio es público y dos capturas de «Usuarios» enseñaban un email personal; hubo que recortarlas. Las capturas de la demo se hacen con las cuentas de demo.
+  - **Lo que salió bien:** desde H22, los tests de integración del backend se pasan antes de subir (183 en verde con un MySQL local, sin esperar a la CI), y la CI pasó a la primera en los cuatro PR del sprint.
+
 ## Decisiones
 
 - **Sprints numerados desde el 11**, siguiendo la fase 1, para que el tablero y los cierres no repitan nombres.
@@ -196,4 +219,5 @@ Terminado el 2026-12-07 con 11 de 11 puntos. Objetivo cumplido: `develop` se des
 - **`staging` en el primer sprint**, en lugar de al final como `prod` en la fase 1: desde aquí la demo de cada sprint se hace en `staging`.
 - **Los tests de seguridad se generan del contrato** (T19) en lugar de escribirse a mano ruta por ruta, porque el contrato ya dice los roles de cada operación.
 - **Velocidad tras el sprint 11** (2026-12-07): sigue en 13. El sprint terminó todo lo planificado (11 puntos), y uno completo no baja la velocidad.
+- **Velocidad tras el sprint 12** (2026-12-07): sigue en 13. El sprint terminó todo lo planificado (12 puntos).
 - **Release v0.2.0 al cerrar el sprint 17**, con k6 contra `staging` y los E2E por rol en verde; cumple el criterio de salida de la fase 2.
