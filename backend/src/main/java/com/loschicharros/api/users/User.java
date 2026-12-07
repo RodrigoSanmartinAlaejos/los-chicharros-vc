@@ -126,4 +126,8 @@ public class User extends Auditable {
   public boolean isActive() {
     return active;
   }
+
+  public boolean isDeleted() {
+    return deletedAt != null;
+  }
 }

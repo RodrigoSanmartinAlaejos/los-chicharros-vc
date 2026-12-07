@@ -16,6 +16,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
   },
   {
+    path: 'invitacion',
+    title: 'Crear tu contraseña',
+    loadComponent: () => import('./features/invitation/invitation').then((m) => m.Invitation),
+  },
+  {
     // Panel de gestión: con sesión y un rol de gestión (H09, H27). La API vuelve a comprobar cada
     // petición
     path: 'gestion',

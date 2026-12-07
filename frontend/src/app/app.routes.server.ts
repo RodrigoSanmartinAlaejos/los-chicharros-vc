@@ -8,6 +8,7 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
  */
 export const serverRoutes: ServerRoute[] = [
   { path: 'login', renderMode: RenderMode.Client },
+  { path: 'invitacion', renderMode: RenderMode.Client },
   { path: 'gestion', renderMode: RenderMode.Client },
   { path: 'gestion/**', renderMode: RenderMode.Client },
   { path: 'mi-area', renderMode: RenderMode.Client },
