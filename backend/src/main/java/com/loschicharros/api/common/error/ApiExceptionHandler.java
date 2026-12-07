@@ -159,8 +159,11 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
   @ExceptionHandler(ConflictException.class)
   ProblemDetail handleConflict(ConflictException ex, HttpServletRequest request) {
-    return withInstance(
-        ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage()), request);
+    var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+    if (ex.getField() != null) {
+      problem.setProperty("errors", List.of(new FieldViolation(ex.getField(), ex.getMessage())));
+    }
+    return withInstance(problem, request);
   }
 
   /**

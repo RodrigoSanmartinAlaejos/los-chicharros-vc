@@ -74,6 +74,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/matches/matches').then((m) => m.Matches),
       },
       {
+        path: 'usuarios',
+        title: 'Usuarios',
+        loadComponent: () => import('./features/admin/users/users').then((m) => m.Users),
+      },
+      {
         path: 'configuracion',
         title: 'Configuración',
         loadComponent: () =>

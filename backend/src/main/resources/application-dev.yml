@@ -20,6 +20,9 @@ spring:
 
 # Contraseña de los usuarios de demo (DemoPasswords). Vacía: no pueden entrar
 app:
+  # La web de pnpm start; con el SSR compilado, PUBLIC_URL=http://localhost:4000
+  web:
+    public-url: ${PUBLIC_URL:http://localhost:4200}
   demo:
     password: ${DEMO_PASSWORD:}
 

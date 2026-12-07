@@ -27,6 +27,9 @@ app:
   mail:
     sender: ${MAIL_SENDER:brevo}
     sandbox: true
+  # Enlaces de los emails (H22)
+  web:
+    public-url: ${PUBLIC_URL:https://los-chicharros-web-staging.onrender.com}
   # Contraseña de los usuarios de demo (DemoPasswords, T18). Vacía: no pueden entrar
   demo:
     password: ${DEMO_PASSWORD:}

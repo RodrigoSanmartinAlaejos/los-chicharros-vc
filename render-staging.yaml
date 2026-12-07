@@ -46,6 +46,9 @@ services:
         sync: false
       - key: PROXY_SECRET
         generateValue: true
+      # Web de los enlaces de los emails (H22); no es secreta
+      - key: PUBLIC_URL
+        value: https://los-chicharros-web-staging.onrender.com
 
   - type: web
     name: los-chicharros-web-staging

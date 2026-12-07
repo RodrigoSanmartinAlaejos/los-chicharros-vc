@@ -11,6 +11,8 @@ app:
   admin:
     email: admin@loschicharros.test
     password: contrasena-de-los-tests
+  web:
+    public-url: http://localhost:4200
   # Ni disco ni Cloudinary: las imágenes las guarda TempDirImageStorage en una carpeta temporal
   images:
     storage: test
