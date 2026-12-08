@@ -236,6 +236,24 @@ Terminado el 2026-12-08 con 13 de 13 puntos. Objetivo cumplido: se puede recuper
   - **El texto del login.** Sigue titulado «Panel de gestión · Acceso solo para el club», aunque desde H27 entra cualquier rol. Queda para H28, que cambia el panel por rol.
   - **Lo que salió bien:** las pruebas en local antes de cada PR encontraron dos fallos visuales que los tests no veían (un botón repetido en H24 y la ficha de H26 más ancha que la página), y la CI pasó a la primera en los cuatro PR. Las capturas ya no dependen de buscar a mano qué pantalla sacar: salen de la misma prueba.
 
+### Sprint 14: panel por rol
+
+Terminado el 2026-12-08 con 11 de 11 puntos. Objetivo cumplido: coordinación, comunicación y tesorería entran al panel y solo ven y tocan lo suyo, con un test por cada fila de la matriz.
+
+- **Demo:**
+  - **Panel según el rol (H28):** comunicación solo ve «Noticias», y crea, publica y retira noticias. Coordinación ve Equipos, Personas, Competiciones y Partidos, pero no la clasificación a mano, que sigue siendo del administrador. Tesorería llega al inicio del panel con el aviso de que sus cuotas y pagos llegarán más adelante. Quien escribe la ruta de una sección que no es suya ve «No tienes acceso a esta sección», con las suyas, sin cambiar de URL, y la API le responde 403. El login ya no dice «Panel de gestión · Acceso solo para el club», sino «Entrar», para cualquier cuenta.
+  - **El permiso, antes que el cuerpo:** al escribir el test de H28 salió que comunicación, al crear un partido con un cuerpo incompleto, recibía 400 con los campos del partido en vez de 403, porque Spring valida el cuerpo antes de comprobar el `@PreAuthorize`. Ahora un interceptor comprueba el permiso antes de leer el cuerpo, en toda la API.
+  - **Permisos desde el contrato (T19):** un test lee el contrato y, para cada una de las 53 operaciones con sesión que ya existen, llama sin sesión y con una cuenta de cada rol: 419 comprobaciones sin escribir ninguna a mano. Gracias al interceptor basta con un cuerpo vacío. Para comprobar que detecta errores, se abrieron a propósito las temporadas al coordinador y falló con «POST /seasons con COORDINATOR: esperaba 403 y llegó 400».
+
+  <img src="../assets/demos/sprint-14-panel-comunicacion-escritorio.png" width="640" alt="Demo del sprint 14: panel de comunicación, solo con la sección «Noticias»">
+  <img src="../assets/demos/sprint-14-panel-coordinacion-escritorio.png" width="640" alt="Demo del sprint 14: panel del coordinador en Competiciones, sin el enlace a la clasificación">
+  <img src="../assets/demos/sprint-14-sin-acceso-escritorio.png" width="640" alt="Demo del sprint 14: «No tienes acceso a esta sección» al abrir la configuración como coordinador">
+
+- **Qué mejorar:**
+  - **Confirmar el alcance antes de empezar.** Se pidió «el cierre» cuando aún faltaba T19. Se preguntó antes de cerrar con 8 de 11 puntos, y el sprint terminó completo. Ante una petición que se salta trabajo pendiente, se confirma primero.
+  - **El contrato, fiel al código.** `GET /news` está en el contrato como operación con sesión, pero es pública para las noticias publicadas; el test la trata como caso aparte. Las operaciones con un token opcional se marcarán así en el contrato cuando se toque esa ruta.
+  - **Lo que salió bien:** un fallo encontrado por un test (la validación antes que el permiso) se arregló de raíz en vez de esquivarlo, y eso simplificó la tarea siguiente. La CI pasó a la primera en los dos PR.
+
 ## Decisiones
 
 - **Sprints numerados desde el 11**, siguiendo la fase 1, para que el tablero y los cierres no repitan nombres.
@@ -246,4 +264,6 @@ Terminado el 2026-12-08 con 13 de 13 puntos. Objetivo cumplido: se puede recuper
 - **Velocidad tras el sprint 11** (2026-12-07): sigue en 13. El sprint terminó todo lo planificado (11 puntos), y uno completo no baja la velocidad.
 - **Velocidad tras el sprint 12** (2026-12-07): sigue en 13. El sprint terminó todo lo planificado (12 puntos).
 - **Velocidad tras el sprint 13** (2026-12-08): sigue en 13. El sprint terminó todo lo planificado (13 puntos).
+- **Velocidad tras el sprint 14** (2026-12-08): sigue en 13. El sprint terminó todo lo planificado (11 puntos).
+- **El permiso se comprueba antes que el cuerpo** (2026-12-08, H28): un interceptor adelanta el `@PreAuthorize` para que una cuenta sin permiso reciba siempre 403 y no los errores de validación. Por eso los tests de permisos (T19) mandan un cuerpo vacío.
 - **Release v0.2.0 al cerrar el sprint 17**, con k6 contra `staging` y los E2E por rol en verde; cumple el criterio de salida de la fase 2.
