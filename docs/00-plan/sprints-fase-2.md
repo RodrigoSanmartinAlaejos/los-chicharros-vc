@@ -1,6 +1,6 @@
 # Plan de sprints de la fase 2
 
-Última revisión: 2026-12-07.
+Última revisión: 2026-12-08.
 
 Cómo se reparte el trabajo de la fase 2 (autenticación y roles) en sprints de dos semanas, sin fechas. Es el entregable del paso 12 de la planificación de la fase 2. Las historias están en [historias de la fase 2](../02-requisitos/historias-fase-2.md); las tareas técnicas, que no son historias, se describen [más abajo](#tareas-técnicas) y se crean como issues con la plantilla de tarea técnica. La numeración de los sprints sigue la de la [fase 1](sprints-fase-1.md).
 
@@ -211,6 +211,31 @@ Terminado el 2026-12-07 con 12 de 12 puntos. Objetivo cumplido: cualquier rol en
   - **Capturas sin datos personales.** El repositorio es público y dos capturas de «Usuarios» enseñaban un email personal; hubo que recortarlas. Las capturas de la demo se hacen con las cuentas de demo.
   - **Lo que salió bien:** desde H22, los tests de integración del backend se pasan antes de subir (183 en verde con un MySQL local, sin esperar a la CI), y la CI pasó a la primera en los cuatro PR del sprint.
 
+### Sprint 13: contraseñas, usuarios y perfil
+
+Terminado el 2026-12-08 con 13 de 13 puntos. Objetivo cumplido: se puede recuperar la contraseña, el administrador gestiona las cuentas y sus roles, y cada uno mantiene sus datos.
+
+- **Demo:**
+  - **Recuperar la contraseña (H24):** el login tiene «¿Has olvidado tu contraseña?». La página responde siempre lo mismo, exista o no la cuenta, y a una cuenta activa le llega un enlace que dura 1 hora. Al poner la contraseña nueva se cierran todas sus sesiones y vuelve al login con el aviso «Contraseña cambiada».
+  - **Aviso de intentos fallidos (H25):** el quinto fallo seguido, el que bloquea ese acceso 15 minutos, envía un email al titular con la hora (de Canarias) y un botón para cambiar la contraseña. No lleva la IP y llega como mucho uno cada 15 minutos aunque los intentos vengan de varios sitios. La respuesta del login no cambia.
+  - **Gestionar cuentas (H26):** **Usuarios** busca por nombre o email sin distinguir tildes y filtra por rol. La ficha de cada cuenta (wireframe 17) cambia el email y los roles, reenvía la invitación y desactiva o activa la cuenta. Desactivarla cierra sus sesiones al momento, y un rol nuevo vale desde su siguiente entrada. El club no se puede quedar sin administrador activo, y el rol de tutor no se toca a mano. También quedó arreglado lo visto en `staging` en el sprint 12: los emails ya no se cortan a mitad de palabra y la insignia «Invitación pendiente» va en una línea.
+  - **Mi perfil (H29):** «Mi área» tiene pestañas, y en «Perfil» cada uno ve su nombre y su email, cambia su teléfono y su consentimiento de imagen, y cambia la contraseña escribiendo la actual. Al cambiarla, las sesiones de los demás dispositivos se cierran y la de este sigue abierta. El teléfono (`V17`) también está en el panel de Personas y nunca sale en la web pública.
+  - **Cómo se probó:** cada historia se probó de punta a punta en local antes de su PR, con las cuentas de demo, un buzón de pruebas y Chrome, y desde ahí salieron las capturas. Las de sesiones se hicieron con dos ventanas: el administrador desactiva al socio mientras este tiene la sesión abierta, y el socio cambia la contraseña en el móvil mientras sigue dentro en el portátil.
+
+  <img src="../assets/demos/sprint-13-recuperar-escritorio.png" width="640" alt="Demo del sprint 13: página «Recuperar la contraseña» tras pedir el enlace">
+  <img src="../assets/demos/sprint-13-email-recuperar-escritorio.png" width="640" alt="Demo del sprint 13: email con el enlace para poner una contraseña nueva">
+  <img src="../assets/demos/sprint-13-login-cambiada-escritorio.png" width="640" alt="Demo del sprint 13: login con el aviso «Contraseña cambiada»">
+  <img src="../assets/demos/sprint-13-email-intentos-escritorio.png" width="640" alt="Demo del sprint 13: email de aviso de intentos fallidos con la hora y el botón «Cambiar mi contraseña»">
+  <img src="../assets/demos/sprint-13-usuarios-buscar-escritorio.png" width="640" alt="Demo del sprint 13: lista de usuarios buscando «herrera», con roles y una invitación pendiente">
+  <img src="../assets/demos/sprint-13-usuario-ficha-escritorio.png" width="640" alt="Demo del sprint 13: ficha de una cuenta con el email repetido marcado, la invitación reenviada y «Desactivar cuenta»">
+  <img src="../assets/demos/sprint-13-perfil-movil.png" width="320" alt="Demo del sprint 13: «Mi perfil» en el móvil con los datos guardados y el error de la contraseña actual">
+
+- **Qué mejorar:**
+  - **Revisar las cookies al diseñar.** El issue de H29 pedía conservar «la sesión de la cookie de esta petición», pero la cookie de refresco solo viaja a `/api/v1/auth` y no llega a `/api/v1/me/password`. Además, revocar las demás sesiones habría hecho que la detección de tokens reutilizados cerrase también la nueva. Se resolvió borrando todas las sesiones y abriendo una nueva para este navegador, con el mismo resultado para el usuario. Al diseñar algo que toca la sesión, se mira antes a qué rutas llega cada cookie.
+  - **Un parámetro con un valor que no existe.** Hasta H26, `?role=CAPITAN` (o un id que no es un número) daba un 400 sin decir qué campo fallaba. Ahora vale para toda la API, pero salió por casualidad al escribir un criterio de aceptación: conviene probar los valores no válidos de cada filtro nuevo.
+  - **El texto del login.** Sigue titulado «Panel de gestión · Acceso solo para el club», aunque desde H27 entra cualquier rol. Queda para H28, que cambia el panel por rol.
+  - **Lo que salió bien:** las pruebas en local antes de cada PR encontraron dos fallos visuales que los tests no veían (un botón repetido en H24 y la ficha de H26 más ancha que la página), y la CI pasó a la primera en los cuatro PR. Las capturas ya no dependen de buscar a mano qué pantalla sacar: salen de la misma prueba.
+
 ## Decisiones
 
 - **Sprints numerados desde el 11**, siguiendo la fase 1, para que el tablero y los cierres no repitan nombres.
@@ -220,4 +245,5 @@ Terminado el 2026-12-07 con 12 de 12 puntos. Objetivo cumplido: cualquier rol en
 - **Los tests de seguridad se generan del contrato** (T19) en lugar de escribirse a mano ruta por ruta, porque el contrato ya dice los roles de cada operación.
 - **Velocidad tras el sprint 11** (2026-12-07): sigue en 13. El sprint terminó todo lo planificado (11 puntos), y uno completo no baja la velocidad.
 - **Velocidad tras el sprint 12** (2026-12-07): sigue en 13. El sprint terminó todo lo planificado (12 puntos).
+- **Velocidad tras el sprint 13** (2026-12-08): sigue en 13. El sprint terminó todo lo planificado (13 puntos).
 - **Release v0.2.0 al cerrar el sprint 17**, con k6 contra `staging` y los E2E por rol en verde; cumple el criterio de salida de la fase 2.
