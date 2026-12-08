@@ -1,4 +1,4 @@
-// Lo propio de la pantalla de usuarios: alta con buscador de personas, roles y estado. El resto, en
+// Lo propio de la pantalla de usuarios: filtros, alta con buscador de personas, roles y estado. El resto, en
 // shared/admin/crud-panel.scss.
 
 .page-header h1 {
@@ -89,8 +89,40 @@
   color: var(--color-text-secondary);
 }
 
+// break-word, no anywhere: así la columna se ensancha para el email y solo lo parte si no cabe
 .email {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+.badge {
+  white-space: nowrap;
+}
+
+.name {
+  color: inherit;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.filters__search {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
+
+.filters__role {
+  flex: 0 1 14rem;
+}
+
+.count {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
 }
 
 .tags {

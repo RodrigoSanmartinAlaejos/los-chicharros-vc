@@ -93,6 +93,22 @@ public class User extends Auditable {
     this.passwordHash = passwordHash;
   }
 
+  /** Cambia el email, que se guarda normalizado (H26). */
+  public void changeEmail(String email) {
+    this.email = normalizeEmail(email);
+  }
+
+  /** Activa o desactiva la cuenta. Desactivada, no puede entrar ni renovar la sesión (H26). */
+  public void setActive(boolean active) {
+    this.active = active;
+  }
+
+  /** Deja exactamente esos roles: quita los que sobran y añade los que faltan (H26). */
+  public void replaceRoles(Set<Role> newRoles) {
+    roles.removeIf(userRole -> !newRoles.contains(userRole.getRole()));
+    newRoles.forEach(this::addRole);
+  }
+
   /** Añade el rol si aún no lo tiene. */
   public void addRole(Role role) {
     if (!getRoles().contains(role)) {

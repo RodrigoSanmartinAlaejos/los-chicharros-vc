@@ -1,16 +1,15 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import {
-  AbstractControl,
   FormControl,
   FormGroup,
   NonNullableFormBuilder,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
+import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { ROLE_LABELS, Role } from '../../../core/auth/roles';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
 import { formatClubDateText } from '../../../shared/club-time';
@@ -19,43 +18,28 @@ import { PeopleApi } from '../people/people.api';
 import { Person } from '../people/people.models';
 import { UsersApi } from './users.api';
 import { User } from './users.models';
+import { ASSIGNABLE_ROLES, ageOn, someRole } from './users.shared';
 
 /** Edad desde la que una persona puede tener cuenta (RNF-19). */
 const ADULT_AGE = 18;
 
-/** Roles que se ponen a mano, en el orden del wireframe. `GUARDIAN` lo dan las tutelas. */
-const ASSIGNABLE_ROLES: readonly Role[] = [
-  'MEMBER',
-  'COACH',
-  'COORDINATOR',
-  'COMMUNICATIONS',
-  'TREASURER',
-  'ADMIN',
-];
+export { ageOn } from './users.shared';
 
-/** Al menos un rol marcado. */
-function someRole(group: AbstractControl): ValidationErrors | null {
-  return Object.values(group.value as Record<string, boolean>).some(Boolean)
-    ? null
-    : { required: true };
-}
-
-/** Años cumplidos hoy por alguien nacido ese día (AAAA-MM-DD). */
-export function ageOn(iso: string, today = new Date()): number {
-  const [year, month, day] = iso.split('-').map(Number);
-  const birthdayPassed =
-    today.getMonth() + 1 > month || (today.getMonth() + 1 === month && today.getDate() >= day);
-  return today.getFullYear() - year - (birthdayPassed ? 0 : 1);
+/** Lo que pide el listado: texto buscado, rol y página. */
+interface Query {
+  search: string;
+  role: Role | null;
+  page: number;
 }
 
 /**
  * Cuentas del club (H22, wireframe 16): lista con roles y estado, alta de una cuenta para una
- * persona adulta con invitación por email, y «Reenviar invitación» en las pendientes. H26 añadirá la
- * búsqueda, los filtros y la ficha de cada cuenta.
+ * persona adulta con invitación por email, y «Reenviar invitación» en las pendientes. Desde H26, con
+ * búsqueda por nombre o email, filtro por rol y enlace a la ficha de cada cuenta.
  */
 @Component({
   selector: 'cv-users',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './users.html',
   styleUrls: ['../../../shared/admin/crud-panel.scss', './users.scss'],
 })
@@ -63,7 +47,8 @@ export class Users implements OnInit {
   private readonly api = inject(UsersApi);
   private readonly people = inject(PeopleApi);
   private readonly fb = inject(NonNullableFormBuilder);
-  private page = 0;
+  private readonly queries = new Subject<Query>();
+  private query: Query = { search: '', role: null, page: 0 };
 
   protected readonly roleLabels = ROLE_LABELS;
   protected readonly assignableRoles = ASSIGNABLE_ROLES;
@@ -74,6 +59,12 @@ export class Users implements OnInit {
   /** Aviso visible tras crear una cuenta o reenviar una invitación. */
   protected readonly success = signal<string | null>(null);
   protected readonly resendingId = signal<number | null>(null);
+  /** Búsqueda y filtro de la lista. */
+  protected readonly filterControl = new FormControl('', { nonNullable: true });
+  protected readonly roleControl = new FormControl<Role | null>(null);
+  protected readonly allRoles = Object.keys(ROLE_LABELS) as Role[];
+  /** Si la lista mostrada es de una búsqueda o un filtro (para el mensaje de «ninguna»). */
+  protected readonly filtered = signal(false);
 
   // Alta: buscar a la persona, escribir el email y marcar los roles
   protected readonly formOpen = signal(false);
@@ -92,6 +83,37 @@ export class Users implements OnInit {
   });
 
   constructor() {
+    // switchMap descarta la respuesta de una búsqueda anterior que llegue tarde
+    this.queries
+      .pipe(
+        switchMap((query) =>
+          this.api.list(query.page, query.search, query.role).pipe(
+            map((page) => ({ query, page })),
+            catchError(() => of({ query, page: null })),
+          ),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe(({ query, page }) => {
+        if (page === null) {
+          this.status.set('error');
+          return;
+        }
+        this.result.set(page);
+        this.filtered.set(query.search !== '' || query.role !== null);
+        this.status.set('ready');
+      });
+    this.filterControl.valueChanges
+      .pipe(
+        debounceTime(300),
+        map((text) => text.trim()),
+        distinctUntilChanged(),
+        takeUntilDestroyed(),
+      )
+      .subscribe((search) => this.go({ ...this.query, search, page: 0 }));
+    this.roleControl.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((role) => this.go({ ...this.query, role: role || null, page: 0 }));
     this.searchControl.valueChanges
       .pipe(
         debounceTime(300),
@@ -114,19 +136,17 @@ export class Users implements OnInit {
     this.load();
   }
 
-  protected load(page = this.page): void {
-    this.page = page;
+  protected load(page = this.query.page): void {
+    this.go({ ...this.query, page });
+  }
+
+  private go(query: Query): void {
+    this.query = query;
     this.listError.set(null);
-    if (this.result() === null) {
+    if (this.status() === 'error' || this.result() === null) {
       this.status.set('loading');
     }
-    this.api.list(page).subscribe({
-      next: (result) => {
-        this.result.set(result);
-        this.status.set('ready');
-      },
-      error: () => this.status.set('error'),
-    });
+    this.queries.next(query);
   }
 
   protected startCreate(): void {
