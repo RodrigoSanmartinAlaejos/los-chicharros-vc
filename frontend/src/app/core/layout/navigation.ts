@@ -28,22 +28,41 @@ export interface AdminNavItem extends NavItem {
 }
 
 /**
- * Menú lateral del panel de gestión. Cada historia añade su sección al crear su pantalla (orden de
- * los wireframes: noticias, equipos, personas, competiciones, partidos, clasificaciones, usuarios,
- * configuración). Hasta H28 todas son solo del administrador, como en la API; «Usuarios» lo será
- * siempre (H22).
+ * Menú lateral del panel de gestión, con los roles de cada sección (matriz de permisos, H28): los
+ * mismos que pide la API (`x-roles` del contrato). Orden de los wireframes: noticias, equipos,
+ * personas, competiciones, partidos, usuarios y configuración. El tesorero aún no tiene ninguna.
  */
 export const ADMIN_NAV: readonly AdminNavItem[] = [
-  { path: '/gestion/noticias', label: 'Noticias', roles: ['ADMIN'] },
-  { path: '/gestion/equipos', label: 'Equipos', roles: ['ADMIN'] },
-  { path: '/gestion/personas', label: 'Personas', roles: ['ADMIN'] },
-  { path: '/gestion/competiciones', label: 'Competiciones', roles: ['ADMIN'] },
-  { path: '/gestion/partidos', label: 'Partidos', roles: ['ADMIN'] },
+  { path: '/gestion/noticias', label: 'Noticias', roles: ['COMMUNICATIONS', 'ADMIN'] },
+  { path: '/gestion/equipos', label: 'Equipos', roles: ['COORDINATOR', 'ADMIN'] },
+  { path: '/gestion/personas', label: 'Personas', roles: ['COORDINATOR', 'ADMIN'] },
+  { path: '/gestion/competiciones', label: 'Competiciones', roles: ['COORDINATOR', 'ADMIN'] },
+  { path: '/gestion/partidos', label: 'Partidos', roles: ['COORDINATOR', 'ADMIN'] },
   { path: '/gestion/usuarios', label: 'Usuarios', roles: ['ADMIN'] },
   { path: '/gestion/configuracion', label: 'Configuración', roles: ['ADMIN'] },
 ];
 
+/**
+ * Pantallas del panel que piden menos roles que su sección: la clasificación a mano está dentro de
+ * «Competiciones», pero solo la edita el administrador (`PUT /competitions/{id}/standings`).
+ */
+const ADMIN_ONLY_PAGES: readonly RegExp[] = [/^\/gestion\/competiciones\/[^/]+\/clasificacion/];
+
 /** Secciones del panel que permiten esos roles, en el orden del menú. */
 export function adminNavFor(roles: readonly Role[]): AdminNavItem[] {
   return ADMIN_NAV.filter((item) => item.roles.some((role) => roles.includes(role)));
+}
+
+/**
+ * Roles que pide una URL del panel, o `null` si vale cualquier rol de gestión (el inicio y la
+ * página de «sin acceso»). Una sección cubre también sus subrutas: `/gestion/usuarios/7` pide lo
+ * mismo que `/gestion/usuarios`.
+ */
+export function rolesForAdminUrl(url: string): readonly Role[] | null {
+  const path = url.split(/[?#]/)[0];
+  if (ADMIN_ONLY_PAGES.some((page) => page.test(path))) {
+    return ['ADMIN'];
+  }
+  const section = ADMIN_NAV.find((item) => path === item.path || path.startsWith(item.path + '/'));
+  return section?.roles ?? null;
 }

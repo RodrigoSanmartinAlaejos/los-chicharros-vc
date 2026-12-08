@@ -74,7 +74,7 @@ class TeamController {
     return teams.findById(id);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Crear un equipo")
   @PostMapping
   ResponseEntity<TeamResponse> create(@Valid @RequestBody TeamRequest request) {
@@ -87,14 +87,14 @@ class TeamController {
     return ResponseEntity.created(location).body(created);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Sustituir un equipo")
   @PutMapping("/{id}")
   TeamResponse update(@PathVariable Long id, @Valid @RequestBody TeamRequest request) {
     return teams.update(id, request);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(
       summary = "Borrar un equipo",
       description = "409 si tiene registros que dependen de él.")
@@ -104,7 +104,7 @@ class TeamController {
     return ResponseEntity.noContent().build();
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(
       summary = "Añadir una persona a la plantilla",
       description = "409 si la persona ya está con ese tipo o el dorsal está ocupado.")
@@ -122,7 +122,7 @@ class TeamController {
 
   // PATCH y el DELETE de la plantilla no siguen la tabla de la convención: el cambio de dorsal
   // puede dar 409 y quitar a alguien nunca lo da
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Cambiar dorsal o posición")
   @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
@@ -138,7 +138,7 @@ class TeamController {
     return roster.change(id, membershipId, request);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Quitar de la plantilla")
   @ApiResponse(responseCode = "204", description = "Sin contenido")
   @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
@@ -151,7 +151,7 @@ class TeamController {
   }
 
   // Subir una imagen no sigue la tabla de la convención: 413 si pasa de 5 MB, nunca 409
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.IMAGE_EDITORS)
   @Operation(summary = "Subir el escudo o la foto de un equipo")
   @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
@@ -169,7 +169,7 @@ class TeamController {
   }
 
   // Quitar la imagen no choca con nada: 204 aunque no tuviera, nunca 409
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.IMAGE_EDITORS)
   @Operation(summary = "Quitar el escudo o la foto de un equipo")
   @ApiResponse(responseCode = "204", description = "Sin contenido")
   @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")

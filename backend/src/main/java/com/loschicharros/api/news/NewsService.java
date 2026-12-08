@@ -57,20 +57,22 @@ public class NewsService {
   }
 
   /**
-   * Página de noticias. Sin sesión de administrador solo se pueden pedir las publicadas, que por
-   * defecto van de la más reciente a la más antigua; los borradores, por la última edición, y todas
-   * juntas, por la fecha de alta.
+   * Página de noticias. Sin sesión de comunicación o administración solo se pueden pedir las
+   * publicadas, que por defecto van de la más reciente a la más antigua; los borradores, por la
+   * última edición, y todas juntas, por la fecha de alta.
    *
    * @throws InvalidFieldException si el estado no existe o se pide ordenar por otro campo
-   * @throws AccessDeniedException si pide borradores o todas sin ser administrador
+   * @throws AccessDeniedException si pide borradores o todas sin ser de comunicación ni
+   *     administrador
    */
   public PageResponse<NewsSummary> search(
-      NewsType type, Boolean featured, String status, boolean admin, Pageable pageable) {
+      NewsType type, Boolean featured, String status, boolean editor, Pageable pageable) {
     if (!STATUSES.contains(status)) {
       throw new InvalidFieldException("status", "Tiene que ser published, draft o all");
     }
-    if (!admin && !"published".equals(status)) {
-      throw new AccessDeniedException("Los borradores solo los ve el administrador");
+    if (!editor && !"published".equals(status)) {
+      throw new AccessDeniedException(
+          "Los borradores solo los ven comunicación y el administrador");
     }
     var page =
         news.search(type, featured, status, now(), withDefaultSort(pageable, defaultSort(status)));

@@ -1,8 +1,9 @@
 package com.loschicharros.api.security;
 
 /**
- * Nombres de rol para {@code @PreAuthorize}. Los roles de una cuenta están en {@link
- * com.loschicharros.api.users.Role}; hasta H28 todo el panel es solo del administrador.
+ * Nombres de rol y expresiones para {@code @PreAuthorize}, una por área de la matriz de permisos
+ * (H28). Coinciden con los {@code x-roles} del contrato, que comprueba {@code ContractRolesIT}. Los
+ * roles de una cuenta están en {@link com.loschicharros.api.users.Role}.
  */
 public final class Roles {
 
@@ -12,8 +13,33 @@ public final class Roles {
   /** Cualquier cuenta con sesión, tenga el rol que tenga (H29, «Mi cuenta»). */
   public static final String AUTHENTICATED = "isAuthenticated()";
 
-  /** Expresión para {@code @PreAuthorize} de las acciones solo del administrador. */
+  /** Rol de comunicación (noticias, H28). */
+  public static final String COMMUNICATIONS = "COMMUNICATIONS";
+
+  /** Rol del coordinador deportivo (personas, equipos y competición, H28). */
+  public static final String COORDINATOR = "COORDINATOR";
+
+  /**
+   * Expresión para {@code @PreAuthorize} de las acciones solo del administrador: temporadas,
+   * categorías, instalaciones, clasificación a mano y usuarios.
+   */
   public static final String ONLY_ADMIN = "hasRole('" + ADMIN + "')";
+
+  /** Noticias y sus imágenes: comunicación y administrador (matriz de permisos, H28). */
+  public static final String NEWS_EDITORS = "hasAnyRole('" + COMMUNICATIONS + "', '" + ADMIN + "')";
+
+  /**
+   * Personas, equipos, plantillas, competiciones, jornadas y partidos: coordinador y administrador
+   * (matriz de permisos, H28).
+   */
+  public static final String SPORTS_MANAGERS = "hasAnyRole('" + COORDINATOR + "', '" + ADMIN + "')";
+
+  /**
+   * La foto de una persona y el escudo de un equipo: coordinador, comunicación y administrador (el
+   * entrenador, solo los de sus equipos, llegará con H33).
+   */
+  public static final String IMAGE_EDITORS =
+      "hasAnyRole('" + COORDINATOR + "', '" + COMMUNICATIONS + "', '" + ADMIN + "')";
 
   private Roles() {}
 }
