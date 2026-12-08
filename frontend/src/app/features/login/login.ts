@@ -23,6 +23,9 @@ export class Login {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
+  /** Viene de poner una contraseña nueva (H24). */
+  protected readonly passwordChanged =
+    this.route.snapshot.queryParamMap.get('contrasena') === 'cambiada';
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = inject(NonNullableFormBuilder).group({

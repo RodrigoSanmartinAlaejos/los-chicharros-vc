@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!--/* Recuperar la contraseña (H24): la envía PasswordResetMail. */-->
+<html lang="es" xmlns:th="http://www.thymeleaf.org" th:replace="~{base :: layout(~{::contenido})}">
+  <body>
+    <table>
+      <tr th:fragment="contenido">
+        <td
+          style="
+            padding: 24px;
+            color: #0f2a36;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 16px;
+            line-height: 24px;
+          "
+        >
+          <h1 style="margin: 0 0 12px; color: #12394a; font-size: 22px">
+            Hola<span th:if="${!#strings.isEmpty(nombre)}" th:text="|, ${nombre}|">, Lucía</span>
+          </h1>
+          <p style="margin: 0 0 16px">
+            Has pedido cambiar la contraseña de tu cuenta en la web de Los Chicharros V.C. Para
+            poner una nueva, pulsa el botón:
+          </p>
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 0 0 16px">
+            <tr>
+              <td style="background-color: #c9a66b; border-radius: 4px">
+                <a
+                  th:href="${enlace}"
+                  href="#"
+                  style="
+                    display: inline-block;
+                    padding: 12px 20px;
+                    color: #0f2a36;
+                    font-weight: bold;
+                    text-decoration: none;
+                  "
+                  >Poner una contraseña nueva</a
+                >
+              </td>
+            </tr>
+          </table>
+          <p style="margin: 0 0 16px">
+            El enlace caduca el <strong th:text="${caduca}">14 de diciembre a las 13:20</strong> (hora
+            de Canarias) y solo sirve una vez. Al cambiarla se cerrarán tus sesiones abiertas.
+          </p>
+          <p style="margin: 0 0 8px; font-size: 14px; color: #4a5b63">
+            Si el botón no funciona, copia este enlace en el navegador:
+          </p>
+          <p style="margin: 0 0 16px; font-size: 14px; word-break: break-all">
+            <a th:href="${enlace}" th:text="${enlace}" href="#" style="color: #12394a">enlace</a>
+          </p>
+          <p style="margin: 0; font-size: 14px; color: #4a5b63">
+            Si no lo has pedido tú, ignora este email: tu contraseña no cambia.
+          </p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

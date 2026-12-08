@@ -140,4 +140,18 @@ describe('Login', () => {
 
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex, nofollow');
   });
+
+  it('enlaza a la recuperación de la contraseña', async () => {
+    const { page } = await render();
+
+    expect(page.querySelector('a[href="/recuperar-contrasena"]')?.textContent).toContain(
+      '¿Has olvidado tu contraseña?',
+    );
+  });
+
+  it('avisa de que la contraseña se cambió al llegar desde la recuperación', async () => {
+    const { page } = await render('/login?contrasena=cambiada');
+
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Contraseña cambiada');
+  });
 });

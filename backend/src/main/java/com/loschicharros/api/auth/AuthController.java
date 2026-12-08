@@ -3,6 +3,8 @@ package com.loschicharros.api.auth;
 import com.loschicharros.api.auth.dto.AccessTokenResponse;
 import com.loschicharros.api.auth.dto.InvitationAcceptRequest;
 import com.loschicharros.api.auth.dto.LoginRequest;
+import com.loschicharros.api.auth.dto.PasswordResetConfirmRequest;
+import com.loschicharros.api.auth.dto.PasswordResetRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -47,10 +49,13 @@ class AuthController {
   private static final String TOO_MANY_REQUESTS = "#/components/responses/TooManyRequests";
 
   private final AuthService service;
+  private final PasswordResetService passwordReset;
   private final SessionProperties session;
 
-  AuthController(AuthService service, SessionProperties session) {
+  AuthController(
+      AuthService service, PasswordResetService passwordReset, SessionProperties session) {
     this.service = service;
+    this.passwordReset = passwordReset;
     this.session = session;
   }
 
@@ -89,6 +94,35 @@ class AuthController {
   ResponseEntity<AccessTokenResponse> acceptInvitation(
       @Valid @RequestBody InvitationAcceptRequest request) {
     return withCookie(service.acceptInvitation(request));
+  }
+
+  @Operation(
+      summary = "Pedir la recuperación de la contraseña",
+      description =
+          "Si el email tiene una cuenta activa, le envía un enlace de una hora. La respuesta es"
+              + " siempre 202, exista o no la cuenta (RNF-38). H24.")
+  @ApiResponse(responseCode = "202", description = "Petición recibida")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "429", ref = TOO_MANY_REQUESTS)
+  @PostMapping("/password-reset")
+  ResponseEntity<Void> requestPasswordReset(@Valid @RequestBody PasswordResetRequest request) {
+    passwordReset.request(request.email());
+    return ResponseEntity.accepted().build();
+  }
+
+  @Operation(
+      summary = "Poner una contraseña nueva",
+      description =
+          "Recibe el token del enlace y la contraseña nueva. Cierra todas las sesiones abiertas de"
+              + " la cuenta. Un token caducado, usado o que no existe da 400 en `token`. H24.")
+  @ApiResponse(responseCode = "204", description = "Contraseña cambiada")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "429", ref = TOO_MANY_REQUESTS)
+  @PostMapping("/password-reset/confirm")
+  ResponseEntity<Void> confirmPasswordReset(
+      @Valid @RequestBody PasswordResetConfirmRequest request) {
+    passwordReset.confirm(request);
+    return ResponseEntity.noContent().build();
   }
 
   @Operation(

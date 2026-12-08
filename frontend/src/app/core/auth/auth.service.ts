@@ -86,6 +86,16 @@ export class AuthService {
       .pipe(map((response) => this.start(response)));
   }
 
+  /** Pide un enlace para recuperar la contraseña. La API responde 202 exista o no la cuenta (H24). */
+  requestPasswordReset(email: string): Observable<void> {
+    return this.http.post<void>('/api/v1/auth/password-reset', { email });
+  }
+
+  /** Pone la contraseña nueva desde el enlace. No inicia la sesión: se entra después (H24). */
+  confirmPasswordReset(token: string, password: string): Observable<void> {
+    return this.http.post<void>('/api/v1/auth/password-reset/confirm', { token, password });
+  }
+
   /**
    * Pide un access token nuevo con la cookie de refresco. Devuelve `true` si lo consigue; si no,
    * cierra la sesión en memoria y devuelve `false`. Nunca falla.
