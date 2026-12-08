@@ -31,6 +31,7 @@ public class AuthService {
   private final RefreshTokenService refreshTokens;
   private final LoginAttempts attempts;
   private final AccountTokenService accountTokens;
+  private final FailedLoginAlert failedLoginAlert;
 
   /**
    * Hash con el que se compara cuando el email no existe, para que la respuesta tarde lo mismo y no
@@ -44,13 +45,15 @@ public class AuthService {
       TokenService tokens,
       RefreshTokenService refreshTokens,
       LoginAttempts attempts,
-      AccountTokenService accountTokens) {
+      AccountTokenService accountTokens,
+      FailedLoginAlert failedLoginAlert) {
     this.users = users;
     this.passwordEncoder = passwordEncoder;
     this.tokens = tokens;
     this.refreshTokens = refreshTokens;
     this.attempts = attempts;
     this.accountTokens = accountTokens;
+    this.failedLoginAlert = failedLoginAlert;
     this.dummyHash = passwordEncoder.encode("contraseña-que-nunca-coincide");
   }
 
@@ -76,7 +79,10 @@ public class AuthService {
       throw new InvalidCredentialsException();
     }
     if (user.isEmpty() || !matches || !user.get().canLogIn()) {
-      attempts.recordFailure(email, ip);
+      if (attempts.recordFailure(email, ip)) {
+        // Solo se avisa a una cuenta que puede entrar: sin cuenta o pendiente, no hay a quién
+        user.filter(User::canLogIn).ifPresent(failedLoginAlert::send);
+      }
       log.info("Login fallido");
       throw new InvalidCredentialsException();
     }
