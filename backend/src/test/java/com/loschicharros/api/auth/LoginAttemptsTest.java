@@ -34,6 +34,16 @@ class LoginAttemptsTest {
   }
 
   @Test
+  void shouldSayWhichFailureBlocks() {
+    for (var i = 0; i < 4; i++) {
+      assertThat(attempts.recordFailure("a@b.es", "1.1.1.1")).isFalse();
+    }
+
+    assertThat(attempts.recordFailure("a@b.es", "1.1.1.1")).isTrue();
+    assertThat(attempts.recordFailure("a@b.es", "1.1.1.1")).isFalse();
+  }
+
+  @Test
   void shouldForgetOldFailures() {
     for (var i = 0; i < 4; i++) {
       attempts.recordFailure("a@b.es", "1.1.1.1");

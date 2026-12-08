@@ -1,0 +1,13 @@
+Hola[# th:if="${!#strings.isEmpty(nombre)}"], [(${nombre})][/]
+
+Alguien ha intentado entrar en tu cuenta de la web de Los Chicharros V.C. con una contraseña
+equivocada varias veces seguidas, la última el [(${cuando})] (hora de Canarias). Por seguridad,
+hemos bloqueado ese acceso durante 15 minutos.
+
+Si has sido tú, espera un poco y vuelve a probar. Si no, cambia tu contraseña aquí:
+
+[(${enlace})]
+
+Tu contraseña no ha cambiado y nadie ha entrado en tu cuenta. Este aviso se envía como mucho una
+vez cada 15 minutos.
+[# th:insert="~{pie}" /]
