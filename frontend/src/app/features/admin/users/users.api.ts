@@ -1,28 +1,50 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { Role } from '../../../core/auth/roles';
 import { Page } from '../../../shared/page';
-import { User, UserCreateRequest } from './users.models';
+import { User, UserCreateRequest, UserPatchRequest } from './users.models';
 
 const URL = '/api/v1/admin/users';
 
 /** Cuentas por página en el panel. */
 export const USERS_PAGE_SIZE = 20;
 
-/** Cuentas del club (H22). Todas las operaciones son solo del administrador. */
+/** Cuentas del club (H22, H26). Todas las operaciones son solo del administrador. */
 @Injectable({ providedIn: 'root' })
 export class UsersApi {
   private readonly http = inject(HttpClient);
 
-  /** Página de cuentas, por email. */
-  list(page: number): Observable<Page<User>> {
-    const params = new HttpParams().set('page', page).set('size', USERS_PAGE_SIZE);
+  /** Página de cuentas, por email, con el texto en el nombre o el email y con ese rol. */
+  list(page: number, search = '', role: Role | null = null): Observable<Page<User>> {
+    let params = new HttpParams().set('page', page).set('size', USERS_PAGE_SIZE);
+    if (search) {
+      params = params.set('search', search);
+    }
+    if (role) {
+      params = params.set('role', role);
+    }
     return this.http.get<Page<User>>(URL, { params });
+  }
+
+  /** Una cuenta, para su ficha. */
+  get(id: number): Observable<User> {
+    return this.http.get<User>(`${URL}/${id}`);
   }
 
   /** Crea la cuenta sin contraseña y envía la invitación. */
   create(request: UserCreateRequest): Observable<User> {
     return this.http.post<User>(URL, request);
+  }
+
+  /** Cambia el email o la activa y desactiva (desactivar cierra sus sesiones). */
+  update(id: number, request: UserPatchRequest): Observable<User> {
+    return this.http.patch<User>(`${URL}/${id}`, request);
+  }
+
+  /** Sustituye los roles; el de tutor lo conserva la API si ya lo tenía. */
+  replaceRoles(id: number, roles: Role[]): Observable<User> {
+    return this.http.put<User>(`${URL}/${id}/roles`, { roles });
   }
 
   /** Envía una invitación nueva; la anterior deja de servir. */

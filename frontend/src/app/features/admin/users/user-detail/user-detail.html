@@ -1,0 +1,163 @@
+<nav class="breadcrumb" aria-label="Migas de pan">
+  <a routerLink="/gestion/usuarios">Usuarios</a>
+  @if (user(); as account) {
+    <span aria-hidden="true">›</span> <span aria-current="page">{{ nameOf(account) }}</span>
+  }
+</nav>
+
+@switch (status()) {
+  @case ('loading') {
+    <h1>Cuenta</h1>
+    <p class="state">Cargando la cuenta…</p>
+  }
+  @case ('not-found') {
+    <h1>Cuenta</h1>
+    <p class="state">Esta cuenta no existe.</p>
+  }
+  @case ('error') {
+    <h1>Cuenta</h1>
+    <p class="state">No se ha podido cargar la cuenta. Vuelve a intentarlo en un momento.</p>
+  }
+  @default {
+    @if (user(); as account) {
+      <div class="title">
+        <h1>{{ nameOf(account) }}</h1>
+        @if (account.invitationPending) {
+          <span class="badge badge--warning">Invitación pendiente</span>
+        } @else if (account.active) {
+          <span class="badge">Activa</span>
+        } @else {
+          <span class="badge badge--muted">Desactivada</span>
+        }
+      </div>
+
+      <div class="layout">
+        <form class="card form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          <h2 class="visually-hidden">Datos de la cuenta</h2>
+          @if (formError(); as message) {
+            <p class="alert" role="alert">{{ message }}</p>
+          }
+          <div class="field field--wide">
+            <label for="user-person">Persona</label>
+            <input id="user-person" type="text" [value]="personText(account)" readonly />
+            <span class="field__hint">Solo adultos: los menores no tienen cuenta.</span>
+          </div>
+          <div class="field field--wide">
+            <label for="user-email">Email</label>
+            <input
+              id="user-email"
+              type="email"
+              formControlName="email"
+              maxlength="254"
+              autocomplete="off"
+              aria-describedby="user-email-error"
+              [attr.aria-invalid]="errorOf('email') ? 'true' : null"
+            />
+            <p id="user-email-error" class="field__error">{{ errorOf('email') }}</p>
+          </div>
+          <fieldset
+            class="field field--wide roles"
+            formGroupName="roles"
+            aria-describedby="user-roles-error"
+          >
+            <legend class="field__label">Roles</legend>
+            <div class="roles__grid">
+              @for (role of assignableRoles; track role) {
+                <label class="field--check">
+                  <input type="checkbox" [formControlName]="role" />
+                  {{ roleLabels[role] }}
+                </label>
+              }
+              <label class="field--check roles__guardian">
+                <input type="checkbox" disabled [checked]="isGuardian()" />
+                {{ roleLabels.GUARDIAN }} · lo ponen las tutelas
+              </label>
+            </div>
+            <p id="user-roles-error" class="field__error">{{ errorOf('roles') }}</p>
+          </fieldset>
+          @if (saved(); as message) {
+            <p class="alert alert--success" role="status">{{ message }}</p>
+          }
+          <div class="form__buttons">
+            <button type="submit" class="button button--primary" [disabled]="saving()">
+              {{ saving() ? 'Guardando…' : 'Guardar' }}
+            </button>
+            <button type="button" class="button" (click)="cancel()">Cancelar</button>
+          </div>
+        </form>
+
+        <div class="side">
+          @if (account.invitationPending) {
+            <section class="card" aria-labelledby="invitation-title">
+              <h2 id="invitation-title">Invitación</h2>
+              <p class="hint">
+                @if (account.invitationExpiresAt; as expires) {
+                  Caduca el {{ formatDate(expires) }}.
+                } @else {
+                  Ha caducado.
+                }
+                Reenviarla anula el enlace anterior.
+              </p>
+              <button type="button" class="button" [disabled]="resending()" (click)="resend()">
+                {{ resending() ? 'Reenviando…' : 'Reenviar invitación' }}
+              </button>
+              @if (invitationNotice(); as notice) {
+                <p
+                  class="alert"
+                  [class.alert--success]="notice.ok"
+                  [attr.role]="notice.ok ? 'status' : 'alert'"
+                >
+                  {{ notice.text }}
+                </p>
+              }
+            </section>
+          }
+
+          <section class="card" aria-labelledby="account-title">
+            <h2 id="account-title">Cuenta</h2>
+            @if (account.active) {
+              <p class="hint">
+                Desactivarla cierra sus sesiones al momento. No se puede desactivar al último
+                administrador.
+              </p>
+              @if (confirming()) {
+                <div class="confirm confirm--start" role="group" aria-label="Confirmar">
+                  <span>¿Desactivar la cuenta de {{ account.email }}?</span>
+                  <button
+                    type="button"
+                    class="button button--danger"
+                    [disabled]="toggling()"
+                    (click)="toggleActive()"
+                  >
+                    Sí, desactivar
+                  </button>
+                  <button type="button" class="button" (click)="cancelConfirm()">No</button>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  class="button button--outline-danger"
+                  [disabled]="toggling()"
+                  (click)="toggleActive()"
+                >
+                  Desactivar cuenta
+                </button>
+              }
+            } @else {
+              <p class="hint">Desactivada: no puede entrar. Al activarla podrá volver a entrar.</p>
+              <button type="button" class="button" [disabled]="toggling()" (click)="toggleActive()">
+                {{ toggling() ? 'Activando…' : 'Activar cuenta' }}
+              </button>
+            }
+            @if (accountError(); as message) {
+              <p class="alert" role="alert">{{ message }}</p>
+            }
+            @if (accountNotice(); as message) {
+              <p class="alert alert--success" role="status">{{ message }}</p>
+            }
+          </section>
+        </div>
+      </div>
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Page } from '../../../shared/page';
 import { Person } from '../people/people.models';
 import { Users, ageOn } from './users';
@@ -56,7 +57,7 @@ describe('Users', () => {
   async function render() {
     TestBed.configureTestingModule({
       imports: [Users],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Users);
@@ -123,6 +124,48 @@ describe('Users', () => {
     expect(rows[1].textContent).toContain('Entrenador');
     expect(rows[1].textContent).toContain('Invitación pendiente');
     expect(rows[1].textContent).toContain('caduca el 14 dic 2026');
+  });
+
+  it('enlaza cada nombre con la ficha de la cuenta', async () => {
+    const { fixture, page } = await render();
+    expectList().flush(pageOf([PENDING]));
+    fixture.detectChanges();
+
+    const link = page.querySelector('tbody a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/gestion/usuarios/2');
+    expect(link.textContent).toContain('Javier Hernández Luis');
+  });
+
+  it('busca por nombre o email y filtra por rol', async () => {
+    const { fixture, page } = await render();
+    expectList().flush(pageOf([ADMIN, PENDING]));
+    fixture.detectChanges();
+
+    // Espera 300 ms antes de buscar
+    type(page, '#users-search', '  javi ');
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    http
+      .expectOne((r) => r.url === URL && r.params.get('search') === 'javi' && !r.params.has('role'))
+      .flush(pageOf([PENDING]));
+    fixture.detectChanges();
+    expect(page.querySelectorAll('tbody tr').length).toBe(1);
+    expect(page.textContent).toContain('1 cuenta');
+
+    // El rol se suma a la búsqueda y vuelve a la primera página
+    const select = page.querySelector('#users-role') as HTMLSelectElement;
+    select.value = select.options[3].value;
+    select.dispatchEvent(new Event('change'));
+    http
+      .expectOne(
+        (r) =>
+          r.url === URL &&
+          r.params.get('search') === 'javi' &&
+          r.params.get('role') === 'COACH' &&
+          r.params.get('page') === '0',
+      )
+      .flush(pageOf([]));
+    fixture.detectChanges();
+    expect(page.textContent).toContain('Ninguna cuenta coincide con la búsqueda.');
   });
 
   it('reenvía la invitación y lo avisa', async () => {

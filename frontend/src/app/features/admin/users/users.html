@@ -111,6 +111,29 @@
     </form>
   }
 
+  <div class="filters" role="search" aria-label="Buscar cuentas">
+    <div class="field filters__search">
+      <label for="users-search">Buscar por nombre o email</label>
+      <input
+        id="users-search"
+        type="search"
+        [formControl]="filterControl"
+        maxlength="100"
+        autocomplete="off"
+        placeholder="Por ejemplo, Lucía"
+      />
+    </div>
+    <div class="field filters__role">
+      <label for="users-role">Rol</label>
+      <select id="users-role" [formControl]="roleControl">
+        <option [ngValue]="null">Todos</option>
+        @for (role of allRoles; track role) {
+          <option [ngValue]="role">{{ roleLabels[role] }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
   <div class="panel__card">
     @if (listError(); as message) {
       <p class="alert" role="alert">{{ message }}</p>
@@ -127,67 +150,82 @@
       }
       @default {
         @if (result(); as page) {
-          <table class="panel__table">
-            <thead>
-              <tr>
-                <th scope="col">Nombre</th>
-                <th scope="col">Email</th>
-                <th scope="col">Roles</th>
-                <th scope="col">Estado</th>
-                <th scope="col"><span class="visually-hidden">Acciones</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (user of page.content; track user.id) {
+          @if (page.content.length === 0) {
+            <p class="state">
+              {{
+                filtered() ? 'Ninguna cuenta coincide con la búsqueda.' : 'Todavía no hay cuentas.'
+              }}
+            </p>
+          } @else {
+            <p class="count" aria-live="polite">
+              {{ page.totalElements }} {{ page.totalElements === 1 ? 'cuenta' : 'cuentas' }}
+            </p>
+            <table class="panel__table">
+              <thead>
                 <tr>
-                  <td data-label="Nombre">
-                    <strong>{{ nameOf(user) }}</strong>
-                  </td>
-                  <td data-label="Email" class="email">{{ user.email }}</td>
-                  <td data-label="Roles">
-                    <span class="tags">
-                      @for (role of user.roles; track role) {
-                        <span class="tag">{{ roleLabels[role] }}</span>
-                      }
-                    </span>
-                  </td>
-                  <td data-label="Estado">
-                    @if (user.invitationPending) {
-                      <span class="state-cell">
-                        <span class="badge badge--warning">Invitación pendiente</span>
-                        <span class="hint">
-                          @if (user.invitationExpiresAt; as expires) {
-                            caduca el {{ formatDate(expires) }}
-                          } @else {
-                            caducada
-                          }
-                        </span>
-                      </span>
-                    } @else if (user.active) {
-                      <span class="badge">Activa</span>
-                    } @else {
-                      <span class="badge badge--muted">Desactivada</span>
-                    }
-                  </td>
-                  <td>
-                    @if (user.invitationPending) {
-                      <div class="panel__actions">
-                        <button
-                          type="button"
-                          class="link-button"
-                          [disabled]="resendingId() === user.id"
-                          (click)="resend(user)"
-                        >
-                          {{ resendingId() === user.id ? 'Reenviando…' : 'Reenviar invitación'
-                          }}<span class="visually-hidden"> a {{ user.email }}</span>
-                        </button>
-                      </div>
-                    }
-                  </td>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Email</th>
+                  <th scope="col">Roles</th>
+                  <th scope="col">Estado</th>
+                  <th scope="col"><span class="visually-hidden">Acciones</span></th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (user of page.content; track user.id) {
+                  <tr>
+                    <td data-label="Nombre">
+                      <a class="name" [routerLink]="['/gestion/usuarios', user.id]">
+                        <strong>{{ nameOf(user) }}</strong><span class="visually-hidden">
+                          · {{ user.email }}</span
+                        >
+                      </a>
+                    </td>
+                    <td data-label="Email" class="email">{{ user.email }}</td>
+                    <td data-label="Roles">
+                      <span class="tags">
+                        @for (role of user.roles; track role) {
+                          <span class="tag">{{ roleLabels[role] }}</span>
+                        }
+                      </span>
+                    </td>
+                    <td data-label="Estado">
+                      @if (user.invitationPending) {
+                        <span class="state-cell">
+                          <span class="badge badge--warning">Invitación pendiente</span>
+                          <span class="hint">
+                            @if (user.invitationExpiresAt; as expires) {
+                              caduca el {{ formatDate(expires) }}
+                            } @else {
+                              caducada
+                            }
+                          </span>
+                        </span>
+                      } @else if (user.active) {
+                        <span class="badge">Activa</span>
+                      } @else {
+                        <span class="badge badge--muted">Desactivada</span>
+                      }
+                    </td>
+                    <td>
+                      @if (user.invitationPending) {
+                        <div class="panel__actions">
+                          <button
+                            type="button"
+                            class="link-button"
+                            [disabled]="resendingId() === user.id"
+                            (click)="resend(user)"
+                          >
+                            {{ resendingId() === user.id ? 'Reenviando…' : 'Reenviar invitación'
+                            }}<span class="visually-hidden"> a {{ user.email }}</span>
+                          </button>
+                        </div>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
           @if (page.totalPages > 1) {
             <nav class="pager" aria-label="Páginas de cuentas">
               <button

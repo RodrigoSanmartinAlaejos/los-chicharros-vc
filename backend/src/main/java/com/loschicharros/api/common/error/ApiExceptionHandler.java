@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -77,6 +79,22 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
             .toList();
     return handleExceptionInternal(
         ex, validationProblem(violations), headers, HttpStatus.BAD_REQUEST, request);
+  }
+
+  /**
+   * Un parámetro de la URL que no se puede convertir (un rol que no existe, un id que no es un
+   * número…): 400 con {@code errors} en ese parámetro, como el resto de errores de validación.
+   */
+  @Override
+  protected ResponseEntity<Object> handleTypeMismatch(
+      TypeMismatchException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+    var name =
+        ex instanceof MethodArgumentTypeMismatchException mismatch
+            ? mismatch.getName()
+            : ex.getPropertyName();
+    var violation = new FieldViolation(name, "El valor «" + ex.getValue() + "» no es válido");
+    return handleExceptionInternal(
+        ex, validationProblem(List.of(violation)), headers, HttpStatus.BAD_REQUEST, request);
   }
 
   /**

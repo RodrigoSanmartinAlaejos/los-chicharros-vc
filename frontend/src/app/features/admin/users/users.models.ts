@@ -2,7 +2,7 @@
 import { Role } from '../../../core/auth/roles';
 import { Person } from '../people/people.models';
 
-/** Cuenta tal como la ve el administrador (H22). */
+/** Cuenta tal como la ve el administrador (H22, H26). */
 export interface User {
   id: number;
   email: string;
@@ -22,4 +22,10 @@ export interface UserCreateRequest {
   personId: number;
   email: string;
   roles: Role[];
+}
+
+/** Cambios en una cuenta (H26): lo que no llega, no cambia. */
+export interface UserPatchRequest {
+  active?: boolean;
+  email?: string;
 }

@@ -2,6 +2,7 @@ package com.loschicharros.api.people;
 
 import com.loschicharros.api.common.error.InvalidFieldException;
 import com.loschicharros.api.common.error.ResourceNotFoundException;
+import com.loschicharros.api.common.persistence.LikePatterns;
 import com.loschicharros.api.common.web.PageResponse;
 import com.loschicharros.api.people.dto.PersonRequest;
 import com.loschicharros.api.people.dto.PersonResponse;
@@ -48,8 +49,7 @@ public class PersonService {
    * @throws InvalidFieldException si se pide ordenar por un campo que no es ordenable
    */
   public PageResponse<PersonResponse> search(String search, Pageable pageable) {
-    var text = search == null ? "" : search.strip();
-    var page = people.search("%" + escapeLike(text) + "%", withDefaultSort(pageable));
+    var page = people.search(LikePatterns.contains(search), withDefaultSort(pageable));
     return PageResponse.from(page, PersonResponse::from);
   }
 
@@ -143,10 +143,5 @@ public class PersonService {
     }
     return PageRequest.of(
         pageable.getPageNumber(), pageable.getPageSize(), pageable.getSort().and(DEFAULT_SORT));
-  }
-
-  /** Los comodines de LIKE ({@code %} y {@code _}) del texto se buscan tal cual. */
-  private static String escapeLike(String text) {
-    return text.replace("!", "!!").replace("%", "!%").replace("_", "!_");
   }
 }
