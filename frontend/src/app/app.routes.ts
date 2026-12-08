@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { authGuard, managementGuard } from './core/auth/auth.guard';
+import { authGuard, managementGuard, sectionGuard } from './core/auth/auth.guard';
 import { AuthService } from './core/auth/auth.service';
 import { adminNavFor } from './core/layout/navigation';
 
@@ -37,6 +37,8 @@ export const routes: Routes = [
     // petición
     path: 'gestion',
     canActivate: [managementGuard],
+    // Cada sección, solo para sus roles (H28)
+    canActivateChild: [sectionGuard],
     loadComponent: () =>
       import('./core/layout/admin-layout/admin-layout').then((m) => m.AdminLayout),
     children: [
@@ -45,6 +47,11 @@ export const routes: Routes = [
         path: '',
         pathMatch: 'full',
         redirectTo: () => adminNavFor(inject(AuthService).roles())[0]?.path ?? '/gestion/inicio',
+      },
+      {
+        path: 'sin-acceso',
+        title: 'Sin acceso',
+        loadComponent: () => import('./features/admin/no-access/no-access').then((m) => m.NoAccess),
       },
       {
         path: 'inicio',

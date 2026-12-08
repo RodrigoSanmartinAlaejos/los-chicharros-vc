@@ -77,7 +77,7 @@ class MatchController {
     return matches.findById(id);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Crear un partido")
   @PostMapping
   ResponseEntity<MatchResponse> create(@Valid @RequestBody MatchRequest request) {
@@ -90,7 +90,7 @@ class MatchController {
     return ResponseEntity.created(location).body(created);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Sustituir un partido")
   @PutMapping("/{id}")
   MatchResponse update(@PathVariable Long id, @Valid @RequestBody MatchRequest request) {
@@ -98,7 +98,7 @@ class MatchController {
   }
 
   // PATCH no sigue la tabla de la convención: cambiar el estado nunca da 409
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(
       summary = "Cambiar estado o marcador de sets",
       description =
@@ -114,7 +114,7 @@ class MatchController {
     return matches.change(id, request);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(
       summary = "Borrar un partido",
       description = "409 si tiene registros que dependen de él.")

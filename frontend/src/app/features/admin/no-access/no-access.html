@@ -1,0 +1,17 @@
+<h1>No tienes acceso a esta sección</h1>
+<p>
+  Tu rol no gestiona esta parte del club. Si crees que deberías poder entrar, pídeselo a la
+  administración.
+</p>
+@if (sections().length > 0) {
+  <p>Tus secciones:</p>
+  <ul>
+    @for (section of sections(); track section.path) {
+      <li>
+        <a [routerLink]="section.path">{{ section.label }}</a>
+      </li>
+    }
+  </ul>
+} @else {
+  <p><a routerLink="/gestion/inicio">Volver al inicio del panel</a></p>
+}

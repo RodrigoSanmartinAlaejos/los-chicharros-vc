@@ -1,7 +1,7 @@
 <h1>Competiciones</h1>
 <p class="intro">
   Las ligas de cada temporada y categoría, con sus jornadas. Después podrás poner los partidos en
-  cada jornada y la clasificación de cada liga.
+  cada jornada{{ canEditStandings() ? ' y la clasificación de cada liga' : '' }}.
 </p>
 
 <section aria-labelledby="competitions-title">
@@ -200,11 +200,13 @@
                         >
                           Jornadas<span class="visually-hidden"> de {{ competition.name }}</span>
                         </button>
-                        <a class="link-button" [routerLink]="[competition.id, 'clasificacion']">
-                          Clasificación<span class="visually-hidden">
-                            de {{ competition.name }}</span
-                          >
-                        </a>
+                        @if (canEditStandings()) {
+                          <a class="link-button" [routerLink]="[competition.id, 'clasificacion']">
+                            Clasificación<span class="visually-hidden">
+                              de {{ competition.name }}</span
+                            >
+                          </a>
+                        }
                         <button type="button" class="link-button" (click)="startEdit(competition)">
                           Editar<span class="visually-hidden"> {{ competition.name }}</span>
                         </button>

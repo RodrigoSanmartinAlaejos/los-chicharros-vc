@@ -52,7 +52,7 @@ class CompetitionController {
     return competitions.findById(id);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Crear una competición")
   @PostMapping
   ResponseEntity<CompetitionResponse> create(@Valid @RequestBody CompetitionRequest request) {
@@ -65,7 +65,7 @@ class CompetitionController {
     return ResponseEntity.created(location).body(created);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Sustituir una competición")
   @PutMapping("/{id}")
   CompetitionResponse update(
@@ -73,7 +73,7 @@ class CompetitionController {
     return competitions.update(id, request);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(
       summary = "Borrar una competición",
       description = "409 si tiene registros que dependen de él.")

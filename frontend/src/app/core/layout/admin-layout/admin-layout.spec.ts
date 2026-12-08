@@ -60,9 +60,28 @@ describe('AdminLayout', () => {
     expect(page.querySelector('.admin__member-link')).toBeNull();
   });
 
-  it('solo enseña las secciones de sus roles', async () => {
-    // Hasta H28 todas las secciones son del administrador
+  it('solo enseña las secciones de sus roles (H28)', async () => {
     signIn(['COORDINATOR']);
+    const fixture = await render();
+    const labels = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.admin__list a'),
+    ).map((link) => link.textContent?.trim());
+
+    expect(labels).toEqual(['Equipos', 'Personas', 'Competiciones', 'Partidos']);
+  });
+
+  it('a comunicación solo le enseña «Noticias»', async () => {
+    signIn(['COMMUNICATIONS']);
+    const fixture = await render();
+    const labels = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.admin__list a'),
+    ).map((link) => link.textContent?.trim());
+
+    expect(labels).toEqual(['Noticias']);
+  });
+
+  it('a tesorería todavía no le enseña ninguna sección', async () => {
+    signIn(['TREASURER']);
     const fixture = await render();
 
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('.admin__list a')).toHaveLength(

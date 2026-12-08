@@ -45,7 +45,7 @@ class PersonController {
     this.service = service;
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Listar personas (panel)")
   @GetMapping
   PageResponse<PersonResponse> search(
@@ -57,14 +57,14 @@ class PersonController {
     return service.search(search, pageable);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Obtener una persona")
   @GetMapping("/{id}")
   PersonResponse findById(@PathVariable Long id) {
     return service.findById(id);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Crear una persona")
   @PostMapping
   ResponseEntity<PersonResponse> create(@Valid @RequestBody PersonRequest request) {
@@ -78,14 +78,14 @@ class PersonController {
     return ResponseEntity.created(location).body(created);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Sustituir una persona")
   @PutMapping("/{id}")
   PersonResponse update(@PathVariable Long id, @Valid @RequestBody PersonRequest request) {
     return service.update(id, request);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(
       summary = "Borrar una persona",
       description = "Borrado lógico; se conservan sus pertenencias y resultados.")
@@ -96,7 +96,7 @@ class PersonController {
   }
 
   // Subir una imagen no sigue la tabla de la convención: 413 si pasa de 5 MB, nunca 409
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.IMAGE_EDITORS)
   @Operation(
       summary = "Subir la foto de una persona",
       description = "Solo se muestra en la web pública si tiene consentimiento de imagen.")
@@ -116,7 +116,7 @@ class PersonController {
   }
 
   // Quitar la imagen no choca con nada: 204 aunque no tuviera, nunca 409
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.IMAGE_EDITORS)
   @Operation(summary = "Quitar la foto de una persona")
   @ApiResponse(responseCode = "204", description = "Sin contenido")
   @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")

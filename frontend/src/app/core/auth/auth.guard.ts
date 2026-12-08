@@ -1,7 +1,14 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, GuardResult, Router } from '@angular/router';
+import {
+  CanActivateChildFn,
+  CanActivateFn,
+  GuardResult,
+  RedirectCommand,
+  Router,
+} from '@angular/router';
 import { Observable, map } from 'rxjs';
 import { AuthService } from './auth.service';
+import { rolesForAdminUrl } from '../layout/navigation';
 import { hasManagementRole } from './roles';
 
 /**
@@ -22,6 +29,21 @@ export const managementGuard: CanActivateFn = (_route, state) => {
     state.url,
     () => hasManagementRole(auth.roles()) || router.createUrlTree(['/mi-area']),
   );
+};
+
+/**
+ * Cada sección del panel, solo para sus roles (H28, los de `ADMIN_NAV`). Sin el rol se ve la página
+ * de «sin acceso» sin cambiar la URL, para que se entienda qué se intentó abrir. Va detrás de
+ * `managementGuard`, que ya ha comprobado la sesión.
+ */
+export const sectionGuard: CanActivateChildFn = (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const roles = rolesForAdminUrl(state.url);
+  if (roles === null || roles.some((role) => auth.roles().includes(role))) {
+    return true;
+  }
+  return new RedirectCommand(router.parseUrl('/gestion/sin-acceso'), { skipLocationChange: true });
 };
 
 /** Comprueba la sesión (renovándola si hace falta) y después decide con `then`. */

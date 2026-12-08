@@ -2,6 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
+import { fakeAccessToken } from '../../../core/auth/auth.testing';
+import { Role } from '../../../core/auth/roles';
 import { Category, Season } from '../../configuration/configuration.models';
 import { Competitions } from './competitions';
 import { Competition } from '../../competitions/competitions.models';
@@ -23,12 +26,17 @@ const LIGA: Competition = {
 describe('Competitions', () => {
   let http: HttpTestingController;
 
-  async function render() {
+  async function render(roles: Role[] = ['ADMIN']) {
     TestBed.configureTestingModule({
       imports: [Competitions],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });
     http = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthService).login('cuenta@loschicharros.example', 'secreta').subscribe();
+    http.expectOne('/api/v1/auth/login').flush({
+      accessToken: fakeAccessToken('cuenta@loschicharros.example', roles),
+      expiresIn: 900,
+    });
     const fixture = TestBed.createComponent(Competitions);
     await fixture.whenStable();
     http.expectOne('/api/v1/seasons').flush(SEASONS);
@@ -61,6 +69,21 @@ describe('Competitions', () => {
     expect(rows[0].textContent).toContain('Cadete femenina');
     expect(rows[0].textContent).toContain('1 punto');
     expect(rows[1].textContent).toContain('2 puntos');
+  });
+
+  it('enlaza la clasificación a mano solo al administrador (H28)', async () => {
+    const admin = await render(['ADMIN']);
+    expectCompetitions(2, null).flush([LIGA]);
+    await admin.fixture.whenStable();
+    expect(admin.page.querySelector('a[href$="/clasificacion"]')).not.toBeNull();
+    http.verify();
+
+    TestBed.resetTestingModule();
+    const coordinator = await render(['COORDINATOR']);
+    expectCompetitions(2, null).flush([LIGA]);
+    await coordinator.fixture.whenStable();
+    expect(coordinator.page.querySelector('a[href$="/clasificacion"]')).toBeNull();
+    expect(coordinator.page.textContent).toContain('Jornadas');
   });
 
   it('crea una competición con sus puntos de sanción', async () => {
