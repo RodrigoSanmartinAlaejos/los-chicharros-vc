@@ -1,6 +1,6 @@
 # Guía de tests
 
-Última revisión: 2026-11-30.
+Última revisión: 2026-12-08.
 
 Esta guía explica cómo se escribe, dónde vive y cómo se ejecuta cada tipo de test del proyecto. Las [pautas](../00-plan/pautas-proyecto.md) dicen qué tests exige la Definition of Done, y las [reglas técnicas](reglas-tecnicas.md) fijan los nombres y los entornos. La [matriz de permisos](../02-requisitos/matriz-permisos.md) es la fuente de los tests de seguridad.
 
@@ -10,7 +10,7 @@ Esta guía explica cómo se escribe, dónde vive y cómo se ejecuta cada tipo de
 | --- | --- | --- | --- | --- | --- |
 | Unitario (backend) | `backend/src/test/java`, `<Clase>Test` | JUnit 5, Mockito, AssertJ | `./mvnw test` | Cada push y PR (`backend-test`) | El PR |
 | Integración (backend) | `backend/src/test/java`, `<Clase>IT` | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.4) | `./mvnw verify` | Cada push y PR (`backend-test`) | El PR |
-| Seguridad (backend) | `<Recurso>SecurityIT` | Igual que integración | `./mvnw verify` | Cada push y PR (`backend-test`) | El PR |
+| Seguridad (backend) | `ContractRolesIT` (generado del contrato) | Igual que integración | `./mvnw verify` | Cada push y PR (`backend-test`) | El PR |
 | Unitario y de componentes (frontend) | Junto al fichero: `<nombre>.spec.ts` | Vitest | `pnpm test` | Cada push y PR (`frontend-test`) | El PR |
 | Extremo a extremo (E2E) | `frontend/e2e/` | Playwright | `pnpm exec playwright test` | PR de release `develop → main` (`e2e`) | La release |
 | Smoke | `scripts/smoke.sh` | `curl` en GitHub Actions | `./scripts/smoke.sh <web> <api> <entorno>` | Después de cada despliegue a `staging` y `prod` | La release (en `staging`); obliga a volver atrás (en `prod`) |
@@ -219,36 +219,26 @@ class NewsControllerIT extends AbstractIntegrationTest {
 
 ## Seguridad del backend
 
-**Qué cubren:** cada fila de la matriz de permisos. Quien no tiene sesión recibe 401, quien no tiene el rol recibe 403, y quien solo puede sobre lo propio recibe 403 sobre lo ajeno.
+**Qué cubren:** cada fila de la matriz de permisos (RNF-12). Quien no tiene sesión recibe 401, quien no tiene el rol recibe 403, y quien solo puede sobre lo propio recibe 403 sobre lo ajeno.
 
-**Cómo se escriben:** un `<Recurso>SecurityIT` por recurso, con un `@ParameterizedTest` cuyas filas se copian de la matriz. Cuando el rol sí tiene permiso, se envía un cuerpo vacío y se espera 400: demuestra que la petición pasó la autorización y llegó a la validación, sin tener que preparar datos.
+**Cómo se comprueban (T19, #217):** no se escribe un test por ruta y rol. `security/ContractRolesIT` lee el contrato (`docs/05-api/openapi-fase-2.yaml`) y, con un `@TestFactory`, genera un test por cada operación con `bearerAuth` que ya existe en el código (las de `/v3/api-docs`) y por cada rol:
 
-```java
-class NewsSecurityIT extends AbstractIntegrationTest {
+- Sin sesión: 401.
+- Con una cuenta de cada uno de los 7 roles: los de `x-roles` (todos, si la operación no tiene `x-roles`) no reciben ni 401, ni 403, ni un error del servidor; el resto recibe 403.
+- Los ids de la ruta no existen (`999999`) y el cuerpo es `{}`: los roles con permiso reciben 404 o 400 y no se toca nada. Basta con un cuerpo vacío porque el permiso se comprueba antes que el cuerpo (`AuthorizeBeforeBindingInterceptor`, H28): sin él, un rol sin permiso recibiría el 400 de la validación.
+- Las operaciones del contrato que aún no tienen código se saltan y se cuentan en el log. Quedan fuera `/auth/**`, que usa la cookie, y las rutas solo de test.
+- Un caso aparte, en `SPECIAL`: `GET /news` es pública para las noticias publicadas, así que se prueba con `status=all` y sin sesión da 403.
 
-  static Stream<Arguments> createNews() {
-    return Stream.of(
-        arguments(null, 401), // visitante
-        arguments("MEMBER", 403),
-        arguments("COACH", 403),
-        arguments("COMMUNICATION", 400),
-        arguments("ADMIN", 400));
-  }
+Un fallo dice qué operación y qué rol, por ejemplo: `[POST /seasons con COORDINATOR] expected: 403 but was: 400`.
 
-  @ParameterizedTest(name = "{0} → {1}")
-  @MethodSource("createNews")
-  void shouldApplyPermissionMatrixWhenCreatingNews(String role, int expectedStatus) throws Exception {
-    var request = post("/api/v1/news").contentType(MediaType.APPLICATION_JSON).content("{}");
-    if (role != null) {
-      request.header("Authorization", "Bearer " + authTokens.forRole(role));
-    }
+**Lo propio (`x-own-roles`)** no entra en ese test: cada historia que lo implementa (H32, H33, H34) añade su IT con un registro propio y uno ajeno.
 
-    mockMvc.perform(request).andExpect(status().is(expectedStatus));
-  }
-}
-```
+### Una ruta nueva
 
-Los códigos de rol del ejemplo son orientativos: se usan los que defina la migración de roles. Un PR que cambie una fila de la matriz cambia también su fila aquí (regla de las pautas).
+1. Se pone en el contrato con su `security` y sus `x-roles` (y `x-own-roles` si alguien puede solo sobre lo suyo), copiados de la matriz de permisos.
+2. Su `@PreAuthorize` usa la constante del área en `security/Roles`, o una nueva si el área es nueva.
+3. `ContractRolesIT` la prueba solo, sin tocarlo. `OpenApiIT` comprueba que la ruta, el resumen, la etiqueta, la seguridad y los códigos coinciden con el contrato.
+4. Si es pública para unos casos y privada para otros, como `GET /news`, se añade a `SPECIAL`.
 
 ## Cobertura
 
@@ -435,10 +425,10 @@ Las peticiones van al frontend, como las de un visitante real: las de la API pas
 
 | Cambio | Tests que lleva el PR |
 | --- | --- |
-| Endpoint nuevo | IT del caso correcto y de la validación (400), y sus filas en el `SecurityIT`; `OpenApiIT` comprueba sin tocarlo que su `@Operation` coincide con el contrato |
+| Endpoint nuevo | IT del caso correcto y de la validación (400), y la operación en el contrato con sus `x-roles`: `ContractRolesIT` comprueba los permisos y `OpenApiIT` que su `@Operation` coincide con el contrato |
 | Regla de negocio en un servicio | Unitarios de cada caso, parametrizados si se parecen |
 | Migración | La suite de integración ya la aplica; IT de repositorio si hay una consulta propia |
-| Cambio de permisos | Matriz de permisos y `SecurityIT` en el mismo PR |
+| Cambio de permisos | Matriz de permisos, `x-roles` del contrato y `@PreAuthorize` en el mismo PR (`ContractRolesIT` los compara) |
 | Componente con formulario o servicio de Angular | Vitest de la validación, del envío y de la petición HTTP |
 | Bug | Primero el test que lo reproduce |
 | Cambio en un flujo crítico | Su E2E actualizado |
@@ -454,3 +444,4 @@ Cada punto es un issue propio:
 - [x] Playwright: dependencia, `playwright.config.ts`, fixtures de sesión y datos, los E2E de la fase 1 y el job `e2e` en el PR de release (#93)
 - [x] `scripts/smoke.sh` y `.github/workflows/smoke.yml` (#92)
 - [x] `perf/public-read.js` con k6 contra `staging` (#125)
+- [x] `ContractRolesIT`: permisos de cada operación desde el contrato (#217)
