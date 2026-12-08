@@ -71,6 +71,7 @@ public class PersonService {
             request.lastName().strip(),
             request.birthDate(),
             request.hasImageConsent());
+    person.changeContact(request.phone(), request.hasImageConsent());
     return PersonResponse.from(people.save(person));
   }
 
@@ -86,6 +87,7 @@ public class PersonService {
         request.firstName().strip(),
         request.lastName().strip(),
         request.birthDate(),
+        request.phone(),
         request.hasImageConsent());
     return PersonResponse.from(person);
   }

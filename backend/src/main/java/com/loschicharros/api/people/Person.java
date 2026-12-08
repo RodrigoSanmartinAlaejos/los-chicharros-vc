@@ -33,6 +33,9 @@ public class Person extends Auditable {
   @Column(name = "birth_date")
   private LocalDate birthDate;
 
+  @Column(length = 20)
+  private String phone;
+
   @Column(name = "photo_url", length = 500)
   private String photoUrl;
 
@@ -45,14 +48,24 @@ public class Person extends Auditable {
   protected Person() {}
 
   public Person(String firstName, String lastName, LocalDate birthDate, boolean imageConsent) {
-    update(firstName, lastName, birthDate, imageConsent);
+    update(firstName, lastName, birthDate, null, imageConsent);
   }
 
-  /** Cambia los datos editables desde el panel (la foto se sube aparte, en H14). */
-  public void update(String firstName, String lastName, LocalDate birthDate, boolean imageConsent) {
+  /**
+   * Cambia los datos editables desde el panel (la foto se sube aparte, en H14). El teléfono vacío
+   * se guarda como {@code null}.
+   */
+  public void update(
+      String firstName, String lastName, LocalDate birthDate, String phone, boolean imageConsent) {
     this.firstName = firstName;
     this.lastName = lastName;
     this.birthDate = birthDate;
+    changeContact(phone, imageConsent);
+  }
+
+  /** Lo que cada uno cambia desde su perfil (H29): el teléfono y el consentimiento de imagen. */
+  public void changeContact(String phone, boolean imageConsent) {
+    this.phone = phone == null || phone.isBlank() ? null : phone.strip();
     this.imageConsent = imageConsent;
   }
 
@@ -80,6 +93,11 @@ public class Person extends Auditable {
 
   public LocalDate getBirthDate() {
     return birthDate;
+  }
+
+  /** Teléfono de contacto; nunca sale en las respuestas públicas (RNF-17). */
+  public String getPhone() {
+    return phone;
   }
 
   public String getPhotoUrl() {

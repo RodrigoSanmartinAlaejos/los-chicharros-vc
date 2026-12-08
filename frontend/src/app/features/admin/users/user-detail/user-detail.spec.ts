@@ -15,6 +15,7 @@ const JAVIER: User = {
     firstName: 'Javier',
     lastName: 'Hernández Luis',
     birthDate: '1992-01-08',
+    phone: null,
     imageConsent: false,
     photoUrl: null,
   },

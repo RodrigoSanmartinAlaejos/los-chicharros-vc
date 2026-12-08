@@ -13,8 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.time.Duration;
-import java.time.Instant;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -40,8 +38,8 @@ import org.springframework.web.bind.annotation.RestController;
 @EnableConfigurationProperties(SessionProperties.class)
 class AuthController {
 
-  static final String PATH = "/api/v1/auth";
-  static final String COOKIE = "refresh_token";
+  static final String PATH = SessionCookies.PATH;
+  static final String COOKIE = SessionCookies.NAME;
 
   private static final String SET_COOKIE_REF = "#/components/headers/RefreshCookie";
   private static final String BAD_REQUEST = "#/components/responses/BadRequest";
@@ -50,13 +48,12 @@ class AuthController {
 
   private final AuthService service;
   private final PasswordResetService passwordReset;
-  private final SessionProperties session;
+  private final SessionCookies cookies;
 
-  AuthController(
-      AuthService service, PasswordResetService passwordReset, SessionProperties session) {
+  AuthController(AuthService service, PasswordResetService passwordReset, SessionCookies cookies) {
     this.service = service;
     this.passwordReset = passwordReset;
-    this.session = session;
+    this.cookies = cookies;
   }
 
   @Operation(
@@ -171,26 +168,13 @@ class AuthController {
   }
 
   private ResponseEntity<AccessTokenResponse> withCookie(IssuedSession issued) {
-    // Redondeado hacia arriba al segundo: el token caduca justo cuando la cookie
-    var millis = Duration.between(Instant.now(), issued.refreshExpiresAt()).toMillis();
-    var maxAge = Duration.ofSeconds(Math.max(0, (millis + 999) / 1000));
-    var cookie = cookie(issued.refreshToken(), maxAge);
+    var cookie = cookies.of(issued.refreshToken(), issued.refreshExpiresAt());
     return ResponseEntity.ok()
         .header(HttpHeaders.SET_COOKIE, cookie.toString())
         .body(issued.accessToken());
   }
 
   private ResponseCookie clearedCookie() {
-    return cookie("", Duration.ZERO);
-  }
-
-  private ResponseCookie cookie(String value, Duration maxAge) {
-    return ResponseCookie.from(COOKIE, value)
-        .httpOnly(true)
-        .secure(session.cookieSecure())
-        .sameSite("Strict")
-        .path(PATH)
-        .maxAge(maxAge)
-        .build();
+    return cookies.cleared();
   }
 }
