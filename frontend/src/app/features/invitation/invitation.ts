@@ -1,30 +1,20 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Location } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import {
-  AbstractControl,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { homeFor } from '../../core/auth/roles';
-
-/** Longitud de la contraseña (RNF-39). */
-export const PASSWORD_MIN = 12;
-export const PASSWORD_MAX = 128;
+import {
+  PASSWORD_MIN,
+  apiViolations,
+  newPasswordError,
+  newPasswordForm,
+} from '../../shared/password/new-password';
 
 /** El mismo mensaje para cualquier enlace que no sirve: la API tampoco dice por qué (RNF-38). */
 export const INVALID_LINK = 'Este enlace no sirve: ha caducado o ya se usó.';
-
-/** Las dos contraseñas coinciden. */
-function samePasswords(group: AbstractControl): ValidationErrors | null {
-  const { password, repeat } = group.value as { password: string; repeat: string };
-  return repeat && password !== repeat ? { mismatch: true } : null;
-}
 
 /**
  * Crear la contraseña desde el enlace de la invitación (H23). El token se lee del enlace y se quita
@@ -48,20 +38,7 @@ export class Invitation {
   protected readonly error = signal<string | null>(null);
   /** El enlace no sirve: en lugar del formulario, el aviso para pedir otro. */
   protected readonly invalidLink = signal(false);
-  protected readonly form = inject(NonNullableFormBuilder).group(
-    {
-      password: [
-        '',
-        [
-          Validators.required,
-          Validators.minLength(PASSWORD_MIN),
-          Validators.maxLength(PASSWORD_MAX),
-        ],
-      ],
-      repeat: ['', Validators.required],
-    },
-    { validators: samePasswords },
-  );
+  protected readonly form = newPasswordForm(inject(NonNullableFormBuilder));
 
   constructor() {
     const meta = inject(Meta);
@@ -91,27 +68,7 @@ export class Invitation {
   }
 
   protected fieldError(name: 'password' | 'repeat'): string | null {
-    const control = this.form.controls[name];
-    if (!control.touched) {
-      return null;
-    }
-    const errors = control.errors;
-    if (errors?.['server']) {
-      return errors['server'] as string;
-    }
-    if (name === 'repeat') {
-      if (errors?.['required']) {
-        return 'Repite la contraseña';
-      }
-      return this.form.errors?.['mismatch'] ? 'Las dos contraseñas no coinciden' : null;
-    }
-    if (errors?.['required']) {
-      return 'Escribe una contraseña';
-    }
-    if (errors?.['minlength']) {
-      return `Tiene que tener ${PASSWORD_MIN} caracteres o más`;
-    }
-    return errors?.['maxlength'] ? `Como máximo ${PASSWORD_MAX} caracteres` : null;
+    return newPasswordError(this.form, name);
   }
 
   private handle(error: unknown): void {
@@ -123,7 +80,7 @@ export class Invitation {
       this.error.set('Demasiados intentos. Espera unos minutos y vuelve a probar.');
       return;
     }
-    const violations = (error.error?.errors ?? []) as { field: string; message: string }[];
+    const violations = apiViolations(error);
     if (violations.some((violation) => violation.field === 'token')) {
       this.invalidLink.set(true);
       return;

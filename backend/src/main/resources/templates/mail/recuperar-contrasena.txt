@@ -1,0 +1,12 @@
+Hola[# th:if="${!#strings.isEmpty(nombre)}"], [(${nombre})][/]
+
+Has pedido cambiar la contraseña de tu cuenta en la web de Los Chicharros V.C. Para poner una
+nueva, abre este enlace:
+
+[(${enlace})]
+
+El enlace caduca el [(${caduca})] (hora de Canarias) y solo sirve una vez. Al cambiarla se
+cerrarán tus sesiones abiertas.
+
+Si no lo has pedido tú, ignora este email: tu contraseña no cambia.
+[# th:insert="~{pie}" /]

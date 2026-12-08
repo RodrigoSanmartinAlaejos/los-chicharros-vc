@@ -73,6 +73,15 @@ public class LoginAttempts {
     attempts.invalidate(key(email, ip));
   }
 
+  /**
+   * Olvida los fallos de ese email desde cualquier IP: tras recuperar la contraseña, el dueño puede
+   * entrar enseguida (H24).
+   */
+  public void forgetEmail(String email) {
+    var prefix = email + "|";
+    attempts.asMap().keySet().removeIf(key -> key.startsWith(prefix));
+  }
+
   /** Olvida todos los intentos (lo usan los tests para empezar de cero). */
   public void clear() {
     attempts.invalidateAll();

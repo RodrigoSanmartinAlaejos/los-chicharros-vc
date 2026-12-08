@@ -16,6 +16,18 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
   },
   {
+    path: 'recuperar-contrasena',
+    title: 'Recuperar la contraseña',
+    loadComponent: () =>
+      import('./features/password-reset/request-reset').then((m) => m.RequestReset),
+  },
+  {
+    path: 'nueva-contrasena',
+    title: 'Contraseña nueva',
+    loadComponent: () =>
+      import('./features/password-reset/new-password').then((m) => m.NewPassword),
+  },
+  {
     path: 'invitacion',
     title: 'Crear tu contraseña',
     loadComponent: () => import('./features/invitation/invitation').then((m) => m.Invitation),

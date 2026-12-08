@@ -3,6 +3,10 @@
   <h1 class="login__title">Panel de gestión</h1>
   <p class="login__subtitle">Acceso solo para el club</p>
 
+  @if (passwordChanged) {
+    <p class="login__notice" role="status">Contraseña cambiada: ya puedes entrar.</p>
+  }
+
   <form class="login__card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <div class="field">
       <label for="login-email">Email</label>
@@ -34,6 +38,8 @@
     <button type="submit" class="button button--primary login__submit" [disabled]="submitting()">
       {{ submitting() ? 'Entrando…' : 'Entrar' }}
     </button>
+
+    <a class="login__forgot" routerLink="/recuperar-contrasena">¿Has olvidado tu contraseña?</a>
   </form>
 
   <a class="login__back" routerLink="/">← Volver a la web</a>
