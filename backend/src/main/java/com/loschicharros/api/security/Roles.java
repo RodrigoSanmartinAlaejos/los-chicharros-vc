@@ -9,6 +9,9 @@ public final class Roles {
   /** Nombre del rol en la claim {@code roles} del token y en {@code hasRole(...)}. */
   public static final String ADMIN = "ADMIN";
 
+  /** Cualquier cuenta con sesión, tenga el rol que tenga (H29, «Mi cuenta»). */
+  public static final String AUTHENTICATED = "isAuthenticated()";
+
   /** Expresión para {@code @PreAuthorize} de las acciones solo del administrador. */
   public static final String ONLY_ADMIN = "hasRole('" + ADMIN + "')";
 

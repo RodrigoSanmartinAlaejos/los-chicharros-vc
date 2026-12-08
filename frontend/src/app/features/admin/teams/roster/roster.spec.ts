@@ -35,6 +35,7 @@ const TANIA: Person = {
   firstName: 'Tania',
   lastName: 'Mesa Ramos',
   birthDate: '2011-05-16',
+  phone: null,
   imageConsent: true,
   photoUrl: null,
 };

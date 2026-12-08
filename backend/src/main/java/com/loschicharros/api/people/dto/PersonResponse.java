@@ -4,14 +4,16 @@ import com.loschicharros.api.people.Person;
 import java.time.LocalDate;
 
 /**
- * Persona con todos sus datos (contrato OpenAPI, {@code PersonResponse}): solo la ve el
- * administrador. La web pública usa {@code PublicPerson}, con el nombre y la inicial del apellido.
+ * Persona con todos sus datos (contrato OpenAPI, {@code PersonResponse}), también el teléfono: solo
+ * la ve el administrador, y cada uno la suya en su perfil (H29). La web pública usa {@code
+ * PublicPerson}, con el nombre y la inicial del apellido.
  */
 public record PersonResponse(
     Long id,
     String firstName,
     String lastName,
     LocalDate birthDate,
+    String phone,
     String photoUrl,
     boolean imageConsent) {
 
@@ -21,6 +23,7 @@ public record PersonResponse(
         person.getFirstName(),
         person.getLastName(),
         person.getBirthDate(),
+        person.getPhone(),
         person.getPhotoUrl(),
         person.hasImageConsent());
   }

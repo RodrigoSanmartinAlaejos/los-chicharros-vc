@@ -215,9 +215,23 @@ export const routes: Routes = [
       {
         // Área personal: solo con sesión (H27). Sus secciones llegan con H29 a H35
         path: 'mi-area',
-        title: 'Mi área',
         canActivate: [authGuard],
-        loadComponent: () => import('./features/member-area/member-area').then((m) => m.MemberArea),
+        loadComponent: () =>
+          import('./features/member-area/member-shell/member-shell').then((m) => m.MemberShell),
+        children: [
+          {
+            path: '',
+            title: 'Mi área',
+            loadComponent: () =>
+              import('./features/member-area/member-area').then((m) => m.MemberArea),
+          },
+          {
+            path: 'perfil',
+            title: 'Mi perfil',
+            loadComponent: () =>
+              import('./features/member-area/profile/profile').then((m) => m.Profile),
+          },
+        ],
       },
       {
         path: 'privacidad',

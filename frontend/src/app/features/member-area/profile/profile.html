@@ -1,0 +1,126 @@
+<h1>Mi perfil</h1>
+
+@switch (status()) {
+  @case ('loading') {
+    <p class="state">Cargando tus datos…</p>
+  }
+  @case ('error') {
+    <p class="state">
+      No se han podido cargar tus datos.
+      <button type="button" class="link-button" (click)="load()">Reintentar</button>
+    </p>
+  }
+  @default {
+    @if (me(); as account) {
+      <section aria-labelledby="data-title">
+        <h2 id="data-title">Mis datos</h2>
+        <form class="card" [formGroup]="dataForm" (ngSubmit)="saveData()" novalidate>
+          @if (dataError(); as message) {
+            <p class="alert" role="alert">{{ message }}</p>
+          }
+          <div class="field">
+            <label for="profile-name">Nombre</label>
+            <input id="profile-name" type="text" [value]="fullName(account)" readonly />
+          </div>
+          <div class="field">
+            <label for="profile-email">Email</label>
+            <input
+              id="profile-email"
+              type="email"
+              [value]="account.email"
+              readonly
+              aria-describedby="profile-email-hint"
+            />
+            <span id="profile-email-hint" class="field__hint"
+              >Para cambiarlo, pídeselo al club.</span
+            >
+          </div>
+          @if (account.person) {
+            <div class="field">
+              <label for="profile-phone">Teléfono</label>
+              <input
+                id="profile-phone"
+                type="tel"
+                formControlName="phone"
+                maxlength="20"
+                autocomplete="tel"
+                aria-describedby="profile-phone-error"
+                [attr.aria-invalid]="dataErrorOf('phone') ? 'true' : null"
+              />
+              <p id="profile-phone-error" class="field__error">{{ dataErrorOf('phone') }}</p>
+            </div>
+            <div class="field field--check">
+              <input id="profile-consent" type="checkbox" formControlName="imageConsent" />
+              <label for="profile-consent"
+                >Doy mi consentimiento para que se publique mi foto en la web.</label
+              >
+            </div>
+            @if (dataSaved()) {
+              <p class="alert alert--success" role="status">Datos guardados.</p>
+            }
+            <button
+              type="submit"
+              class="button button--primary button--block"
+              [disabled]="savingData()"
+            >
+              {{ savingData() ? 'Guardando…' : 'Guardar' }}
+            </button>
+          } @else {
+            <p class="field__hint">
+              Tu cuenta es la del administrador inicial y no tiene datos personales.
+            </p>
+          }
+        </form>
+      </section>
+
+      <section aria-labelledby="password-title">
+        <h2 id="password-title">Contraseña</h2>
+        <form class="card" [formGroup]="passwordForm" (ngSubmit)="changePassword()" novalidate>
+          @if (passwordError(); as message) {
+            <p class="alert" role="alert">{{ message }}</p>
+          }
+          <div class="field">
+            <label for="profile-current-password">Contraseña actual</label>
+            <input
+              id="profile-current-password"
+              type="password"
+              formControlName="currentPassword"
+              autocomplete="current-password"
+              aria-describedby="profile-current-password-error"
+              [attr.aria-invalid]="passwordErrorOf('currentPassword') ? 'true' : null"
+            />
+            <p id="profile-current-password-error" class="field__error">
+              {{ passwordErrorOf('currentPassword') }}
+            </p>
+          </div>
+          <div class="field">
+            <label for="profile-new-password">Contraseña nueva</label>
+            <input
+              id="profile-new-password"
+              type="password"
+              formControlName="newPassword"
+              autocomplete="new-password"
+              aria-describedby="profile-new-password-hint profile-new-password-error"
+              [attr.aria-invalid]="passwordErrorOf('newPassword') ? 'true' : null"
+            />
+            <span id="profile-new-password-hint" class="field__hint"
+              >{{ passwordMin }} caracteres o más. Al cambiarla se cierran tus sesiones en otros
+              dispositivos.</span
+            >
+            <p id="profile-new-password-error" class="field__error">
+              {{ passwordErrorOf('newPassword') }}
+            </p>
+          </div>
+          @if (passwordChanged()) {
+            <p class="alert alert--success" role="status">
+              Contraseña cambiada. Hemos cerrado tus sesiones en otros dispositivos.
+            </p>
+          }
+          <button type="submit" class="button button--block" [disabled]="savingPassword()">
+            {{ savingPassword() ? 'Cambiando…' : 'Cambiar contraseña' }}
+          </button>
+        </form>
+      </section>
+    }
+  }
+}

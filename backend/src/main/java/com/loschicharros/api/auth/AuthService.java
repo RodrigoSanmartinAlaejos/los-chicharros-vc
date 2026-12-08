@@ -3,7 +3,9 @@ package com.loschicharros.api.auth;
 import com.loschicharros.api.auth.dto.AccessTokenResponse;
 import com.loschicharros.api.auth.dto.InvitationAcceptRequest;
 import com.loschicharros.api.auth.dto.LoginRequest;
+import com.loschicharros.api.auth.dto.PasswordChangeRequest;
 import com.loschicharros.api.common.error.InvalidFieldException;
+import com.loschicharros.api.common.error.UnauthorizedException;
 import com.loschicharros.api.security.TokenService;
 import com.loschicharros.api.users.AccountTokenService;
 import com.loschicharros.api.users.AccountTokenType;
@@ -15,13 +17,19 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Inicio, renovación y cierre de la sesión, y aceptar una invitación (H23). */
+/**
+ * Inicio, renovación y cierre de la sesión, aceptar una invitación (H23) y cambiar la contraseña
+ * desde el perfil (H29).
+ */
 @Service
 public class AuthService {
 
   /** El mismo mensaje para cualquier enlace que no sirve, sin decir por qué (RNF-38). */
   static final String INVALID_INVITATION =
       "El enlace no sirve: ha caducado o ya se usó. Pide una invitación nueva al club";
+
+  /** Contraseña actual equivocada o bloqueada en el perfil (H29). */
+  static final String WRONG_CURRENT_PASSWORD = "La contraseña actual no es correcta";
 
   private static final Logger log = LoggerFactory.getLogger(AuthService.class);
 
@@ -134,6 +142,45 @@ public class AuthService {
    */
   public void logout(String rawRefreshToken) {
     refreshTokens.endSession(rawRefreshToken);
+  }
+
+  /**
+   * Cambia la contraseña de la cuenta de la sesión (H29). Una actual equivocada cuenta como un
+   * fallo de login ({@link LoginAttempts}), para que el perfil no sirva para probar contraseñas;
+   * con el email bloqueado desde esa IP, se rechaza aunque sea buena. Si la cambia, cierra todas
+   * sus sesiones y abre una nueva para este navegador.
+   *
+   * @param userId cuenta de la sesión
+   * @param request contraseña actual y nueva
+   * @param ip IP del cliente, para el bloqueo por intentos fallidos
+   * @return el refresh token de la sesión nueva, para la cookie
+   * @throws UnauthorizedException si la cuenta ya no puede entrar
+   * @throws InvalidFieldException en {@code currentPassword} si no coincide o está bloqueada, y en
+   *     {@code newPassword} si es igual que la actual
+   */
+  @Transactional
+  public RefreshTokenService.NewRefreshToken changePassword(
+      long userId, PasswordChangeRequest request, String ip) {
+    var user =
+        users
+            .findById(userId)
+            .filter(User::canLogIn)
+            .orElseThrow(() -> new UnauthorizedException("Tu sesión ya no es válida"));
+    var email = user.getEmail();
+    var matches = passwordEncoder.matches(request.currentPassword(), user.getPasswordHash());
+    if (attempts.isBlocked(email, ip) || !matches) {
+      if (!matches && attempts.recordFailure(email, ip)) {
+        failedLoginAlert.send(user);
+      }
+      throw new InvalidFieldException("currentPassword", WRONG_CURRENT_PASSWORD);
+    }
+    if (passwordEncoder.matches(request.newPassword(), user.getPasswordHash())) {
+      throw new InvalidFieldException("newPassword", "La contraseña nueva es igual que la actual");
+    }
+    attempts.recordSuccess(email, ip);
+    user.changePassword(passwordEncoder.encode(request.newPassword()));
+    log.info("Contraseña cambiada por el usuario {}", userId);
+    return refreshTokens.replaceAllSessions(userId);
   }
 
   /** Abre una sesión: access token con los roles y refresh token nuevo. */

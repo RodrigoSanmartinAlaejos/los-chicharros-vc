@@ -12,6 +12,7 @@ import {
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { ImagePicker, imageUploadError } from '../../../shared/admin/image-picker/image-picker';
 import { Page } from '../../../shared/page';
+import { PHONE_ERROR, phoneOrNull, phoneValidator } from '../../../shared/phone';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
 import { PeopleApi } from './people.api';
 import { Person, PersonRequest } from './people.models';
@@ -55,6 +56,7 @@ export class People implements OnInit {
     firstName: ['', [Validators.required, Validators.maxLength(60)]],
     lastName: ['', [Validators.required, Validators.maxLength(100)]],
     birthDate: ['', notFuture],
+    phone: ['', [phoneValidator, Validators.maxLength(20)]],
     imageConsent: [false],
   });
   /** Hoy, para que el calendario no deje elegir una fecha de nacimiento futura. */
@@ -123,13 +125,25 @@ export class People implements OnInit {
   }
 
   protected startCreate(): void {
-    this.openForm(null, { firstName: '', lastName: '', birthDate: '', imageConsent: false });
+    this.openForm(null, {
+      firstName: '',
+      lastName: '',
+      birthDate: '',
+      phone: '',
+      imageConsent: false,
+    });
   }
 
   protected startEdit(person: Person): void {
     this.photoUrl.set(person.photoUrl);
-    const { firstName, lastName, birthDate, imageConsent } = person;
-    this.openForm(person.id, { firstName, lastName, birthDate: birthDate ?? '', imageConsent });
+    const { firstName, lastName, birthDate, phone, imageConsent } = person;
+    this.openForm(person.id, {
+      firstName,
+      lastName,
+      birthDate: birthDate ?? '',
+      phone: phone ?? '',
+      imageConsent,
+    });
   }
 
   protected cancel(): void {
@@ -142,11 +156,12 @@ export class People implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    const { firstName, lastName, birthDate, imageConsent } = this.form.getRawValue();
+    const { firstName, lastName, birthDate, phone, imageConsent } = this.form.getRawValue();
     const request: PersonRequest = {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       birthDate: birthDate || null,
+      phone: phoneOrNull(phone),
       imageConsent,
     };
     const id = this.editingId();
@@ -241,6 +256,9 @@ export class People implements OnInit {
     const control = this.form.get(name);
     if (control?.touched && control.errors?.['future']) {
       return 'No puede ser una fecha futura';
+    }
+    if (control?.touched && control.errors?.['phone']) {
+      return PHONE_ERROR;
     }
     return errorMessage(control);
   }

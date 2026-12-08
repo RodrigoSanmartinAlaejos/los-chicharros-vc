@@ -26,6 +26,14 @@ interface RefreshTokenRepository extends JpaRepository<RefreshToken, Long> {
   int revokeAllOfUser(Long userId, Instant now);
 
   /**
+   * Borra todas las sesiones de un usuario, también las ya revocadas (cambio de contraseña, H29):
+   * así un token antiguo da un 401 sin más, en vez de parecer reutilizado y revocarlo todo.
+   */
+  @Modifying
+  @Query("DELETE FROM RefreshToken t WHERE t.userId = :userId")
+  int deleteAllOfUser(Long userId);
+
+  /**
    * Borra como mucho {@code limit} tokens caducados o revocados antes de {@code cutoff}, en una
    * transacción propia ({@link TokenCleanup}). {@code DELETE … LIMIT} funciona en MySQL y en TiDB.
    */

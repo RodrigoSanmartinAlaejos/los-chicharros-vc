@@ -15,6 +15,7 @@ const JAVIER: Person = {
   firstName: 'Javier',
   lastName: 'Hernández Luis',
   birthDate: '1992-01-08',
+  phone: null,
   imageConsent: false,
   photoUrl: null,
 };
@@ -23,6 +24,7 @@ const LUCIA: Person = {
   firstName: 'Lucía',
   lastName: 'Marrero Cabrera',
   birthDate: `${new Date().getFullYear() - 15}-03-14`,
+  phone: null,
   imageConsent: true,
   photoUrl: null,
 };
