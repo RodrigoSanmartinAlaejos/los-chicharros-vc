@@ -5,6 +5,7 @@ import com.loschicharros.api.people.dto.PersonRequest;
 import com.loschicharros.api.people.dto.PersonResponse;
 import com.loschicharros.api.security.Roles;
 import com.loschicharros.api.storage.ImageUpload;
+import com.loschicharros.api.teams.Coaching;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -40,9 +41,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 class PersonController {
 
   private final PersonService service;
+  private final Coaching coaching;
 
-  PersonController(PersonService service) {
+  PersonController(PersonService service, Coaching coaching) {
     this.service = service;
+    this.coaching = coaching;
   }
 
   @PreAuthorize(Roles.SPORTS_MANAGERS)
@@ -96,7 +99,7 @@ class PersonController {
   }
 
   // Subir una imagen no sigue la tabla de la convención: 413 si pasa de 5 MB, nunca 409
-  @PreAuthorize(Roles.IMAGE_EDITORS)
+  @PreAuthorize(Roles.IMAGE_EDITORS_AND_COACHES)
   @Operation(
       summary = "Subir la foto de una persona",
       description = "Solo se muestra en la web pública si tiene consentimiento de imagen.")
@@ -112,11 +115,12 @@ class PersonController {
       @Parameter(description = "JPG, PNG o WebP de 5 MB como máximo")
           @RequestPart(name = ImageUpload.FIELD, required = false)
           MultipartFile file) {
+    coaching.requirePerson(id, Roles.COORDINATOR, Roles.COMMUNICATIONS, Roles.ADMIN);
     return service.replacePhoto(id, ImageUpload.of(file));
   }
 
   // Quitar la imagen no choca con nada: 204 aunque no tuviera, nunca 409
-  @PreAuthorize(Roles.IMAGE_EDITORS)
+  @PreAuthorize(Roles.IMAGE_EDITORS_AND_COACHES)
   @Operation(summary = "Quitar la foto de una persona")
   @ApiResponse(responseCode = "204", description = "Sin contenido")
   @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
@@ -124,6 +128,7 @@ class PersonController {
   @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFound")
   @DeleteMapping("/{id}/photo")
   ResponseEntity<Void> removeImage(@PathVariable Long id) {
+    coaching.requirePerson(id, Roles.COORDINATOR, Roles.COMMUNICATIONS, Roles.ADMIN);
     service.removePhoto(id);
     return ResponseEntity.noContent().build();
   }

@@ -60,7 +60,11 @@
             <ul class="card-list">
               @for (team of data.teams; track team.key) {
                 <li class="my-team">
-                  <span class="my-team__name">{{ team.name }}</span>
+                  @if (team.link; as link) {
+                    <a class="my-team__name" [routerLink]="link">{{ team.name }}</a>
+                  } @else {
+                    <span class="my-team__name">{{ team.name }}</span>
+                  }
                   <span class="meta">{{ team.details }}</span>
                 </li>
               }

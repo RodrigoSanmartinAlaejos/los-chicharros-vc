@@ -1,0 +1,401 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, ElementRef, computed, inject, signal, viewChildren } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import {
+  FormControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { catchError, forkJoin, map, of, switchMap } from 'rxjs';
+import { ImagePicker, imageUploadError } from '../../../../shared/admin/image-picker/image-picker';
+import { applyProblem, errorMessage } from '../../../../shared/admin/problem';
+import { RELATIONSHIP_LABELS } from '../../../admin/people/people.models';
+import { ageOn } from '../../../admin/users/users.shared';
+import { categoryName } from '../../../configuration/configuration.models';
+import { MatchItem } from '../../../matches/match-item/match-item';
+import { PublicMatchesApi } from '../../../matches/matches.api';
+import { Match } from '../../../matches/matches.models';
+import { POSITIONS, Team } from '../../../teams/teams.models';
+import { PublicTeamsApi } from '../../../teams/teams.api';
+import { CoachApi, PrivateRosterEntry } from '../coach.api';
+
+type Tab = 'roster' | 'announcements' | 'matches';
+
+/** Próximos partidos que enseña la pestaña «Partidos». */
+const NEXT_MATCHES = 10;
+
+const TABS: readonly { id: Tab; label: string }[] = [
+  { id: 'roster', label: 'Plantilla' },
+  { id: 'announcements', label: 'Avisos' },
+  { id: 'matches', label: 'Partidos' },
+];
+
+/** Cómo llamar a alguien de la plantilla: su teléfono o los de sus tutores. */
+interface Contact {
+  label: string;
+  phone: string | null;
+}
+
+/** Una fila de la plantilla, ya escrita. */
+interface Row {
+  entry: PrivateRosterEntry;
+  name: string;
+  /** «· 15 años»; vacío sin fecha de nacimiento. */
+  age: string;
+  position: string;
+  contacts: Contact[];
+  /** Qué decir si no hay a quién llamar: a un menor le falta el tutor. */
+  noContact: string;
+  initials: string;
+}
+
+interface Page {
+  team: Team;
+  name: string;
+  subtitle: string;
+}
+
+/** «Colocador» para «colocador»; sin posición, nada. */
+function positionLabel(position: string | null): string {
+  return position ? position.charAt(0).toUpperCase() + position.slice(1) : '';
+}
+
+/** «tel:+34612345678» para «612 345 678». */
+function telLink(phone: string): string {
+  const digits = phone.replace(/[^\d+]/g, '');
+  return `tel:${digits.startsWith('+') ? digits : `+34${digits}`}`;
+}
+
+/**
+ * Área de entrenador (H33, wireframe 13): la plantilla de un equipo que entreno con los datos
+ * privados (apellidos, edad, teléfono y, de los menores, sus tutores), con el dorsal, la posición y
+ * la foto que se cambian en la propia fila; el escudo, en la cabecera. Las altas y bajas son de la
+ * coordinación. «Avisos» llega con H34 y «Partidos» enseña los próximos del equipo.
+ */
+@Component({
+  selector: 'cv-coach-team',
+  imports: [ReactiveFormsModule, RouterLink, ImagePicker, MatchItem],
+  templateUrl: './coach-team.html',
+  styleUrl: './coach-team.scss',
+})
+export class CoachTeam {
+  private readonly api = inject(CoachApi);
+  private readonly teams = inject(PublicTeamsApi);
+  private readonly matchesApi = inject(PublicMatchesApi);
+
+  /** El `:id` de la ruta. */
+  private readonly teamId = toSignal(
+    inject(ActivatedRoute).paramMap.pipe(map((params) => Number(params.get('id')))),
+    { requireSync: true },
+  );
+  private readonly attempt = signal(0);
+
+  protected readonly tabs = TABS;
+  protected readonly positions = POSITIONS;
+  protected readonly tab = signal<Tab>('roster');
+  private readonly tabButtons = viewChildren<ElementRef<HTMLButtonElement>>('tabButton');
+
+  protected readonly status = signal<'loading' | 'ready' | 'error' | 'forbidden' | 'missing'>(
+    'loading',
+  );
+  protected readonly page = signal<Page | null>(null);
+  protected readonly roster = signal<PrivateRosterEntry[]>([]);
+  protected readonly players = computed(() =>
+    this.roster()
+      .filter((entry) => entry.type === 'PLAYER')
+      .map((entry) => this.row(entry)),
+  );
+  protected readonly coaches = computed(() =>
+    this.roster()
+      .filter((entry) => entry.type === 'COACH')
+      .map((entry) => this.row(entry)),
+  );
+  protected readonly notice = signal('');
+
+  // Dorsal, posición y foto en la propia fila
+  protected readonly editingId = signal<number | null>(null);
+  protected readonly saving = signal(false);
+  protected readonly editError = signal<string | null>(null);
+  protected readonly editForm = inject(NonNullableFormBuilder).group({
+    shirtNumber: new FormControl<number | null>(null, [Validators.min(0), Validators.max(99)]),
+    position: [''],
+  });
+  /** Las posiciones del select; si la guardada no es de la lista, también. */
+  protected readonly editPositions = signal<readonly string[]>(POSITIONS);
+  protected readonly uploadingPhoto = signal(false);
+  protected readonly photoError = signal<string | null>(null);
+
+  // Escudo
+  protected readonly crestOpen = signal(false);
+  protected readonly uploadingCrest = signal(false);
+  protected readonly crestError = signal<string | null>(null);
+
+  // Partidos: se piden al abrir la pestaña
+  protected readonly matchesStatus = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  protected readonly matches = signal<Match[]>([]);
+
+  constructor() {
+    toObservable(computed(() => ({ id: this.teamId(), attempt: this.attempt() })))
+      .pipe(
+        switchMap(({ id }) => {
+          this.status.set('loading');
+          this.editingId.set(null);
+          this.crestOpen.set(false);
+          this.matchesStatus.set('idle');
+          return forkJoin({ page: this.header(id), roster: this.api.roster(id) }).pipe(
+            catchError((error: unknown) => of({ error })),
+          );
+        }),
+        takeUntilDestroyed(),
+      )
+      .subscribe((result) => {
+        if ('error' in result) {
+          this.status.set(this.failure(result.error));
+          return;
+        }
+        this.page.set(result.page);
+        this.roster.set(result.roster);
+        this.status.set('ready');
+      });
+  }
+
+  /** «Reintentar» tras un error: vuelve a pedir la cabecera y la plantilla. */
+  protected reload(): void {
+    this.attempt.update((n) => n + 1);
+  }
+
+  protected select(tab: Tab): void {
+    this.tab.set(tab);
+    if (tab === 'matches' && this.matchesStatus() === 'idle') {
+      this.loadMatches();
+    }
+  }
+
+  /** Flechas, Inicio y Fin entre las pestañas (patrón de pestañas de ARIA). */
+  protected onTabKey(event: KeyboardEvent, index: number): void {
+    const last = TABS.length - 1;
+    const next =
+      event.key === 'ArrowRight'
+        ? index === last
+          ? 0
+          : index + 1
+        : event.key === 'ArrowLeft'
+          ? index === 0
+            ? last
+            : index - 1
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? last
+              : null;
+    if (next === null) {
+      return;
+    }
+    event.preventDefault();
+    this.select(TABS[next].id);
+    this.tabButtons()[next]?.nativeElement.focus();
+  }
+
+  protected loadMatches(): void {
+    this.matchesStatus.set('loading');
+    this.matchesApi.calendar({ teamId: this.teamId(), venueId: null }, 0, NEXT_MATCHES).subscribe({
+      next: (page) => {
+        this.matches.set(page.content);
+        this.matchesStatus.set('ready');
+      },
+      error: () => this.matchesStatus.set('error'),
+    });
+  }
+
+  protected startEdit(entry: PrivateRosterEntry): void {
+    this.editError.set(null);
+    this.photoError.set(null);
+    this.editForm.reset({ shirtNumber: entry.shirtNumber, position: entry.position ?? '' });
+    this.editPositions.set(
+      entry.position && !POSITIONS.includes(entry.position)
+        ? [...POSITIONS, entry.position]
+        : POSITIONS,
+    );
+    this.editingId.set(entry.membershipId);
+  }
+
+  protected cancelEdit(): void {
+    this.editingId.set(null);
+  }
+
+  protected save(entry: PrivateRosterEntry): void {
+    if (this.editForm.invalid) {
+      this.editForm.markAllAsTouched();
+      return;
+    }
+    const { shirtNumber, position } = this.editForm.getRawValue();
+    this.saving.set(true);
+    this.editError.set(null);
+    this.api
+      .changeMember(this.teamId(), entry.membershipId, {
+        shirtNumber,
+        position: position || null,
+      })
+      .subscribe({
+        next: (saved) => {
+          this.saving.set(false);
+          this.editingId.set(null);
+          this.replace(entry.membershipId, {
+            shirtNumber: saved.shirtNumber,
+            position: saved.position,
+          });
+          this.notice.set(`Se ha guardado a ${entry.person.firstName}.`);
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          this.editError.set(applyProblem(this.editForm, error));
+        },
+      });
+  }
+
+  protected uploadPhoto(entry: PrivateRosterEntry, file: File): void {
+    this.uploadingPhoto.set(true);
+    this.photoError.set(null);
+    this.api.uploadPhoto(entry.person.id, file).subscribe({
+      next: (person) => {
+        this.uploadingPhoto.set(false);
+        this.replace(entry.membershipId, { person });
+        this.notice.set(`Se ha cambiado la foto de ${person.firstName}.`);
+      },
+      error: (error: unknown) => {
+        this.uploadingPhoto.set(false);
+        this.photoError.set(imageUploadError(error));
+      },
+    });
+  }
+
+  protected removePhoto(entry: PrivateRosterEntry): void {
+    this.uploadingPhoto.set(true);
+    this.photoError.set(null);
+    this.api.removePhoto(entry.person.id).subscribe({
+      next: () => {
+        this.uploadingPhoto.set(false);
+        this.replace(entry.membershipId, { person: { ...entry.person, photoUrl: null } });
+        this.notice.set(`Se ha quitado la foto de ${entry.person.firstName}.`);
+      },
+      error: (error: unknown) => {
+        this.uploadingPhoto.set(false);
+        this.photoError.set(imageUploadError(error));
+      },
+    });
+  }
+
+  protected uploadCrest(file: File): void {
+    this.uploadingCrest.set(true);
+    this.crestError.set(null);
+    this.api.uploadCrest(this.teamId(), file).subscribe({
+      next: (team) => {
+        this.uploadingCrest.set(false);
+        this.setCrest(team.crestUrl);
+        this.notice.set('Se ha cambiado el escudo.');
+      },
+      error: (error: unknown) => {
+        this.uploadingCrest.set(false);
+        this.crestError.set(imageUploadError(error));
+      },
+    });
+  }
+
+  protected removeCrest(): void {
+    this.uploadingCrest.set(true);
+    this.crestError.set(null);
+    this.api.removeCrest(this.teamId()).subscribe({
+      next: () => {
+        this.uploadingCrest.set(false);
+        this.setCrest(null);
+        this.notice.set('Se ha quitado el escudo.');
+      },
+      error: (error: unknown) => {
+        this.uploadingCrest.set(false);
+        this.crestError.set(imageUploadError(error));
+      },
+    });
+  }
+
+  protected errorOf(name: string): string | null {
+    return errorMessage(this.editForm.get(name));
+  }
+
+  protected positionLabel(position: string): string {
+    return positionLabel(position);
+  }
+
+  protected telLink(phone: string): string {
+    return telLink(phone);
+  }
+
+  /** La cabecera: nombre del equipo, temporada y competiciones (como la ficha pública). */
+  private header(id: number) {
+    return this.teams.team(id).pipe(
+      switchMap((team) =>
+        forkJoin({
+          seasons: this.teams.seasons().pipe(catchError(() => of([]))),
+          competitions: this.teams
+            .competitions(team.seasonId, team.category.id)
+            .pipe(catchError(() => of([]))),
+        }).pipe(
+          map(({ seasons, competitions }): Page => {
+            const season = seasons.find((s) => s.id === team.seasonId);
+            return {
+              team,
+              name: team.ownClub ? categoryName(team.category) : team.name,
+              subtitle: [
+                ...(season ? [`Temporada ${season.name}`] : []),
+                ...competitions.map((c) => c.name),
+              ].join(' · '),
+            };
+          }),
+        ),
+      ),
+    );
+  }
+
+  private failure(error: unknown): 'error' | 'forbidden' | 'missing' {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 403) return 'forbidden';
+      if (error.status === 404) return 'missing';
+    }
+    return 'error';
+  }
+
+  private replace(membershipId: number, changes: Partial<PrivateRosterEntry>): void {
+    this.roster.update((entries) =>
+      entries.map((e) => (e.membershipId === membershipId ? { ...e, ...changes } : e)),
+    );
+  }
+
+  private setCrest(crestUrl: string | null): void {
+    this.page.update((page) => (page ? { ...page, team: { ...page.team, crestUrl } } : page));
+  }
+
+  private row(entry: PrivateRosterEntry): Row {
+    const { person } = entry;
+    const contacts: Contact[] =
+      entry.guardians.length > 0
+        ? entry.guardians.map((g) => ({
+            label: `${RELATIONSHIP_LABELS[g.relationship]}: ${g.fullName}`,
+            phone: g.phone,
+          }))
+        : person.phone
+          ? [{ label: 'Teléfono', phone: person.phone }]
+          : [];
+    const minor = person.birthDate !== null && ageOn(person.birthDate) < 18;
+    return {
+      entry,
+      name: `${person.firstName} ${person.lastName}`,
+      age: person.birthDate ? ` · ${ageOn(person.birthDate)} años` : '',
+      position: positionLabel(entry.position),
+      contacts,
+      noContact:
+        minor && entry.guardians.length === 0 ? 'Sin tutor registrado' : 'Sin teléfono de contacto',
+      initials: `${person.firstName.charAt(0)}${person.lastName.charAt(0)}`.toUpperCase(),
+    };
+  }
+}

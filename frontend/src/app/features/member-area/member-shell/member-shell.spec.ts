@@ -36,6 +36,15 @@ describe('MemberShell', () => {
     expect(await tabs(['MEMBER', 'GUARDIAN'])).toEqual(['Inicio', 'Mis menores', 'Perfil']);
   });
 
+  it('enseña «Mis equipos» solo a quien entrena', async () => {
+    expect(await tabs(['MEMBER', 'COACH', 'GUARDIAN'])).toEqual([
+      'Inicio',
+      'Mis menores',
+      'Mis equipos',
+      'Perfil',
+    ]);
+  });
+
   it('no enseña «Mis menores» a un socio', async () => {
     expect(await tabs(['MEMBER'])).toEqual(['Inicio', 'Perfil']);
   });

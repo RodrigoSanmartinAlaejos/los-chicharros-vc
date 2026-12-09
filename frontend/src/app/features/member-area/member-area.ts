@@ -33,6 +33,8 @@ interface TeamRow {
   name: string;
   /** «Juegas · dorsal 7», «Nerea G. · dorsal 4» o «Entrenas». */
   details: string;
+  /** Si lo entreno, el enlace a su plantilla (H33). */
+  link: string | null;
 }
 
 interface Home {
@@ -170,6 +172,7 @@ export class MemberArea {
       key: `${item.team.id}-${item.person.id}`,
       name: teamName(item.team),
       details: `${who}${role}${shirt}`,
+      link: item.mine && item.type === 'COACH' ? `/mi-area/equipos/${item.team.id}` : null,
     };
   }
 }
