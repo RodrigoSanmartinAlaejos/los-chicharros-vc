@@ -4,13 +4,17 @@ import com.loschicharros.api.common.error.ConflictException;
 import com.loschicharros.api.common.error.InvalidFieldException;
 import com.loschicharros.api.common.error.ResourceNotFoundException;
 import com.loschicharros.api.common.time.ClubTime;
+import com.loschicharros.api.people.dto.GuardianContact;
 import com.loschicharros.api.people.dto.GuardianshipRequest;
 import com.loschicharros.api.people.dto.GuardianshipResponse;
 import com.loschicharros.api.users.Role;
 import com.loschicharros.api.users.UserRepository;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
@@ -136,6 +140,24 @@ public class GuardianshipService {
     guardianships.delete(guardianship);
     guardianships.flush();
     syncGuardianRole(guardianId);
+  }
+
+  /**
+   * Los tutores de esos menores, con su nombre, su relación y su teléfono, para la plantilla
+   * privada del entrenador (H33).
+   *
+   * @param minorIds personas de la plantilla que son menores
+   * @return por menor, sus tutores sin borrar; un menor sin tutores no está en el mapa
+   */
+  public Map<Long, List<GuardianContact>> contactsOf(Collection<Long> minorIds) {
+    if (minorIds.isEmpty()) {
+      return Map.of();
+    }
+    return guardianships.findActiveOfMinors(minorIds).stream()
+        .collect(
+            Collectors.groupingBy(
+                g -> g.getMinor().getId(),
+                Collectors.mapping(GuardianContact::from, Collectors.toList())));
   }
 
   /**

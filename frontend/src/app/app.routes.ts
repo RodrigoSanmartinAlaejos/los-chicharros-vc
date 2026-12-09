@@ -220,7 +220,7 @@ export const routes: Routes = [
         ],
       },
       {
-        // Área personal: solo con sesión (H27). Inicio (H30), mis menores (H32), perfil (H29)
+        // Área personal: solo con sesión (H27). Inicio (H30), mis menores (H32), mis equipos (H33), perfil (H29)
         path: 'mi-area',
         canActivate: [authGuard],
         loadComponent: () =>
@@ -245,6 +245,18 @@ export const routes: Routes = [
               import('./features/member-area/dependants/dependant-detail/dependant-detail').then(
                 (m) => m.DependantDetail,
               ),
+          },
+          {
+            path: 'equipos',
+            title: 'Mis equipos',
+            loadComponent: () =>
+              import('./features/member-area/coach/coach-teams').then((m) => m.CoachTeams),
+          },
+          {
+            path: 'equipos/:id',
+            title: 'Plantilla de mi equipo',
+            loadComponent: () =>
+              import('./features/member-area/coach/coach-team/coach-team').then((m) => m.CoachTeam),
           },
           {
             path: 'perfil',

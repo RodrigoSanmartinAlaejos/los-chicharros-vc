@@ -5,7 +5,8 @@ import { AuthService } from '../../../core/auth/auth.service';
 
 /**
  * «Mi área» (H27): pestañas entre sus secciones. «Inicio» (H30), «Mis menores» solo para quien es
- * tutor (H32) y «Perfil» (H29); los avisos llegan con H35.
+ * tutor (H32), «Mis equipos» solo para quien entrena (H33) y «Perfil» (H29); los avisos llegan con
+ * H35.
  */
 @Component({
   selector: 'cv-member-shell',
@@ -20,6 +21,9 @@ export class MemberShell {
     { path: '/mi-area', label: 'Inicio', exact: true },
     ...(this.auth.roles().includes('GUARDIAN')
       ? [{ path: '/mi-area/menores', label: 'Mis menores', exact: false }]
+      : []),
+    ...(this.auth.roles().includes('COACH')
+      ? [{ path: '/mi-area/equipos', label: 'Mis equipos', exact: false }]
       : []),
     { path: '/mi-area/perfil', label: 'Perfil', exact: false },
   ]);

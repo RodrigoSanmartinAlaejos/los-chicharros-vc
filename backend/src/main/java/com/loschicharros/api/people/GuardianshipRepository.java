@@ -1,5 +1,6 @@
 package com.loschicharros.api.people;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -13,6 +14,12 @@ interface GuardianshipRepository extends JpaRepository<Guardianship, Long> {
       "SELECT g FROM Guardianship g JOIN FETCH g.guardian p"
           + " WHERE g.minor.id = :minorId AND p.deletedAt IS NULL ORDER BY g.id")
   List<Guardianship> findActiveOfMinor(@Param("minorId") Long minorId);
+
+  /** Tutores sin borrar de esos menores, en el orden en que se registraron (H33). */
+  @Query(
+      "SELECT g FROM Guardianship g JOIN FETCH g.guardian p"
+          + " WHERE g.minor.id IN :minorIds AND p.deletedAt IS NULL ORDER BY g.id")
+  List<Guardianship> findActiveOfMinors(@Param("minorIds") Collection<Long> minorIds);
 
   /** Todas las tutelas del menor, también las de tutores borrados. */
   List<Guardianship> findByMinorId(Long minorId);

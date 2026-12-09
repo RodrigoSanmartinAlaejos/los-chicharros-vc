@@ -3,14 +3,21 @@ package com.loschicharros.api.teams;
 import com.loschicharros.api.common.error.ConflictException;
 import com.loschicharros.api.common.error.InvalidFieldException;
 import com.loschicharros.api.common.error.ResourceNotFoundException;
+import com.loschicharros.api.common.time.ClubTime;
+import com.loschicharros.api.people.GuardianshipService;
 import com.loschicharros.api.people.Person;
 import com.loschicharros.api.people.PersonDeletedEvent;
 import com.loschicharros.api.people.dto.PublicPerson;
 import com.loschicharros.api.teams.dto.MembershipPatchRequest;
 import com.loschicharros.api.teams.dto.MembershipRequest;
 import com.loschicharros.api.teams.dto.MembershipResponse;
+import com.loschicharros.api.teams.dto.PrivateRosterEntry;
 import jakarta.persistence.EntityManager;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,13 +32,59 @@ public class RosterService {
 
   private final TeamService teams;
   private final TeamMembershipRepository memberships;
+  private final GuardianshipService guardianships;
   private final EntityManager entityManager;
+  private final Clock clock;
 
+  @Autowired
   public RosterService(
-      TeamService teams, TeamMembershipRepository memberships, EntityManager entityManager) {
+      TeamService teams,
+      TeamMembershipRepository memberships,
+      GuardianshipService guardianships,
+      EntityManager entityManager) {
+    this(teams, memberships, guardianships, entityManager, Clock.systemUTC());
+  }
+
+  RosterService(
+      TeamService teams,
+      TeamMembershipRepository memberships,
+      GuardianshipService guardianships,
+      EntityManager entityManager,
+      Clock clock) {
     this.teams = teams;
     this.memberships = memberships;
+    this.guardianships = guardianships;
     this.entityManager = entityManager;
+    this.clock = clock;
+  }
+
+  /**
+   * Plantilla con los datos privados (H33): primero los jugadores por dorsal y nombre, después los
+   * entrenadores. De cada menor, sus tutores con su teléfono.
+   *
+   * @param teamId equipo
+   * @return una entrada por pertenencia
+   * @throws ResourceNotFoundException si el equipo no existe
+   */
+  public List<PrivateRosterEntry> privateRoster(Long teamId) {
+    teams.get(teamId);
+    var roster =
+        memberships.findRoster(teamId).stream()
+            .sorted(Comparator.comparing(m -> m.getType() == MembershipType.COACH))
+            .toList();
+    var today = LocalDate.now(clock.withZone(ClubTime.ZONE));
+    var minors =
+        roster.stream()
+            .map(TeamMembership::getPerson)
+            .filter(p -> Boolean.FALSE.equals(p.isAdultOn(today)))
+            .map(Person::getId)
+            .distinct()
+            .toList();
+    var contacts = guardianships.contactsOf(minors);
+    return roster.stream()
+        .map(m ->
+            PrivateRosterEntry.from(m, contacts.getOrDefault(m.getPerson().getId(), List.of())))
+        .toList();
   }
 
   /**
@@ -131,6 +184,7 @@ public class RosterService {
         .filter(other -> !other.getId().equals(exceptMembershipId))
         .ifPresent(other -> {
           throw new ConflictException(
+              "shirtNumber",
               "El dorsal "
                   + shirtNumber
                   + " ya lo lleva "

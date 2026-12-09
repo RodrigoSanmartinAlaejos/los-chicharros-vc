@@ -42,10 +42,37 @@ public final class Roles {
 
   /**
    * La foto de una persona y el escudo de un equipo: coordinador, comunicación y administrador (el
-   * entrenador, solo los de sus equipos, llegará con H33).
+   * entrenador, en {@link #IMAGE_EDITORS_AND_COACHES}).
    */
   public static final String IMAGE_EDITORS =
       "hasAnyRole('" + COORDINATOR + "', '" + COMMUNICATIONS + "', '" + ADMIN + "')";
+
+  /**
+   * Rol del entrenador: lo suyo son los equipos donde tiene una pertenencia {@code COACH} (H33).
+   */
+  public static final String COACH = "COACH";
+
+  /**
+   * Plantilla con datos privados y dorsal o posición: coordinador, administrador y el entrenador de
+   * ese equipo; lo comprueba {@code teams.Coaching} (H33).
+   */
+  public static final String SPORTS_MANAGERS_AND_COACHES =
+      "hasAnyRole('" + COORDINATOR + "', '" + ADMIN + "', '" + COACH + "')";
+
+  /**
+   * La foto de una persona y el escudo de un equipo, también del entrenador sobre sus equipos y sus
+   * jugadores; lo comprueba {@code teams.Coaching} (H33).
+   */
+  public static final String IMAGE_EDITORS_AND_COACHES =
+      "hasAnyRole('"
+          + COORDINATOR
+          + "', '"
+          + COMMUNICATIONS
+          + "', '"
+          + ADMIN
+          + "', '"
+          + COACH
+          + "')";
 
   private Roles() {}
 }

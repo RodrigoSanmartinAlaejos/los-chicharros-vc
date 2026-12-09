@@ -1,0 +1,287 @@
+<nav class="breadcrumb" aria-label="Estás en">
+  <a routerLink="/mi-area/equipos">Mis equipos</a>
+  @if (page(); as current) {
+    <span aria-hidden="true"> › </span>
+    <span aria-current="page">{{ current.name }}</span>
+  }
+</nav>
+
+<p class="visually-hidden" aria-live="polite">{{ notice() }}</p>
+
+@switch (status()) {
+  @case ('loading') {
+    <p class="state">Cargando la plantilla…</p>
+  }
+  @case ('error') {
+    <p class="state">
+      No se ha podido cargar la plantilla.
+      <button type="button" class="link-button" (click)="reload()">Reintentar</button>
+    </p>
+  }
+  @case ('forbidden') {
+    <h1>Equipo no disponible</h1>
+    <p class="state">
+      Solo ves la plantilla de los equipos que entrenas.
+      <a routerLink="/mi-area/equipos">Volver a mis equipos</a>
+    </p>
+  }
+  @case ('missing') {
+    <h1>Equipo no encontrado</h1>
+    <p class="state">
+      Este equipo no existe. <a routerLink="/mi-area/equipos">Volver a mis equipos</a>
+    </p>
+  }
+  @default {
+    @if (page(); as current) {
+      <header class="header">
+        <img
+          class="header__crest"
+          [src]="current.team.crestUrl ?? '/escudo.svg'"
+          alt=""
+          width="64"
+          height="77"
+        />
+        <div class="header__text">
+          <h1>{{ current.name }}</h1>
+          @if (current.subtitle) {
+            <p class="subtitle">{{ current.subtitle }}</p>
+          }
+          <button
+            type="button"
+            class="link-button"
+            [attr.aria-expanded]="crestOpen()"
+            aria-controls="crest-editor"
+            (click)="crestOpen.set(!crestOpen())"
+          >
+            {{ crestOpen() ? 'Cerrar el escudo' : 'Cambiar el escudo' }}
+          </button>
+        </div>
+      </header>
+      @if (crestOpen()) {
+        <div id="crest-editor" class="crest-editor">
+          <cv-image-picker
+            label="Escudo del equipo"
+            [alt]="'Escudo actual de ' + current.name"
+            [imageUrl]="current.team.crestUrl"
+            [uploading]="uploadingCrest()"
+            [error]="crestError()"
+            (picked)="uploadCrest($event)"
+            (removed)="removeCrest()"
+          />
+        </div>
+      }
+
+      <div class="tabs" role="tablist" aria-label="Secciones del equipo">
+        @for (item of tabs; track item.id; let i = $index) {
+          <button
+            #tabButton
+            type="button"
+            role="tab"
+            class="tabs__tab"
+            [id]="'tab-' + item.id"
+            [attr.aria-selected]="tab() === item.id"
+            [attr.aria-controls]="'panel-' + item.id"
+            [attr.tabindex]="tab() === item.id ? 0 : -1"
+            (click)="select(item.id)"
+            (keydown)="onTabKey($event, i)"
+          >
+            {{ item.label }}
+          </button>
+        }
+      </div>
+
+      @switch (tab()) {
+        @case ('roster') {
+          <section id="panel-roster" role="tabpanel" aria-labelledby="tab-roster">
+            <h2 class="visually-hidden">Jugadores</h2>
+            @if (players().length === 0) {
+              <p class="state">Todavía no hay jugadores en la plantilla.</p>
+            } @else {
+              <ul class="card-list">
+                @for (row of players(); track row.entry.membershipId) {
+                  <li
+                    class="player"
+                    [class.player--editing]="editingId() === row.entry.membershipId"
+                  >
+                    @if (editingId() === row.entry.membershipId) {
+                      <form
+                        class="edit"
+                        [formGroup]="editForm"
+                        (ngSubmit)="save(row.entry)"
+                        novalidate
+                      >
+                        <p class="player__name">
+                          <strong>{{ row.name }}</strong><span class="meta">{{ row.age }}</span>
+                        </p>
+                        <div class="edit__fields">
+                          <div class="field field--shirt">
+                            <label [for]="'shirt-' + row.entry.membershipId">Dorsal</label>
+                            <input
+                              [id]="'shirt-' + row.entry.membershipId"
+                              type="number"
+                              inputmode="numeric"
+                              min="0"
+                              max="99"
+                              formControlName="shirtNumber"
+                              [attr.aria-describedby]="'shirt-error-' + row.entry.membershipId"
+                              [attr.aria-invalid]="errorOf('shirtNumber') ? 'true' : null"
+                            />
+                          </div>
+                          <div class="field field--position">
+                            <label [for]="'position-' + row.entry.membershipId">Posición</label>
+                            <select
+                              [id]="'position-' + row.entry.membershipId"
+                              formControlName="position"
+                            >
+                              <option value="">Sin posición</option>
+                              @for (position of editPositions(); track position) {
+                                <option [value]="position">{{ positionLabel(position) }}</option>
+                              }
+                            </select>
+                          </div>
+                        </div>
+                        <p
+                          [id]="'shirt-error-' + row.entry.membershipId"
+                          class="field__error"
+                          role="alert"
+                        >
+                          {{ errorOf('shirtNumber') ?? editError() }}
+                        </p>
+                        <cv-image-picker
+                          label="Foto"
+                          [alt]="'Foto actual de ' + row.name"
+                          [imageUrl]="row.entry.person.photoUrl"
+                          [uploading]="uploadingPhoto()"
+                          [error]="photoError()"
+                          (picked)="uploadPhoto(row.entry, $event)"
+                          (removed)="removePhoto(row.entry)"
+                        />
+                        <div class="edit__buttons">
+                          <button
+                            type="submit"
+                            class="button button--primary"
+                            [disabled]="saving()"
+                          >
+                            {{ saving() ? 'Guardando…' : 'Guardar' }}
+                          </button>
+                          <button type="button" class="button" (click)="cancelEdit()">
+                            Cancelar
+                          </button>
+                        </div>
+                      </form>
+                    } @else {
+                      <span class="player__shirt">
+                        @if (row.entry.shirtNumber !== null) {
+                          <span class="visually-hidden">Dorsal </span>{{ row.entry.shirtNumber }}
+                        } @else {
+                          <span aria-hidden="true">—</span
+                          ><span class="visually-hidden">Sin dorsal</span>
+                        }
+                      </span>
+                      @if (row.entry.person.photoUrl; as photo) {
+                        <img class="player__avatar" [src]="photo" alt="" width="44" height="44" />
+                      } @else {
+                        <span class="player__avatar" aria-hidden="true">{{ row.initials }}</span>
+                      }
+                      <div class="player__info">
+                        <p class="player__name">
+                          <strong>{{ row.name }}</strong><span class="meta">{{ row.age }}</span>
+                        </p>
+                        @if (row.position) {
+                          <p class="player__position">{{ row.position }}</p>
+                        }
+                        @for (contact of row.contacts; track contact.label) {
+                          <p class="meta contact">
+                            {{ contact.label }}
+                            @if (contact.phone; as phone) {
+                              · <a [href]="telLink(phone)">{{ phone }}</a>
+                            }
+                          </p>
+                        } @empty {
+                          <p class="meta">{{ row.noContact }}</p>
+                        }
+                      </div>
+                      <button type="button" class="link-button" (click)="startEdit(row.entry)">
+                        Editar<span class="visually-hidden"> a {{ row.name }}</span>
+                      </button>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+
+            @if (coaches().length > 0) {
+              <h2 class="section-title">Entrenadores</h2>
+              <ul class="card-list">
+                @for (row of coaches(); track row.entry.membershipId) {
+                  <li class="player">
+                    @if (row.entry.person.photoUrl; as photo) {
+                      <img class="player__avatar" [src]="photo" alt="" width="44" height="44" />
+                    } @else {
+                      <span class="player__avatar" aria-hidden="true">{{ row.initials }}</span>
+                    }
+                    <div class="player__info">
+                      <p class="player__name">
+                        <strong>{{ row.name }}</strong>
+                      </p>
+                      @for (contact of row.contacts; track contact.label) {
+                        <p class="meta contact">
+                          {{ contact.label }}
+                          @if (contact.phone; as phone) {
+                            · <a [href]="telLink(phone)">{{ phone }}</a>
+                          }
+                        </p>
+                      }
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+
+            <p class="footnote">
+              Datos privados: solo los ven los entrenadores de este equipo, la coordinación y la
+              administración. Aquí se cambian el dorsal, la posición y la foto; las altas y bajas
+              son de la coordinación.
+            </p>
+          </section>
+        }
+        @case ('announcements') {
+          <section id="panel-announcements" role="tabpanel" aria-labelledby="tab-announcements">
+            <p class="state">
+              Muy pronto podrás publicar avisos para el equipo o para una persona de la plantilla.
+            </p>
+          </section>
+        }
+        @case ('matches') {
+          <section id="panel-matches" role="tabpanel" aria-labelledby="tab-matches">
+            <h2 class="visually-hidden">Próximos partidos</h2>
+            @switch (matchesStatus()) {
+              @case ('error') {
+                <p class="state">
+                  No se han podido cargar los partidos.
+                  <button type="button" class="link-button" (click)="loadMatches()">
+                    Reintentar
+                  </button>
+                </p>
+              }
+              @case ('ready') {
+                @if (matches().length === 0) {
+                  <p class="state">No hay partidos programados por ahora.</p>
+                } @else {
+                  <ul class="matches">
+                    @for (match of matches(); track match.id) {
+                      <li><cv-match-item [match]="match" /></li>
+                    }
+                  </ul>
+                }
+              }
+              @default {
+                <p class="state">Cargando los partidos…</p>
+              }
+            }
+          </section>
+        }
+      }
+    }
+  }
+}
