@@ -20,6 +20,9 @@ import java.time.LocalDate;
 @Table(name = "people")
 public class Person extends Auditable {
 
+  /** Edad desde la que una persona es adulta: puede tener cuenta (RNF-19) y ser tutora (H31). */
+  public static final int ADULT_AGE = 18;
+
   @Id
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
@@ -106,6 +109,14 @@ public class Person extends Auditable {
 
   public boolean hasImageConsent() {
     return imageConsent;
+  }
+
+  /**
+   * Si ese día ya ha cumplido {@link #ADULT_AGE} años. Sin fecha de nacimiento no se sabe: {@code
+   * null}.
+   */
+  public Boolean isAdultOn(LocalDate day) {
+    return birthDate == null ? null : !birthDate.plusYears(ADULT_AGE).isAfter(day);
   }
 
   public boolean isDeleted() {

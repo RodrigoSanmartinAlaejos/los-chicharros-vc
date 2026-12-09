@@ -2,14 +2,17 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Page } from '../../../shared/page';
-import { Person, PersonRequest } from './people.models';
+import { Guardianship, GuardianshipRequest, Person, PersonRequest } from './people.models';
 
 const URL = '/api/v1/people';
 
 /** Personas por página en el panel. */
 export const PEOPLE_PAGE_SIZE = 20;
 
-/** Jugadores y entrenadores (H16). Todas las operaciones son solo del administrador. */
+/**
+ * Jugadores y entrenadores (H16) y los tutores de los menores (H31). Todo es de la coordinación y
+ * del administrador (H28).
+ */
 @Injectable({ providedIn: 'root' })
 export class PeopleApi {
   private readonly http = inject(HttpClient);
@@ -45,5 +48,20 @@ export class PeopleApi {
 
   remove(id: number): Observable<void> {
     return this.http.delete<void>(`${URL}/${id}`);
+  }
+
+  /** Tutores del menor, en el orden en que se registraron (H31). */
+  guardians(minorId: number): Observable<Guardianship[]> {
+    return this.http.get<Guardianship[]>(`${URL}/${minorId}/guardians`);
+  }
+
+  /** Registra un tutor; si tiene cuenta, la API le da el rol de tutor. */
+  addGuardian(minorId: number, request: GuardianshipRequest): Observable<Guardianship> {
+    return this.http.post<Guardianship>(`${URL}/${minorId}/guardians`, request);
+  }
+
+  /** Quita un tutor; si era su última tutela, la API le quita el rol. */
+  removeGuardian(minorId: number, guardianshipId: number): Observable<void> {
+    return this.http.delete<void>(`${URL}/${minorId}/guardians/${guardianshipId}`);
   }
 }

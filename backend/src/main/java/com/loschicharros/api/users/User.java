@@ -116,6 +116,11 @@ public class User extends Auditable {
     }
   }
 
+  /** Quita el rol si lo tiene. */
+  public void removeRole(Role role) {
+    roles.removeIf(userRole -> userRole.getRole() == role);
+  }
+
   /** Roles de la cuenta, en el orden del enum. */
   public Set<Role> getRoles() {
     var result = EnumSet.noneOf(Role.class);

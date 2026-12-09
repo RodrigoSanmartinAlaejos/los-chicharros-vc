@@ -1,8 +1,10 @@
 package com.loschicharros.api.users;
 
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -22,6 +24,13 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
   /** Si la persona ya tiene cuenta. */
   boolean existsByPersonId(Long personId);
+
+  /** La cuenta sin borrar de una persona, si tiene (los tutores, H31). */
+  Optional<User> findByPersonIdAndDeletedAtIsNull(Long personId);
+
+  /** De esas personas, las que tienen cuenta sin borrar. */
+  @Query("SELECT u.person.id FROM User u WHERE u.person.id IN :personIds AND u.deletedAt IS NULL")
+  Set<Long> personIdsWithAccount(@Param("personIds") Collection<Long> personIds);
 
   /** Cuentas sin borrar, con su persona (la lista del panel, H22). */
   @EntityGraph(attributePaths = "person")

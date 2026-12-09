@@ -1,0 +1,148 @@
+<section class="guardians" aria-labelledby="guardians-title">
+  <h3 id="guardians-title">Tutores</h3>
+  <p class="guardians__intro">
+    Madre, padre o tutor legal de {{ minorName() }}. Si tiene cuenta, gestiona a
+    {{ minor().firstName }} desde su área.
+  </p>
+  <p class="visually-hidden" aria-live="polite">{{ notice() }}</p>
+
+  @if (listError(); as message) {
+    <p class="alert" role="alert">{{ message }}</p>
+  }
+  @switch (status()) {
+    @case ('loading') {
+      <p class="state">Cargando tutores…</p>
+    }
+    @case ('error') {
+      <p class="state">
+        No se han podido cargar los tutores.
+        <button type="button" class="link-button" (click)="reload()">Reintentar</button>
+      </p>
+    }
+    @default {
+      @if (guardians().length === 0) {
+        <p class="state">Todavía no tiene tutores.</p>
+      } @else {
+        <ul class="guardians__list">
+          @for (guardianship of guardians(); track guardianship.id) {
+            <li class="guardians__item">
+              <span class="guardians__who">
+                <span
+                  ><strong>{{ guardianship.guardian.lastName }}</strong
+                  >, {{ guardianship.guardian.firstName }}</span
+                >
+                <span class="badge">{{ relationshipLabels[guardianship.relationship] }}</span>
+                @if (guardianship.hasAccount) {
+                  <span class="guardians__account">Con cuenta</span>
+                } @else {
+                  <span class="guardians__account guardians__account--none">Sin cuenta</span>
+                }
+              </span>
+              @if (confirmingId() === guardianship.id) {
+                <span
+                  class="confirm"
+                  role="group"
+                  [attr.aria-label]="'Quitar a ' + fullName(guardianship.guardian)"
+                >
+                  <span>¿Quitar a {{ fullName(guardianship.guardian) }}?</span>
+                  <button
+                    type="button"
+                    class="button button--danger"
+                    (click)="confirmRemove(guardianship)"
+                  >
+                    Sí, quitar
+                  </button>
+                  <button type="button" class="button" (click)="confirmingId.set(null)">
+                    Cancelar
+                  </button>
+                </span>
+              } @else {
+                <button
+                  type="button"
+                  class="link-button link-button--danger"
+                  (click)="askRemove(guardianship)"
+                >
+                  Quitar<span class="visually-hidden">
+                    a {{ fullName(guardianship.guardian) }}</span
+                  >
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+
+  <form class="guardians__add" [formGroup]="form" (ngSubmit)="add()" novalidate>
+    <h4>Añadir un tutor</h4>
+    @if (formError(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+    @if (chosen(); as person) {
+      <div class="field">
+        <span class="field__label" id="guardian-chosen-label">Tutor</span>
+        <p class="guardians__chosen" aria-labelledby="guardian-chosen-label">
+          <strong>{{ fullName(person) }}</strong>
+          <button type="button" class="link-button" (click)="changeChoice()">Cambiar</button>
+        </p>
+        <p class="field__error" role="alert">{{ guardianError() }}</p>
+      </div>
+    } @else {
+      <div class="field">
+        <label for="guardian-search">Buscar un adulto</label>
+        <input
+          id="guardian-search"
+          type="search"
+          [formControl]="searchControl"
+          maxlength="100"
+          autocomplete="off"
+          placeholder="Nombre o apellidos"
+          aria-describedby="guardian-search-hint"
+        />
+        <span id="guardian-search-hint" class="field__hint">
+          Solo salen adultos con fecha de nacimiento.
+        </span>
+        @if (candidates(); as people) {
+          @if (people.length === 0) {
+            <p class="state guardians__empty">Ningún adulto coincide con «{{ searched() }}».</p>
+          } @else {
+            <ul class="guardians__candidates" aria-label="Adultos encontrados">
+              @for (person of people; track person.id) {
+                <li>
+                  <button type="button" class="guardians__candidate" (click)="choose(person)">
+                    <span
+                      ><strong>{{ person.lastName }}</strong
+                      >, {{ person.firstName }}</span
+                    >
+                    <span class="guardians__age">{{ ageOf(person) }} años</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </div>
+    }
+    <div class="field">
+      <label for="guardian-relationship">Relación</label>
+      <select
+        id="guardian-relationship"
+        formControlName="relationship"
+        aria-describedby="guardian-relationship-error"
+        [attr.aria-invalid]="relationshipError() ? 'true' : null"
+      >
+        <option value="" disabled>Elige una</option>
+        @for (relationship of relationships; track relationship) {
+          <option [value]="relationship">{{ relationshipLabels[relationship] }}</option>
+        }
+      </select>
+      <p id="guardian-relationship-error" class="field__error">{{ relationshipError() }}</p>
+    </div>
+    <div class="form__buttons">
+      <button type="submit" class="button button--primary" [disabled]="saving() || !chosen()">
+        {{ saving() ? 'Añadiendo…' : 'Añadir tutor' }}
+      </button>
+    </div>
+  </form>
+</section>
