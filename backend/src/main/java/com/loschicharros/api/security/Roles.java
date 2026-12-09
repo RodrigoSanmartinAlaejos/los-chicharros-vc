@@ -75,4 +75,31 @@ public final class Roles {
           + "')";
 
   private Roles() {}
+
+  /** Rol de tesorería: solo avisos a una persona (H34). */
+  public static final String TREASURER = "TREASURER";
+
+  /**
+   * Publicar, listar y borrar avisos: el entrenador, la coordinación, comunicación, tesorería y la
+   * administración; a qué destinatario y qué avisos lo decide {@code AnnouncementService} (H34).
+   */
+  public static final String ANNOUNCERS =
+      "hasAnyRole('"
+          + COACH
+          + "', '"
+          + COORDINATOR
+          + "', '"
+          + COMMUNICATIONS
+          + "', '"
+          + TREASURER
+          + "', '"
+          + ADMIN
+          + "')";
+
+  /**
+   * Buscar a quién mandar un aviso personal: quien puede avisar a una persona (el entrenador, solo
+   * las de sus equipos) (H34).
+   */
+  public static final String PERSON_ANNOUNCERS =
+      "hasAnyRole('" + COORDINATOR + "', '" + TREASURER + "', '" + ADMIN + "', '" + COACH + "')";
 }

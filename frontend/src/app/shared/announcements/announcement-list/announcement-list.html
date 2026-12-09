@@ -1,0 +1,58 @@
+@if (error(); as message) {
+  <p class="alert" role="alert">{{ message }}</p>
+}
+<ul class="list">
+  @for (announcement of announcements(); track announcement.id) {
+    <li class="item">
+      <div class="item__text">
+        <button
+          type="button"
+          class="item__title"
+          [attr.aria-expanded]="expandedId() === announcement.id"
+          [attr.aria-controls]="'announcement-body-' + announcement.id"
+          (click)="toggle(announcement.id)"
+        >
+          {{ announcement.title }}
+        </button>
+        <p class="item__meta">
+          {{ audience(announcement) }}
+          @if (showAuthor()) {
+            · {{ announcement.author }}
+          }
+          · <time [attr.datetime]="announcement.publishedAt">{{ date(announcement) }}</time>
+        </p>
+        @if (expandedId() === announcement.id) {
+          <p class="item__body" [id]="'announcement-body-' + announcement.id">
+            {{ announcement.body }}
+          </p>
+        }
+      </div>
+      @if (confirmingId() === announcement.id) {
+        <span
+          class="confirm"
+          role="group"
+          [attr.aria-label]="'Borrar «' + announcement.title + '»'"
+        >
+          <span>¿Borrarlo?</span>
+          <button
+            type="button"
+            class="button button--danger"
+            [disabled]="removingId() === announcement.id"
+            (click)="remove(announcement)"
+          >
+            Sí, borrar
+          </button>
+          <button type="button" class="button" (click)="confirmingId.set(null)">Cancelar</button>
+        </span>
+      } @else {
+        <button
+          type="button"
+          class="link-button link-button--danger"
+          (click)="confirmingId.set(announcement.id)"
+        >
+          Borrar<span class="visually-hidden"> «{{ announcement.title }}»</span>
+        </button>
+      }
+    </li>
+  }
+</ul>

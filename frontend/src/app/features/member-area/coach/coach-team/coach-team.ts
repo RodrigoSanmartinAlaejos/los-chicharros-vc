@@ -19,9 +19,18 @@ import { PublicMatchesApi } from '../../../matches/matches.api';
 import { Match } from '../../../matches/matches.models';
 import { POSITIONS, Team } from '../../../teams/teams.models';
 import { PublicTeamsApi } from '../../../teams/teams.api';
+import {
+  AnnouncementForm,
+  AnnouncementTarget,
+} from '../../../../shared/announcements/announcement-form/announcement-form';
+import { AnnouncementList } from '../../../../shared/announcements/announcement-list/announcement-list';
+import { Announcement, AnnouncementsApi } from '../../../../shared/announcements/announcements.api';
 import { CoachApi, PrivateRosterEntry } from '../coach.api';
 
 type Tab = 'roster' | 'announcements' | 'matches';
+
+/** Mis avisos que se piden para quedarse con los de este equipo. */
+const MY_ANNOUNCEMENTS = 100;
 
 /** Próximos partidos que enseña la pestaña «Partidos». */
 const NEXT_MATCHES = 10;
@@ -72,11 +81,19 @@ function telLink(phone: string): string {
  * Área de entrenador (H33, wireframe 13): la plantilla de un equipo que entreno con los datos
  * privados (apellidos, edad, teléfono y, de los menores, sus tutores), con el dorsal, la posición y
  * la foto que se cambian en la propia fila; el escudo, en la cabecera. Las altas y bajas son de la
- * coordinación. «Avisos» llega con H34 y «Partidos» enseña los próximos del equipo.
+ * coordinación. «Avisos» publica al equipo o a una persona de él (H34, wireframe 14) y «Partidos»
+ * enseña los próximos del equipo.
  */
 @Component({
   selector: 'cv-coach-team',
-  imports: [ReactiveFormsModule, RouterLink, ImagePicker, MatchItem],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ImagePicker,
+    MatchItem,
+    AnnouncementForm,
+    AnnouncementList,
+  ],
   templateUrl: './coach-team.html',
   styleUrl: './coach-team.scss',
 })
@@ -84,6 +101,7 @@ export class CoachTeam {
   private readonly api = inject(CoachApi);
   private readonly teams = inject(PublicTeamsApi);
   private readonly matchesApi = inject(PublicMatchesApi);
+  private readonly announcementsApi = inject(AnnouncementsApi);
 
   /** El `:id` de la ruta. */
   private readonly teamId = toSignal(
@@ -132,6 +150,31 @@ export class CoachTeam {
   protected readonly uploadingCrest = signal(false);
   protected readonly crestError = signal<string | null>(null);
 
+  // Avisos (H34): a este equipo o a una persona de él; los publicados se piden al abrir la pestaña
+  protected readonly targets = computed((): AnnouncementTarget[] => {
+    const page = this.page();
+    if (!page) {
+      return [];
+    }
+    return [
+      {
+        key: 'team',
+        label: `${page.name} (jugadores, tutores y entrenadores)`,
+        audience: 'TEAM',
+        teamId: page.team.id,
+      },
+      ...this.roster().map((entry): AnnouncementTarget => ({
+        key: `person-${entry.person.id}`,
+        label: `${entry.person.firstName} ${entry.person.lastName}`,
+        group: 'Una persona',
+        audience: 'PERSON',
+        recipientId: entry.person.id,
+      })),
+    ];
+  });
+  protected readonly announcementsStatus = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  protected readonly announcements = signal<Announcement[]>([]);
+
   // Partidos: se piden al abrir la pestaña
   protected readonly matchesStatus = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
   protected readonly matches = signal<Match[]>([]);
@@ -144,6 +187,7 @@ export class CoachTeam {
           this.editingId.set(null);
           this.crestOpen.set(false);
           this.matchesStatus.set('idle');
+          this.announcementsStatus.set('idle');
           return forkJoin({ page: this.header(id), roster: this.api.roster(id) }).pipe(
             catchError((error: unknown) => of({ error })),
           );
@@ -170,6 +214,9 @@ export class CoachTeam {
     this.tab.set(tab);
     if (tab === 'matches' && this.matchesStatus() === 'idle') {
       this.loadMatches();
+    }
+    if (tab === 'announcements' && this.announcementsStatus() === 'idle') {
+      this.loadAnnouncements();
     }
   }
 
@@ -207,6 +254,34 @@ export class CoachTeam {
       },
       error: () => this.matchesStatus.set('error'),
     });
+  }
+
+  /** Mis avisos a este equipo o a alguien de su plantilla, del más reciente al más antiguo. */
+  protected loadAnnouncements(): void {
+    this.announcementsStatus.set('loading');
+    this.announcementsApi.list({}, 0, MY_ANNOUNCEMENTS).subscribe({
+      next: (page) => {
+        const teamId = this.teamId();
+        const people = new Set(this.roster().map((entry) => entry.person.id));
+        this.announcements.set(
+          page.content.filter(
+            (a) => a.team?.id === teamId || (a.recipient !== null && people.has(a.recipient.id)),
+          ),
+        );
+        this.announcementsStatus.set('ready');
+      },
+      error: () => this.announcementsStatus.set('error'),
+    });
+  }
+
+  protected onPublished(announcement: Announcement): void {
+    this.announcements.update((list) => [announcement, ...list]);
+    this.notice.set(`Aviso «${announcement.title}» publicado.`);
+  }
+
+  protected onRemoved(announcement: Announcement): void {
+    this.announcements.update((list) => list.filter((a) => a.id !== announcement.id));
+    this.notice.set(`Aviso «${announcement.title}» borrado.`);
   }
 
   protected startEdit(entry: PrivateRosterEntry): void {

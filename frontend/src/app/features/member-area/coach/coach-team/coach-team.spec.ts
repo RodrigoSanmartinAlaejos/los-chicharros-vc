@@ -187,6 +187,49 @@ describe('CoachTeam', () => {
     );
   });
 
+  it('publica al equipo o a una persona de él y enseña solo sus avisos (H34)', async () => {
+    const { harness, page } = await render();
+
+    page.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
+    await harness.fixture.whenStable();
+    const mine = (id: number, teamId: number | null, recipientId: number | null) => ({
+      id,
+      audience: teamId ? 'TEAM' : 'PERSON',
+      team: teamId ? { ...CADETE, id: teamId } : null,
+      recipient: recipientId ? { id: recipientId, displayName: 'X.', photoUrl: null } : null,
+      title: `Aviso ${id}`,
+      body: '…',
+      author: 'Marta L.',
+      publishedAt: '2026-12-02T10:00:00Z',
+      forPerson: null,
+    });
+    http
+      .expectOne((r) => r.url === '/api/v1/announcements')
+      .flush({
+        content: [mine(1, 41, null), mine(2, 99, null), mine(3, null, 11), mine(4, null, 500)],
+        page: 0,
+        size: 100,
+        totalElements: 4,
+        totalPages: 1,
+      });
+    await harness.fixture.whenStable();
+
+    const options = Array.from(page.querySelectorAll('#announcement-target option')).map((o) =>
+      text(o),
+    );
+    expect(options).toEqual([
+      'Elige a quién',
+      'Cadete femenina (jugadores, tutores y entrenadores)',
+      'Lucía Martín Díaz',
+      'Ainhoa Pérez Rojas',
+      'Marta León Pérez',
+    ]);
+    expect(Array.from(page.querySelectorAll('.item__title')).map((t) => text(t))).toEqual([
+      'Aviso 1',
+      'Aviso 3',
+    ]);
+  });
+
   it('dice que no está disponible un equipo que no entreno', async () => {
     const { page } = await render(() =>
       http

@@ -34,6 +34,11 @@ export interface AdminNavItem extends NavItem {
  */
 export const ADMIN_NAV: readonly AdminNavItem[] = [
   { path: '/gestion/noticias', label: 'Noticias', roles: ['COMMUNICATIONS', 'ADMIN'] },
+  {
+    path: '/gestion/avisos',
+    label: 'Avisos',
+    roles: ['COORDINATOR', 'COMMUNICATIONS', 'TREASURER', 'ADMIN'],
+  },
   { path: '/gestion/equipos', label: 'Equipos', roles: ['COORDINATOR', 'ADMIN'] },
   { path: '/gestion/personas', label: 'Personas', roles: ['COORDINATOR', 'ADMIN'] },
   { path: '/gestion/competiciones', label: 'Competiciones', roles: ['COORDINATOR', 'ADMIN'] },

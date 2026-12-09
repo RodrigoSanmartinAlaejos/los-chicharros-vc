@@ -71,6 +71,12 @@ export const routes: Routes = [
           import('./features/admin/news/editor/news-editor').then((m) => m.NewsEditor),
       },
       {
+        path: 'avisos',
+        title: 'Avisos',
+        loadComponent: () =>
+          import('./features/admin/announcements/announcements').then((m) => m.Announcements),
+      },
+      {
         path: 'equipos',
         title: 'Equipos',
         loadComponent: () => import('./features/admin/teams/teams').then((m) => m.Teams),

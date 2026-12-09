@@ -104,6 +104,17 @@ export function clubDay(iso: string): string {
   return toClubInput(iso).slice(0, 10);
 }
 
+const DAY_MONTH = new Intl.DateTimeFormat('es-ES', {
+  timeZone: CLUB_ZONE,
+  day: 'numeric',
+  month: 'short',
+});
+
+/** Día y mes en el club, sin año: «2 dic». */
+export function formatClubDayMonth(iso: string): string {
+  return DAY_MONTH.format(new Date(iso)).replace('.', '');
+}
+
 /** Día y mes del club por separado, para apilarlos: `{ day: '21', month: 'nov' }`. */
 export function clubDayMonth(iso: string): { day: string; month: string } {
   const parts = DATE_TEXT.formatToParts(new Date(iso));

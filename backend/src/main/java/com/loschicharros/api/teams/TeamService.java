@@ -12,6 +12,7 @@ import com.loschicharros.api.teams.dto.TeamResponse;
 import com.loschicharros.api.teams.dto.TeamSummary;
 import jakarta.persistence.EntityManager;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,16 +28,19 @@ public class TeamService {
   private final TeamMembershipRepository memberships;
   private final EntityManager entityManager;
   private final StoredImages images;
+  private final ApplicationEventPublisher events;
 
   public TeamService(
       TeamRepository teams,
       TeamMembershipRepository memberships,
       EntityManager entityManager,
-      StoredImages images) {
+      StoredImages images,
+      ApplicationEventPublisher events) {
     this.teams = teams;
     this.memberships = memberships;
     this.entityManager = entityManager;
     this.images = images;
+    this.events = events;
   }
 
   /**
@@ -131,6 +135,7 @@ public class TeamService {
   public void delete(Long id) {
     var team = get(id);
     try {
+      events.publishEvent(new TeamDeletingEvent(id));
       memberships.deleteByTeamId(id);
       teams.delete(team);
       teams.flush();

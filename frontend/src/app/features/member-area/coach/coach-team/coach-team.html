@@ -247,8 +247,39 @@
         }
         @case ('announcements') {
           <section id="panel-announcements" role="tabpanel" aria-labelledby="tab-announcements">
-            <p class="state">
-              Muy pronto podrás publicar avisos para el equipo o para una persona de la plantilla.
+            <h2 class="tab-title">Nuevo aviso</h2>
+            <cv-announcement-form
+              [targets]="targets()"
+              hint="Puedes elegir el equipo o una persona de él."
+              (published)="onPublished($event)"
+            />
+            <h2 class="section-title">Publicados</h2>
+            @switch (announcementsStatus()) {
+              @case ('error') {
+                <p class="state">
+                  No se han podido cargar tus avisos.
+                  <button type="button" class="link-button" (click)="loadAnnouncements()">
+                    Reintentar
+                  </button>
+                </p>
+              }
+              @case ('ready') {
+                @if (announcements().length === 0) {
+                  <p class="state">Todavía no has publicado avisos para este equipo.</p>
+                } @else {
+                  <cv-announcement-list
+                    [announcements]="announcements()"
+                    (removed)="onRemoved($event)"
+                  />
+                }
+              }
+              @default {
+                <p class="state">Cargando tus avisos…</p>
+              }
+            }
+            <p class="footnote">
+              Lo ven los jugadores del equipo, los tutores de sus menores y sus entrenadores, en su
+              «Mi área»; un aviso a un menor, sus tutores. Texto plano, sin imágenes.
             </p>
           </section>
         }
