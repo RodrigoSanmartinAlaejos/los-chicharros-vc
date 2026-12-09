@@ -18,13 +18,20 @@ section {
 .published__header {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
 }
 
+// «Mostrar» a la izquierda del desplegable, a la altura del título
 .field--inline {
-  min-width: 12rem;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+
+  select {
+    min-width: 11rem;
+  }
 }
 
 .state,

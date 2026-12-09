@@ -113,10 +113,8 @@ describe('CoachTeam', () => {
     expect(text(page.querySelector('.subtitle'))).toBe('Temporada 2026-27 · Liga Insular Cadete');
     const players = page.querySelectorAll('#panel-roster .card-list')[0].querySelectorAll('li');
     expect(players.length).toBe(2);
-    expect(text(players[0].querySelector('.player__name'))).toMatch(
-      /^Lucía Martín Díaz · \d+ años$/,
-    );
-    expect(text(players[0].querySelector('.player__position'))).toBe('Colocador');
+    expect(text(players[0].querySelector('.player__name'))).toBe('Lucía Martín Díaz');
+    expect(text(players[0].querySelector('.player__details'))).toMatch(/^\d+ años · Colocador$/);
     expect(text(players[0].querySelector('.contact'))).toBe(
       'Madre: Ana Martín Rojas · 612 345 678',
     );
