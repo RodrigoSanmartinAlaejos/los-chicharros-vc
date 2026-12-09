@@ -280,6 +280,38 @@ Terminado el 2026-12-09 con 11 de 11 puntos. Objetivo cumplido: el tutor ve a su
   - **Probar con datos que se parezcan a los reales.** Los datos de demo no traen fotos, así que para ver que la foto desaparece hubo que poner una ilustración a mano y quitarla después. Si la release lo pide, se añadirán ilustraciones de demo.
   - **Lo que salió bien:** las tres historias encadenadas (las tutelas primero) se probaron cada una con las cuentas de demo de la anterior. La CI pasó a la primera en los tres PR.
 
+### Sprint 16: entrenador y avisos
+
+Terminado el 2026-12-09 con 13 de 13 puntos. Objetivo cumplido: el entrenador gestiona su plantilla y todos se comunican con avisos privados.
+
+- **Demo:**
+  - **Área de entrenador (H33):** el entrenador tiene la pestaña «Mis equipos» en «Mi área». La plantilla de cada equipo (wireframe 13) enseña:
+    - los apellidos, la edad y la posición de cada uno;
+    - a quién llamar: su teléfono o, si es menor, los de sus tutores, como enlace para llamar;
+    - el dorsal, la posición y la foto, que se cambian en la propia fila. Un dorsal ocupado avisa debajo del campo de quién lo lleva.
+    
+    El escudo se cambia desde la cabecera. Las altas y bajas siguen siendo de la coordinación. En la demo, Raúl Cabrera (`entrenador@demo`) entrena el juvenil masculino, con tres menores que tienen tutores ficticios.
+  - **Publicar avisos (H34):** «Avisos» en el panel para coordinación, comunicación, tesorería y administración, y una pestaña «Avisos» en la plantilla del entrenador.
+    - «Para» solo ofrece lo que permite cada rol: el club, un equipo o una persona.
+    - La firma es el área de quien publica desde el panel («Coordinación») o el nombre corto del entrenador («Raúl C.»).
+    - «Publicados» tiene filtro, y desde ahí se borra con confirmación.
+    - Tesorería, que hasta ahora no tenía sección, entra directamente a «Avisos».
+  - **Leer mis avisos (H35):** pestaña «Avisos» en «Mi área» para todos, y los tres últimos en el inicio.
+    - Cada cuenta ve los del club, los de sus equipos y los de los equipos de sus menores, y los dirigidos a ella o a sus menores.
+    - Lo que llega por un menor lo dice («para Nerea G.»).
+  - **Solo lo suyo:** el entrenador solo ve y cambia sus equipos y avisa a su gente. El buscador de destinatarios no da teléfonos ni fechas de nacimiento. Los tests de las historias lo comprueban con un equipo propio y uno ajeno; el del contrato llega a 517 comprobaciones.
+
+  <img src="../assets/demos/sprint-16-entrenador-plantilla-movil.png" width="320" alt="Demo del sprint 16: plantilla del entrenador en el móvil, con dorsal, edad, posición y tutores de cada jugador">
+  <img src="../assets/demos/sprint-16-entrenador-avisos-movil.png" width="320" alt="Demo del sprint 16: pestaña «Avisos» de la plantilla del entrenador, con el formulario y sus avisos publicados">
+  <img src="../assets/demos/sprint-16-panel-avisos-escritorio.png" width="640" alt="Demo del sprint 16: «Avisos» en el panel de la coordinación, con el formulario y los publicados de todos con su firma">
+  <img src="../assets/demos/sprint-16-mi-area-avisos-movil.png" width="320" alt="Demo del sprint 16: inicio de «Mi área» del tutor con los últimos avisos, uno de ellos para su hija">
+
+- **Qué mejorar:**
+  - **Mirar las capturas antes de dar el PR por bueno.** El usuario vio en las capturas que la plantilla y el filtro de avisos estaban mal alineados. Hizo falta un PR más (#262). Desde ahora, cada captura se revisa con ojo de usuario, no solo como prueba de que la pantalla carga.
+  - **No tocar la carpeta del usuario mientras ejecuta un bloque.** El retoque se copió con el bloque del #261 en marcha, y su `git switch develop` falló. Antes de copiar se comprueba la rama actual y que no haya PR abiertos.
+  - **Las ramas locales no se borraban.** Con la fusión automática, `--delete-branch` solo borra la rama de GitHub. Ahora el bloque del PR termina con `git branch -D`.
+  - **Lo que salió bien:** las tres historias encadenadas se probaron con las cuentas de demo, y cada una se apoyó en la anterior (el permiso del entrenador de H33 sirvió para los avisos de H34). La CI pasó a la primera en los cuatro PR.
+
 ## Decisiones
 
 - **Sprints numerados desde el 11**, siguiendo la fase 1, para que el tablero y los cierres no repitan nombres.
@@ -292,7 +324,10 @@ Terminado el 2026-12-09 con 11 de 11 puntos. Objetivo cumplido: el tutor ve a su
 - **Velocidad tras el sprint 13** (2026-12-08): sigue en 13. El sprint terminó todo lo planificado (13 puntos).
 - **Velocidad tras el sprint 14** (2026-12-08): sigue en 13. El sprint terminó todo lo planificado (11 puntos).
 - **Velocidad tras el sprint 15** (2026-12-09): sigue en 13. El sprint terminó todo lo planificado (11 puntos).
+- **Velocidad tras el sprint 16** (2026-12-09): sigue en 13. El sprint terminó todo lo planificado (13 puntos).
 - **El permiso se comprueba antes que el cuerpo** (2026-12-08, H28): un interceptor adelanta el `@PreAuthorize` para que una cuenta sin permiso reciba siempre 403 y no los errores de validación. Por eso los tests de permisos (T19) mandan un cuerpo vacío.
 - **El rol de tutor sale de las tutelas** (2026-12-09, H31): nadie lo pone a mano. Se gana con la primera tutela y se pierde con la última, y solo cuentan los menores sin borrar.
-- **Lo ajeno da 404** (2026-12-09, H32): en las rutas de «solo lo mío», un registro que no es tuyo responde igual que uno que no existe.
+- **Lo ajeno da 404 si su existencia es privada** (2026-12-09, H32; afinada en H33): en las rutas de «solo lo mío», un registro privado que no es tuyo, como un menor, responde igual que uno que no existe. Lo que ya es público, como un equipo, da 403: decir que existe no revela nada.
+- **El permiso del entrenador se comprueba en el servicio** (2026-12-09, H33): el rol deja pasar y `Coaching` comprueba que entrena ese equipo en la temporada activa, porque el interceptor de H28 se ejecuta antes de tener los parámetros.
+- **Los avisos guardan su firma** (2026-12-09, H34): el área del panel o el nombre corto del entrenador, en la columna `author_name`, para que no cambie si cambian los roles de la cuenta.
 - **Release v0.2.0 al cerrar el sprint 17**, con k6 contra `staging` y los E2E por rol en verde; cumple el criterio de salida de la fase 2.
