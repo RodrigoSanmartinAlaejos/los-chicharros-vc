@@ -111,7 +111,10 @@
                         novalidate
                       >
                         <p class="player__name">
-                          <strong>{{ row.name }}</strong><span class="meta">{{ row.age }}</span>
+                          {{ row.name }}
+                          @if (row.details) {
+                            <span class="meta">· {{ row.details }}</span>
+                          }
                         </p>
                         <div class="edit__fields">
                           <div class="field field--shirt">
@@ -184,11 +187,9 @@
                         <span class="player__avatar" aria-hidden="true">{{ row.initials }}</span>
                       }
                       <div class="player__info">
-                        <p class="player__name">
-                          <strong>{{ row.name }}</strong><span class="meta">{{ row.age }}</span>
-                        </p>
-                        @if (row.position) {
-                          <p class="player__position">{{ row.position }}</p>
+                        <p class="player__name">{{ row.name }}</p>
+                        @if (row.details) {
+                          <p class="player__details">{{ row.details }}</p>
                         }
                         @for (contact of row.contacts; track contact.label) {
                           <p class="meta contact">
@@ -215,15 +216,14 @@
               <ul class="card-list">
                 @for (row of coaches(); track row.entry.membershipId) {
                   <li class="player">
+                    <span class="player__shirt" aria-hidden="true"></span>
                     @if (row.entry.person.photoUrl; as photo) {
                       <img class="player__avatar" [src]="photo" alt="" width="44" height="44" />
                     } @else {
                       <span class="player__avatar" aria-hidden="true">{{ row.initials }}</span>
                     }
                     <div class="player__info">
-                      <p class="player__name">
-                        <strong>{{ row.name }}</strong>
-                      </p>
+                      <p class="player__name">{{ row.name }}</p>
                       @for (contact of row.contacts; track contact.label) {
                         <p class="meta contact">
                           {{ contact.label }}

@@ -51,9 +51,8 @@ interface Contact {
 interface Row {
   entry: PrivateRosterEntry;
   name: string;
-  /** «· 15 años»; vacío sin fecha de nacimiento. */
-  age: string;
-  position: string;
+  /** «16 años · Colocador»: la edad y la posición que haya. */
+  details: string;
   contacts: Contact[];
   /** Qué decir si no hay a quién llamar: a un menor le falta el tutor. */
   noContact: string;
@@ -465,8 +464,10 @@ export class CoachTeam {
     return {
       entry,
       name: `${person.firstName} ${person.lastName}`,
-      age: person.birthDate ? ` · ${ageOn(person.birthDate)} años` : '',
-      position: positionLabel(entry.position),
+      details: [
+        ...(person.birthDate ? [`${ageOn(person.birthDate)} años`] : []),
+        ...(entry.position ? [positionLabel(entry.position)] : []),
+      ].join(' · '),
       contacts,
       noContact:
         minor && entry.guardians.length === 0 ? 'Sin tutor registrado' : 'Sin teléfono de contacto',
