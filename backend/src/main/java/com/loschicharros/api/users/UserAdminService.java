@@ -7,6 +7,7 @@ import com.loschicharros.api.common.error.ResourceNotFoundException;
 import com.loschicharros.api.common.persistence.LikePatterns;
 import com.loschicharros.api.common.time.ClubTime;
 import com.loschicharros.api.common.web.PageResponse;
+import com.loschicharros.api.people.GuardianshipService;
 import com.loschicharros.api.people.Person;
 import com.loschicharros.api.users.dto.UserCreateRequest;
 import com.loschicharros.api.users.dto.UserPatchRequest;
@@ -34,9 +35,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class UserAdminService {
 
-  /** Edad desde la que una persona puede tener cuenta (RNF-19). */
-  static final int ADULT_AGE = 18;
-
   private static final Sort ORDER = Sort.by("email").and(Sort.by("id"));
 
   private final UserRepository users;
@@ -44,6 +42,7 @@ public class UserAdminService {
   private final EntityManager entityManager;
   private final ApplicationEventPublisher events;
   private final RefreshTokenService refreshTokens;
+  private final GuardianshipService guardianships;
   private final Clock clock;
 
   @Autowired
@@ -52,8 +51,9 @@ public class UserAdminService {
       AccountTokenService tokens,
       EntityManager entityManager,
       ApplicationEventPublisher events,
-      RefreshTokenService refreshTokens) {
-    this(users, tokens, entityManager, events, refreshTokens, Clock.systemUTC());
+      RefreshTokenService refreshTokens,
+      GuardianshipService guardianships) {
+    this(users, tokens, entityManager, events, refreshTokens, guardianships, Clock.systemUTC());
   }
 
   UserAdminService(
@@ -62,12 +62,14 @@ public class UserAdminService {
       EntityManager entityManager,
       ApplicationEventPublisher events,
       RefreshTokenService refreshTokens,
+      GuardianshipService guardianships,
       Clock clock) {
     this.users = users;
     this.tokens = tokens;
     this.entityManager = entityManager;
     this.events = events;
     this.refreshTokens = refreshTokens;
+    this.guardianships = guardianships;
     this.clock = clock;
   }
 
@@ -181,7 +183,8 @@ public class UserAdminService {
   }
 
   /**
-   * Crea la cuenta de una persona adulta, sin contraseña, y le envía la invitación de 7 días.
+   * Crea la cuenta de una persona adulta, sin contraseña, y le envía la invitación de 7 días. Si la
+   * persona ya es tutora de algún menor, la cuenta nace con {@code GUARDIAN} (H31).
    *
    * @param request persona, email y roles
    * @return la cuenta creada, con la invitación pendiente
@@ -205,6 +208,9 @@ public class UserAdminService {
     }
     var user = User.invite(person, email);
     request.roles().forEach(user::addRole);
+    if (guardianships.isGuardian(person.getId())) {
+      user.addRole(Role.GUARDIAN);
+    }
     users.save(user);
     var invitation = invite(user);
     return UserResponse.from(user, invitation.expiresAt());
@@ -266,7 +272,7 @@ public class UserAdminService {
               + ": sin ella no se puede comprobar que es adulta");
     }
     var today = LocalDate.now(clock.withZone(ClubTime.ZONE));
-    if (person.getBirthDate().plusYears(ADULT_AGE).isAfter(today)) {
+    if (!person.isAdultOn(today)) {
       throw new InvalidFieldException(
           "personId", fullName(person) + " es menor de edad: los menores no tienen cuenta");
     }

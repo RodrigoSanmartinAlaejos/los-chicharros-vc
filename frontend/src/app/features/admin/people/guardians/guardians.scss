@@ -1,0 +1,148 @@
+// Tarjeta «Tutores» de un menor (H31), debajo del formulario de la persona.
+@use '../../../../../styles/tokens' as *;
+
+:host {
+  display: block;
+}
+
+.guardians {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+
+  h3,
+  h4 {
+    margin: 0;
+  }
+}
+
+.guardians__intro,
+.state {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.guardians__list,
+.guardians__candidates {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.guardians__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border);
+
+  &:first-child {
+    padding-top: 0;
+  }
+}
+
+.guardians__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.guardians__account {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.guardians__account--none {
+  font-style: italic;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.guardians__add {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+
+  @include from($breakpoint-md) {
+    grid-template-columns: repeat(2, 1fr);
+    align-items: start;
+
+    h4,
+    .alert,
+    .form__buttons {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+.field__label {
+  font-size: var(--font-size-label);
+  font-weight: 600;
+}
+
+.guardians__chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  margin: 0;
+}
+
+.guardians__empty {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-small);
+}
+
+.guardians__candidates {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.guardians__candidate {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--color-primary);
+  }
+}
+
+.guardians__age {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.form__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}

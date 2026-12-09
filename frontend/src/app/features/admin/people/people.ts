@@ -14,6 +14,7 @@ import { ImagePicker, imageUploadError } from '../../../shared/admin/image-picke
 import { Page } from '../../../shared/page';
 import { PHONE_ERROR, phoneOrNull, phoneValidator } from '../../../shared/phone';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
+import { Guardians } from './guardians/guardians';
 import { PeopleApi } from './people.api';
 import { Person, PersonRequest } from './people.models';
 
@@ -42,7 +43,7 @@ interface Query {
  */
 @Component({
   selector: 'cv-people',
-  imports: [ReactiveFormsModule, ImagePicker],
+  imports: [ReactiveFormsModule, ImagePicker, Guardians],
   templateUrl: './people.html',
   styleUrls: ['../../../shared/admin/crud-panel.scss', './people.scss'],
 })
@@ -67,6 +68,8 @@ export class People implements OnInit {
   protected readonly searched = signal('');
   protected readonly formOpen = signal(false);
   protected readonly editingId = signal<number | null>(null);
+  /** El menor que se edita, para su tarjeta «Tutores» (H31); con un adulto, `null`. */
+  protected readonly editingMinor = signal<Person | null>(null);
   protected readonly confirmingId = signal<number | null>(null);
   /** Foto de la persona que se edita (H14): se sube aparte, en cuanto se elige. */
   protected readonly photoUrl = signal<string | null>(null);
@@ -136,6 +139,9 @@ export class People implements OnInit {
 
   protected startEdit(person: Person): void {
     this.photoUrl.set(person.photoUrl);
+    this.editingMinor.set(
+      person.birthDate !== null && this.age(person.birthDate) < 18 ? person : null,
+    );
     const { firstName, lastName, birthDate, phone, imageConsent } = person;
     this.openForm(person.id, {
       firstName,
@@ -149,6 +155,7 @@ export class People implements OnInit {
   protected cancel(): void {
     this.formOpen.set(false);
     this.editingId.set(null);
+    this.editingMinor.set(null);
   }
 
   protected save(): void {
@@ -294,6 +301,9 @@ export class People implements OnInit {
   }
 
   private openForm(id: number | null, value: object): void {
+    if (id === null) {
+      this.editingMinor.set(null);
+    }
     this.form.reset(value);
     this.formError.set(null);
     this.photoError.set(null);

@@ -15,7 +15,7 @@ de ejemplo:
 | Email | Rol | Llega a |
 | --- | --- | --- |
 | `socio@demo.loschicharros.test` | Socio | `/mi-area` |
-| `tutor@demo.loschicharros.test` | Tutor (sus menores llegan con las tutelas, H31) | `/mi-area` |
+| `tutor@demo.loschicharros.test` | Tutor de dos menores: Nerea (infantil) y Atteneri (juvenil) | `/mi-area` |
 | `entrenador@demo.loschicharros.test` | Entrenador del juvenil masculino | `/mi-area` |
 | `coordinacion@demo.loschicharros.test` | Coordinación | `/gestion` |
 | `comunicacion@demo.loschicharros.test` | Comunicación | `/gestion` |

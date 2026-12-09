@@ -1,6 +1,6 @@
 # Diccionario de datos de la fase 2
 
-Última revisión: 2026-12-05.
+Última revisión: 2026-12-09.
 
 Las tablas y columnas que añade o cambia la fase 2, con su tipo, si admiten nulos y sus reglas. Es el entregable del paso 7 de la planificación y la base de las migraciones de la fase: si una migración cambia algo de aquí, el diccionario se actualiza en el mismo PR. Las tablas de la fase 1 están en el [diccionario de la fase 1](diccionario-fase-1.md), que sigue valiendo, y el diagrama en el [modelo entidad-relación](modelo-er.md). Cada tabla dice qué historias la usan ([historias de la fase 2](../02-requisitos/historias-fase-2.md)).
 
@@ -65,7 +65,7 @@ Sin columnas de auditoría: tiene sus propias fechas, como `refresh_tokens`.
 | `minor_id` | `BIGINT UNSIGNED` | No | FK `people` (sin `ON DELETE`) | Menor a su cargo |
 | `relationship` | `VARCHAR(30)` | No | `ck_guardianships_relationship`: `MOTHER`, `FATHER`, `LEGAL_GUARDIAN` | Madre, padre o tutor legal |
 
-Único: (`guardian_id`, `minor_id`) en `uk_guardianships_guardian_minor`. `ck_guardianships_distinct_people`: el tutor y el menor no son la misma persona. Que el tutor sea adulto y el menor no lo sea lo comprueba el servicio con las fechas de nacimiento. Las personas se borran con borrado lógico, así que sus tutelas se quedan para el historial y las consultas las excluyen. Historias: H31, H32, H35.
+Único: (`guardian_id`, `minor_id`) en `uk_guardianships_guardian_minor`. Índice: `idx_guardianships_minor_id`, para listar los tutores de un menor. `ck_guardianships_distinct_people`: el tutor y el menor no son la misma persona. Que el tutor sea adulto y el menor no lo sea lo comprueba el servicio con las fechas de nacimiento. Las personas se borran con borrado lógico, así que sus tutelas se quedan para el historial y las consultas las excluyen. Historias: H31, H32, H35.
 
 ### `announcements` (avisos)
 
