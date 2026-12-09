@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { PublicPerson, TeamSummary } from '../../features/teams/teams.models';
 import { categoryName } from '../../features/configuration/configuration.models';
 import { Page } from '../page';
+import { formatClubDate, formatClubDayMonth, formatClubTime } from '../club-time';
 
 /** A quién va un aviso (`Audience`). */
 export type Audience = 'CLUB' | 'TEAM' | 'PERSON';
@@ -55,6 +56,31 @@ export function audienceLabel(announcement: Announcement): string {
       : announcement.team.name;
   }
   return announcement.recipient?.displayName ?? 'Todo el club';
+}
+
+/**
+ * A quién va, visto por quien lo lee en «Mi área» (H35): «Todo el club», el equipo, «Para ti» o,
+ * si llega por un menor, «para Nerea G.».
+ */
+export function readerAudienceLabel(announcement: Announcement): string {
+  const forPerson = announcement.forPerson ? `para ${announcement.forPerson.displayName}` : '';
+  if (announcement.audience === 'PERSON') {
+    return forPerson ? forPerson.charAt(0).toUpperCase() + forPerson.slice(1) : 'Para ti';
+  }
+  return [audienceLabel(announcement), forPerson].filter(Boolean).join(' · ');
+}
+
+/** «hoy, 10:15», «ayer» o «2 dic», en la hora del club. */
+export function formatAnnouncementDate(iso: string, now = new Date()): string {
+  const day = formatClubDate(iso);
+  if (day === formatClubDate(now.toISOString())) {
+    return `hoy, ${formatClubTime(iso)}`;
+  }
+  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  if (day === formatClubDate(yesterday.toISOString())) {
+    return 'ayer';
+  }
+  return formatClubDayMonth(iso);
 }
 
 const BASE = '/api/v1/announcements';

@@ -1,7 +1,9 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Role } from '../../core/auth/roles';
+import { Announcement } from '../../shared/announcements/announcements.api';
+import { Page } from '../../shared/page';
 import { Person, Relationship } from '../admin/people/people.models';
 import { Match } from '../matches/matches.models';
 import { MembershipType, PublicPerson, TeamSummary } from '../teams/teams.models';
@@ -82,6 +84,12 @@ export class MeApi {
   }
 
   /** Mis equipos y los de mis menores en la temporada activa. */
+  /** Mis avisos, del más reciente al más antiguo (H35). */
+  announcements(page: number, size: number): Observable<Page<Announcement>> {
+    const params = new HttpParams().set('page', page).set('size', size);
+    return this.http.get<Page<Announcement>>('/api/v1/me/announcements', { params });
+  }
+
   teams(): Observable<MyTeam[]> {
     return this.http.get<MyTeam[]>(`${URL}/teams`);
   }

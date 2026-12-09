@@ -9,6 +9,7 @@ import { fakeAccessToken } from '../../core/auth/auth.testing';
 import { Role } from '../../core/auth/roles';
 import { Match } from '../matches/matches.models';
 import { TeamSummary } from '../teams/teams.models';
+import { Announcement } from '../../shared/announcements/announcements.api';
 import { Me, MyMatch, MyTeam } from './me.api';
 import { MemberArea } from './member-area';
 
@@ -74,7 +75,13 @@ describe('MemberArea', () => {
 
   async function render(
     roles: Role[],
-    data: { me?: Me; teams?: MyTeam[]; matches?: MyMatch[]; fail?: boolean } = {},
+    data: {
+      me?: Me;
+      teams?: MyTeam[];
+      matches?: MyMatch[];
+      announcements?: Announcement[];
+      fail?: boolean;
+    } = {},
   ) {
     TestBed.configureTestingModule({
       providers: [
@@ -102,6 +109,16 @@ describe('MemberArea', () => {
     if (!matches.cancelled) {
       matches.flush(data.matches ?? []);
     }
+    const announcements = http.expectOne((r) => r.url === '/api/v1/me/announcements');
+    expect(announcements.request.params.get('size')).toBe('3');
+    const content = data.announcements ?? [];
+    announcements.flush({
+      content,
+      page: 0,
+      size: 3,
+      totalElements: content.length,
+      totalPages: 1,
+    });
     await fixture.whenStable();
     return { fixture, page: fixture.nativeElement as HTMLElement };
   }
@@ -114,6 +131,45 @@ describe('MemberArea', () => {
     expect(page.querySelector('h1')?.textContent?.trim()).toBe('Hola, Eduardo');
     expect(page.querySelector('.member-area__roles')?.textContent).toBe('Socio y tutor');
     expect(page.querySelector('a[href="/gestion"]')).toBeNull();
+  });
+
+  it('enseña los últimos avisos, con el menor por el que llegan (H35)', async () => {
+    const { page } = await render(['MEMBER', 'GUARDIAN'], {
+      announcements: [
+        {
+          id: 3,
+          audience: 'TEAM',
+          team: INFANTIL,
+          recipient: null,
+          title: 'Convocatoria del sábado',
+          body: 'A las 9:30 en el pabellón.',
+          author: 'Marta L.',
+          publishedAt: '2026-12-02T10:00:00Z',
+          forPerson: NEREA,
+        },
+        {
+          id: 2,
+          audience: 'CLUB',
+          team: null,
+          recipient: null,
+          title: 'Asamblea de socios',
+          body: 'El jueves a las 19:00.',
+          author: 'Comunicación',
+          publishedAt: '2026-11-28T10:00:00Z',
+          forPerson: null,
+        },
+      ],
+    });
+
+    const items = Array.from(page.querySelectorAll('.announcement-row'));
+    expect(items.map((i) => i.querySelector('h3')?.textContent?.trim())).toEqual([
+      'Convocatoria del sábado',
+      'Asamblea de socios',
+    ]);
+    expect(
+      items[0].querySelector('.announcement__meta')?.textContent?.replace(/\s+/g, ' ').trim(),
+    ).toBe('Infantil femenina · para Nerea G. · Marta L. · 2 dic');
+    expect(page.querySelector('a[href="/mi-area/avisos"]')?.textContent).toBe('Ver todos');
   });
 
   it('enseña los próximos partidos de los menores con quién juega', async () => {

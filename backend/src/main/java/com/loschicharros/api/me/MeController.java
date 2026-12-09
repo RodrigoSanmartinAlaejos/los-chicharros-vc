@@ -1,8 +1,10 @@
 package com.loschicharros.api.me;
 
+import com.loschicharros.api.announcements.dto.AnnouncementResponse;
 import com.loschicharros.api.auth.AuthService;
 import com.loschicharros.api.auth.SessionCookies;
 import com.loschicharros.api.auth.dto.PasswordChangeRequest;
+import com.loschicharros.api.common.web.PageResponse;
 import com.loschicharros.api.me.dto.Dependant;
 import com.loschicharros.api.me.dto.DependantUpdateRequest;
 import com.loschicharros.api.me.dto.MeResponse;
@@ -23,6 +25,8 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.util.List;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -39,7 +43,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Mi cuenta (contrato OpenAPI, etiqueta «Mi cuenta»): cualquier cuenta con sesión ve y cambia sus
  * datos y su contraseña (H29) y ve sus equipos y sus próximos partidos (H30). El tutor, además, ve
- * y cambia los datos de sus menores (H32).
+ * y cambia los datos de sus menores (H32). Todos leen sus avisos (H35).
  */
 @Tag(name = "Mi cuenta")
 @RestController
@@ -52,6 +56,7 @@ class MeController {
 
   private final MeService service;
   private final MyClubService club;
+  private final MyAnnouncementsService announcements;
   private final DependantService dependants;
   private final AuthService auth;
   private final SessionCookies cookies;
@@ -59,11 +64,13 @@ class MeController {
   MeController(
       MeService service,
       MyClubService club,
+      MyAnnouncementsService announcements,
       DependantService dependants,
       AuthService auth,
       SessionCookies cookies) {
     this.service = service;
     this.club = club;
+    this.announcements = announcements;
     this.dependants = dependants;
     this.auth = auth;
     this.cookies = cookies;
@@ -122,6 +129,21 @@ class MeController {
     var session = auth.changePassword(userId(jwt), request, http.getRemoteAddr());
     var cookie = cookies.of(session.value(), session.expiresAt());
     return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie.toString()).build();
+  }
+
+  @PreAuthorize(Roles.AUTHENTICATED)
+  @Operation(
+      summary = "Mis avisos",
+      description =
+          "Los avisos al club, a mis equipos o a los de mis menores, y los dirigidos a mí o a mis"
+              + " menores; del más reciente al más antiguo (H35).")
+  @ApiResponse(responseCode = "200", description = "Mis avisos")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @GetMapping("/announcements")
+  PageResponse<AnnouncementResponse> announcements(
+      @AuthenticationPrincipal Jwt jwt, @ParameterObject Pageable pageable) {
+    return announcements.mine(userId(jwt), pageable);
   }
 
   @PreAuthorize(Roles.AUTHENTICATED)

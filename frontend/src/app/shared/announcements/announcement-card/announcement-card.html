@@ -1,0 +1,8 @@
+<article class="announcement" [class.announcement--compact]="compact()">
+  <h3 class="announcement__title">{{ announcement().title }}</h3>
+  <p class="announcement__meta">
+    {{ audience() }} · {{ announcement().author }} ·
+    <time [attr.datetime]="announcement().publishedAt">{{ date() }}</time>
+  </p>
+  <p class="announcement__body">{{ announcement().body }}</p>
+</article>

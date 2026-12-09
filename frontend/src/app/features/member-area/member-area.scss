@@ -1,4 +1,4 @@
-// Inicio de «Mi área» (wireframe 11): saludo, próximos partidos y mis equipos en tarjetas.
+// Inicio de «Mi área» (wireframe 11): saludo, últimos avisos, próximos partidos y mis equipos en tarjetas.
 .member-area__roles {
   margin: 0;
   color: var(--color-text-secondary);
@@ -96,4 +96,16 @@ h1 {
   flex-wrap: wrap;
   gap: var(--space-3);
   margin-top: var(--space-6);
+}
+
+// Título del bloque con «Ver todos» a la derecha
+.member-area__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.announcement-row {
+  padding: var(--space-3) var(--space-4);
 }
