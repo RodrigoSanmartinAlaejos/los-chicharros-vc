@@ -5,15 +5,22 @@ import com.loschicharros.api.auth.SessionCookies;
 import com.loschicharros.api.auth.dto.PasswordChangeRequest;
 import com.loschicharros.api.me.dto.MeResponse;
 import com.loschicharros.api.me.dto.MeUpdateRequest;
+import com.loschicharros.api.me.dto.MyMatch;
+import com.loschicharros.api.me.dto.MyTeam;
 import com.loschicharros.api.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,6 +30,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -38,11 +46,13 @@ class MeController {
   private static final String UNAUTHORIZED = "#/components/responses/Unauthorized";
 
   private final MeService service;
+  private final MyClubService club;
   private final AuthService auth;
   private final SessionCookies cookies;
 
-  MeController(MeService service, AuthService auth, SessionCookies cookies) {
+  MeController(MeService service, MyClubService club, AuthService auth, SessionCookies cookies) {
     this.service = service;
+    this.club = club;
     this.auth = auth;
     this.cookies = cookies;
   }
@@ -100,6 +110,45 @@ class MeController {
     var session = auth.changePassword(userId(jwt), request, http.getRemoteAddr());
     var cookie = cookies.of(session.value(), session.expiresAt());
     return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, cookie.toString()).build();
+  }
+
+  @PreAuthorize(Roles.AUTHENTICATED)
+  @Operation(
+      summary = "Mis equipos",
+      description =
+          "Los equipos de la temporada activa donde mi persona, o un menor a mi cargo, tiene una"
+              + " pertenencia (H30).")
+  @ApiResponse(
+      responseCode = "200",
+      description = "Mis equipos",
+      content = @Content(array = @ArraySchema(schema = @Schema(implementation = MyTeam.class))))
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @GetMapping("/teams")
+  List<MyTeam> teams(@AuthenticationPrincipal Jwt jwt) {
+    return club.teams(userId(jwt));
+  }
+
+  @PreAuthorize(Roles.AUTHENTICATED)
+  @Operation(
+      summary = "Mis próximos partidos",
+      description =
+          "Los partidos programados o aplazados de mis equipos y los de mis menores, desde hoy y"
+              + " por fecha (H30).")
+  @ApiResponse(
+      responseCode = "200",
+      description = "Próximos partidos",
+      content = @Content(array = @ArraySchema(schema = @Schema(implementation = MyMatch.class))))
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @GetMapping("/matches")
+  List<MyMatch> matches(
+      @AuthenticationPrincipal Jwt jwt,
+      @Parameter(description = "Cuántos como mucho (de 1 a 50)")
+          @RequestParam(defaultValue = "10")
+          @Min(1)
+          @Max(50)
+          int limit) {
+    return club.matches(userId(jwt), limit);
   }
 
   /** El id de la cuenta es el {@code sub} del access token (H09). */
