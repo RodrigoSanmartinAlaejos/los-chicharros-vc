@@ -1,0 +1,140 @@
+// Ficha de un menor (wireframe 12): equipos y datos en tarjetas de una columna, también en
+// escritorio.
+:host {
+  display: block;
+  max-width: 36rem;
+}
+
+.breadcrumb {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-secondary);
+
+  a {
+    color: inherit;
+  }
+}
+
+h1 {
+  margin: 0;
+}
+
+.subtitle,
+.state,
+.footnote {
+  color: var(--color-text-secondary);
+}
+
+.subtitle {
+  margin: var(--space-1) 0 0;
+}
+
+section {
+  margin-top: var(--space-6);
+}
+
+h2 {
+  margin: 0 0 var(--space-3);
+}
+
+.card {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.card-list {
+  gap: 0;
+  margin: 0;
+  padding: 0 var(--space-4);
+  list-style: none;
+}
+
+.team {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.team__shirt {
+  flex: none;
+  width: 2rem;
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h3);
+  font-weight: 700;
+  text-align: center;
+}
+
+.team__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.team__name {
+  font-weight: 700;
+}
+
+.meta {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.consent {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  .field--check {
+    align-items: flex-start;
+
+    label {
+      font-size: inherit;
+      font-weight: 400;
+    }
+
+    input {
+      flex: none;
+      margin-top: 2px;
+    }
+  }
+
+  legend {
+    margin-bottom: var(--space-2);
+    padding: 0;
+    font-size: var(--font-size-label);
+    font-weight: 600;
+  }
+}
+
+.alert {
+  margin: var(--space-4) 0 0;
+}
+
+.card .alert {
+  margin: 0;
+}
+
+.alert--success {
+  border-left-color: var(--color-success);
+  background: #e8f3ec;
+  color: var(--color-success);
+}
+
+.button--block {
+  width: 100%;
+}
+
+.footnote {
+  margin-top: var(--space-5);
+}

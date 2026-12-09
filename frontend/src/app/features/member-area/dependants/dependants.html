@@ -1,0 +1,47 @@
+<h1>Mis menores</h1>
+
+@switch (status()) {
+  @case ('loading') {
+    <p class="state">Cargando tus menores…</p>
+  }
+  @case ('error') {
+    <p class="state">
+      No se han podido cargar tus menores.
+      <button type="button" class="link-button" (click)="load()">Reintentar</button>
+    </p>
+  }
+  @case ('forbidden') {
+    <p class="state">
+      Esta sección es para madres, padres y tutores legales. Si tienes menores a tu cargo en el
+      club, pide a la coordinación que lo registre.
+    </p>
+  }
+  @default {
+    @if (dependants().length === 0) {
+      <p class="state">Ya no tienes menores a tu cargo en el club.</p>
+    } @else {
+      <ul class="card-list">
+        @for (minor of dependants(); track minor.id) {
+          <li class="minor">
+            <span class="minor__avatar" aria-hidden="true">{{
+              initials(minor.firstName, minor.lastName)
+            }}</span>
+            <span class="minor__info">
+              <span class="minor__name">{{ minor.firstName }} {{ minor.lastName }}</span>
+              <span class="meta">
+                @for (item of minor.teams; track item.team.id; let last = $last) {
+                  {{ teamSummary(item) }}{{ last ? '' : ' · ' }}
+                } @empty {
+                  {{ youAre[minor.relationship] }}
+                }
+              </span>
+            </span>
+            <a class="button" [routerLink]="['/mi-area/menores', minor.id]"
+              >Gestionar<span class="visually-hidden"> a {{ minor.firstName }}</span></a
+            >
+          </li>
+        }
+      </ul>
+    }
+  }
+}

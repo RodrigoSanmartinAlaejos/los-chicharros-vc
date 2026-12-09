@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Role } from '../../core/auth/roles';
-import { Person } from '../admin/people/people.models';
+import { Person, Relationship } from '../admin/people/people.models';
 import { Match } from '../matches/matches.models';
 import { MembershipType, PublicPerson, TeamSummary } from '../teams/teams.models';
 
@@ -37,9 +37,30 @@ export interface MyMatch {
   people: PublicPerson[];
 }
 
+/** Un equipo de un menor a mi cargo, con su dorsal, su posición y quién lo entrena (H32). */
+export interface DependantTeam {
+  team: TeamSummary;
+  type: MembershipType;
+  shirtNumber: number | null;
+  position: string | null;
+  coaches: PublicPerson[];
+}
+
+/** Un menor a mi cargo: sus datos, qué soy de él y sus equipos (`Dependant`, H32). */
+export interface Dependant extends Person {
+  relationship: Relationship;
+  teams: DependantTeam[];
+}
+
+/** Lo que el tutor cambia de un menor (`DependantUpdateRequest`). */
+export type DependantUpdate = MeUpdate;
+
 const URL = '/api/v1/me';
 
-/** Mi cuenta: mis datos y mi contraseña (H29), mis equipos y mis próximos partidos (H30). */
+/**
+ * Mi cuenta: mis datos y mi contraseña (H29), mis equipos y mis próximos partidos (H30) y mis
+ * menores (H32).
+ */
 @Injectable({ providedIn: 'root' })
 export class MeApi {
   private readonly http = inject(HttpClient);
@@ -68,5 +89,15 @@ export class MeApi {
   /** Los próximos partidos de esos equipos, por fecha; como mucho `limit` (de 1 a 50). */
   matches(limit: number): Observable<MyMatch[]> {
     return this.http.get<MyMatch[]>(`${URL}/matches`, { params: { limit } });
+  }
+
+  /** Los menores de los que soy tutor (solo con el rol de tutor). */
+  dependants(): Observable<Dependant[]> {
+    return this.http.get<Dependant[]>(`${URL}/dependants`);
+  }
+
+  /** Cambia el teléfono y el consentimiento de un menor; si no es mío, la API da 404. */
+  updateDependant(id: number, request: DependantUpdate): Observable<Dependant> {
+    return this.http.put<Dependant>(`${URL}/dependants/${id}`, request);
   }
 }

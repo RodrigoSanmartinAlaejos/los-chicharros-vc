@@ -1,10 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 
 /**
- * «Mi área» (H27): pestañas entre sus secciones. Por ahora «Inicio» y «Perfil» (H29); avisos,
- * partidos y menores llegan con sus historias.
+ * «Mi área» (H27): pestañas entre sus secciones. «Inicio» (H30), «Mis menores» solo para quien es
+ * tutor (H32) y «Perfil» (H29); los avisos llegan con H35.
  */
 @Component({
   selector: 'cv-member-shell',
@@ -13,10 +14,15 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
   styleUrl: './member-shell.scss',
 })
 export class MemberShell {
-  protected readonly tabs = [
+  private readonly auth = inject(AuthService);
+
+  protected readonly tabs = computed(() => [
     { path: '/mi-area', label: 'Inicio', exact: true },
+    ...(this.auth.roles().includes('GUARDIAN')
+      ? [{ path: '/mi-area/menores', label: 'Mis menores', exact: false }]
+      : []),
     { path: '/mi-area/perfil', label: 'Perfil', exact: false },
-  ];
+  ]);
 
   constructor() {
     // Es privada: nunca debe salir en los buscadores
