@@ -72,6 +72,7 @@ Sin columnas de auditoría: tiene sus propias fechas, como `refresh_tokens`.
 | Columna | Tipo | Nulo | Reglas | Significado |
 | --- | --- | --- | --- | --- |
 | `author_id` | `BIGINT UNSIGNED` | No | FK `users` | Cuenta que lo escribe |
+| `author_name` | `VARCHAR(60)` | No | | Firma con la que se publicó: el nombre corto del entrenador o el área del panel («Coordinación»); se guarda para que no cambie si cambian los roles de la cuenta |
 | `audience` | `VARCHAR(30)` | No | `CLUB`, `TEAM`, `PERSON` | Destinatario |
 | `team_id` | `BIGINT UNSIGNED` | Sí | FK `teams` (sin `ON DELETE`) | Equipo, si `audience` es `TEAM` |
 | `recipient_id` | `BIGINT UNSIGNED` | Sí | FK `people` (sin `ON DELETE`) | Persona, si `audience` es `PERSON` |
@@ -79,7 +80,7 @@ Sin columnas de auditoría: tiene sus propias fechas, como `refresh_tokens`.
 | `body` | `TEXT` | No | Hasta 5 000 caracteres, validado en la API; texto plano | Mensaje |
 | `published_at` | `DATETIME(6)` | No | | Cuándo se publicó |
 
-`ck_announcements_audience`: `CLUB` sin equipo ni persona, `TEAM` solo con `team_id` y `PERSON` solo con `recipient_id`. Índices: `idx_announcements_team_id`, `idx_announcements_recipient_id` y `idx_announcements_published_at`. Borrar un aviso lo borra de verdad; borrar un equipo borra antes sus avisos (lo hace el servicio, porque la clave no lleva `ON DELETE`). Historias: H34, H35.
+`ck_announcements_audience`: `CLUB` sin equipo ni persona, `TEAM` solo con `team_id` y `PERSON` solo con `recipient_id`. Índices: `idx_announcements_team_id`, `idx_announcements_recipient_id`, `idx_announcements_published_at` y `idx_announcements_author_id`. Borrar un aviso lo borra de verdad; borrar un equipo borra antes sus avisos (lo hace el servicio, porque la clave no lleva `ON DELETE`). Historias: H34, H35.
 
 ### `deletion_requests` (peticiones de borrado)
 

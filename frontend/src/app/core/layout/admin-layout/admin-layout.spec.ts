@@ -47,6 +47,7 @@ describe('AdminLayout', () => {
 
     expect(links.map((a) => a.textContent?.trim())).toEqual([
       'Noticias',
+      'Avisos',
       'Equipos',
       'Personas',
       'Competiciones',
@@ -67,26 +68,27 @@ describe('AdminLayout', () => {
       (fixture.nativeElement as HTMLElement).querySelectorAll('.admin__list a'),
     ).map((link) => link.textContent?.trim());
 
-    expect(labels).toEqual(['Equipos', 'Personas', 'Competiciones', 'Partidos']);
+    expect(labels).toEqual(['Avisos', 'Equipos', 'Personas', 'Competiciones', 'Partidos']);
   });
 
-  it('a comunicación solo le enseña «Noticias»', async () => {
+  it('a comunicación le enseña «Noticias» y «Avisos»', async () => {
     signIn(['COMMUNICATIONS']);
     const fixture = await render();
     const labels = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('.admin__list a'),
     ).map((link) => link.textContent?.trim());
 
-    expect(labels).toEqual(['Noticias']);
+    expect(labels).toEqual(['Noticias', 'Avisos']);
   });
 
-  it('a tesorería todavía no le enseña ninguna sección', async () => {
+  it('a tesorería solo le enseña «Avisos» (H34)', async () => {
     signIn(['TREASURER']);
     const fixture = await render();
+    const labels = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.admin__list a'),
+    ).map((link) => link.textContent?.trim());
 
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.admin__list a')).toHaveLength(
-      0,
-    );
+    expect(labels).toEqual(['Avisos']);
   });
 
   it('enlaza «Mi área» si la cuenta también tiene un rol personal', async () => {

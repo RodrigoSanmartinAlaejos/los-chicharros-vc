@@ -1,0 +1,42 @@
+// Avisos del panel: el formulario y, debajo, los publicados con su filtro.
+:host {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 44rem;
+}
+
+h1,
+h2 {
+  margin: 0;
+}
+
+section {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.published__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.field--inline {
+  min-width: 12rem;
+}
+
+.state,
+.footnote {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.footnote {
+  font-size: var(--font-size-small);
+}
+
+.more {
+  justify-self: start;
+}

@@ -769,6 +769,43 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /announcements/recipients:
+    get:
+      tags:
+      - Avisos
+      summary: Buscar a quién mandar un aviso
+      description: Personas sin borrar por nombre, con solo el id y el nombre completo; como mucho 20. Al
+        entrenador, solo las de los equipos que entrena. La tesorería y el entrenador no pueden usar `GET
+        /people`, que da teléfonos (H34).
+      security:
+      - bearerAuth: []
+      x-roles:
+      - COORDINATOR
+      - TREASURER
+      - ADMIN
+      x-own-roles:
+      - COACH
+      parameters:
+      - name: search
+        in: query
+        description: Parte del nombre, de los apellidos o del nombre completo, sin distinguir mayúsculas
+          ni tildes
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Personas
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 20
+                items:
+                  $ref: '#/components/schemas/AnnouncementRecipient'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /announcements/{id}:
     delete:
       tags:
@@ -3655,7 +3692,8 @@ components:
           type: string
         author:
           type: string
-          description: Nombre de quien lo escribió
+          description: 'Firma con la que se publicó: el nombre corto del entrenador («Marta L.») o el área
+            de quien publica desde el panel («Coordinación», «Comunicación», «Tesorería», «Administración»)'
         publishedAt:
           type: string
           format: date-time
@@ -3664,6 +3702,18 @@ components:
           - $ref: '#/components/schemas/PublicPerson'
           - type: 'null'
           description: En `/me/announcements`, el menor por el que me llega, si no es para mí
+    AnnouncementRecipient:
+      type: object
+      required:
+      - id
+      - fullName
+      properties:
+        id:
+          type: integer
+          format: int64
+        fullName:
+          type: string
+          description: Nombre y apellidos
     AnnouncementPage:
       allOf:
       - $ref: '#/components/schemas/PageMeta'

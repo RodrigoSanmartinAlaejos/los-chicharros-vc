@@ -69,8 +69,8 @@ public class Coaching {
     }
   }
 
-  /** La persona de la cuenta, si tiene el rol de entrenador y una persona. */
-  private Long coachPersonId() {
+  /** La persona de la cuenta, si tiene el rol de entrenador y una persona; si no, {@code null}. */
+  public Long coachPersonId() {
     if (!hasAny(Roles.COACH)) {
       return null;
     }
@@ -82,7 +82,13 @@ public class Coaching {
         .orElse(null);
   }
 
-  private static boolean hasAny(String... roles) {
+  /**
+   * Si la cuenta de la petición tiene alguno de esos roles.
+   *
+   * @param roles roles sin {@code ROLE_}
+   * @return {@code true} si tiene al menos uno
+   */
+  public static boolean hasAny(String... roles) {
     var authentication = SecurityContextHolder.getContext().getAuthentication();
     if (authentication == null) {
       return false;

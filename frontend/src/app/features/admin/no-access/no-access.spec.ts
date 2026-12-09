@@ -31,16 +31,17 @@ describe('NoAccess', () => {
     expect(page.querySelector('h1')?.textContent).toBe('No tienes acceso a esta sección');
     const links = Array.from(page.querySelectorAll('li a'));
     expect(links.map((link) => link.textContent?.trim())).toEqual([
+      'Avisos',
       'Equipos',
       'Personas',
       'Competiciones',
       'Partidos',
     ]);
-    expect(links[0].getAttribute('href')).toBe('/gestion/equipos');
+    expect(links[0].getAttribute('href')).toBe('/gestion/avisos');
   });
 
   it('lleva al inicio del panel a quien aún no tiene secciones', async () => {
-    const page = await render(['TREASURER']);
+    const page = await render([]);
 
     expect(page.querySelector('a')?.getAttribute('href')).toBe('/gestion/inicio');
   });
