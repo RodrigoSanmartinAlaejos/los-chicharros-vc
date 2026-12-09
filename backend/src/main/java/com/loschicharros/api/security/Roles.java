@@ -16,6 +16,12 @@ public final class Roles {
   /** Rol de comunicación (noticias, H28). */
   public static final String COMMUNICATIONS = "COMMUNICATIONS";
 
+  /** Rol del tutor: lo dan las tutelas (H31). */
+  public static final String GUARDIAN = "GUARDIAN";
+
+  /** Mis menores: solo quien es tutor; el servicio comprueba además la tutela (H32). */
+  public static final String GUARDIANS = "hasRole('" + GUARDIAN + "')";
+
   /** Rol del coordinador deportivo (personas, equipos y competición, H28). */
   public static final String COORDINATOR = "COORDINATOR";
 

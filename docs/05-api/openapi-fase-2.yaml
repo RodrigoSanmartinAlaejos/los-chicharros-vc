@@ -3482,8 +3482,35 @@ components:
             $ref: '#/components/schemas/Relationship'
           teams:
             type: array
+            description: Sus equipos de la temporada activa
             items:
-              $ref: '#/components/schemas/TeamSummary'
+              $ref: '#/components/schemas/DependantTeam'
+    DependantTeam:
+      type: object
+      required:
+      - team
+      - type
+      - coaches
+      properties:
+        team:
+          $ref: '#/components/schemas/TeamSummary'
+        type:
+          $ref: '#/components/schemas/MembershipType'
+        shirtNumber:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 99
+        position:
+          type:
+          - string
+          - 'null'
+        coaches:
+          type: array
+          description: Entrenadores del equipo, con el nombre y la inicial del apellido
+          items:
+            $ref: '#/components/schemas/PublicPerson'
     DependantUpdateRequest:
       type: object
       required:

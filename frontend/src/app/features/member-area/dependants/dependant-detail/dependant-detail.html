@@ -1,0 +1,111 @@
+<nav class="breadcrumb" aria-label="Estás en">
+  <a routerLink="/mi-area/menores">Mis menores</a>
+  @if (minor(); as current) {
+    <span aria-hidden="true"> › </span>
+    <span aria-current="page">{{ current.firstName }} {{ current.lastName }}</span>
+  }
+</nav>
+
+@switch (status()) {
+  @case ('loading') {
+    <p class="state">Cargando…</p>
+  }
+  @case ('error') {
+    <p class="state">
+      No se han podido cargar sus datos.
+      <button type="button" class="link-button" (click)="load()">Reintentar</button>
+    </p>
+  }
+  @case ('missing') {
+    <h1>Menor no encontrado</h1>
+    <p class="state">
+      No está entre tus menores. <a routerLink="/mi-area/menores">Volver a mis menores</a>
+    </p>
+  }
+  @default {
+    @if (minor(); as current) {
+      <h1>{{ current.firstName }} {{ current.lastName }}</h1>
+      <p class="subtitle">{{ subtitle(current) }}</p>
+
+      <section aria-labelledby="teams-title">
+        <h2 id="teams-title">Equipos</h2>
+        @if (current.teams.length === 0) {
+          <p class="state">Esta temporada no está en ningún equipo.</p>
+        } @else {
+          <ul class="card card-list">
+            @for (item of current.teams; track item.team.id) {
+              <li class="team">
+                <span class="team__shirt">
+                  @if (item.shirtNumber !== null) {
+                    <span class="visually-hidden">Dorsal </span>{{ item.shirtNumber }}
+                  } @else {
+                    <span aria-hidden="true">–</span>
+                  }
+                </span>
+                <span class="team__info">
+                  <span class="team__name">{{ teamName(item) }}</span>
+                  @if (teamDetails(item); as details) {
+                    <span class="meta">{{ details }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section aria-labelledby="data-title">
+        <h2 id="data-title">Datos</h2>
+        <form class="card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+          @if (formError(); as message) {
+            <p class="alert" role="alert">{{ message }}</p>
+          }
+          <div class="field">
+            <label for="minor-phone">Teléfono de contacto</label>
+            <input
+              id="minor-phone"
+              type="tel"
+              formControlName="phone"
+              maxlength="20"
+              autocomplete="tel"
+              aria-describedby="minor-phone-hint minor-phone-error"
+              [attr.aria-invalid]="errorOf('phone') ? 'true' : null"
+            />
+            <span id="minor-phone-hint" class="field__hint"
+              >Solo lo ven sus entrenadores, la coordinación y la administración.</span
+            >
+            <p id="minor-phone-error" class="field__error">{{ errorOf('phone') }}</p>
+          </div>
+          <fieldset class="consent">
+            <legend>Fotos en la web</legend>
+            <div class="field field--check">
+              <input
+                id="minor-consent"
+                type="checkbox"
+                formControlName="imageConsent"
+                aria-describedby="minor-consent-hint"
+              />
+              <label for="minor-consent"
+                >Doy mi consentimiento para que se publique su foto en la ficha del equipo y en las
+                noticias.</label
+              >
+            </div>
+            <span id="minor-consent-hint" class="field__hint"
+              >Si lo retiras, su foto deja de verse en la web en el momento.</span
+            >
+          </fieldset>
+          <button type="submit" class="button button--primary button--block" [disabled]="saving()">
+            {{ saving() ? 'Guardando…' : 'Guardar cambios' }}
+          </button>
+        </form>
+        @if (saved()) {
+          <p class="alert alert--success" role="status">Cambios guardados.</p>
+        }
+      </section>
+
+      <p class="footnote">
+        El nombre, la fecha de nacimiento y los equipos los cambia la coordinación del club.
+      </p>
+    }
+  }
+}

@@ -220,7 +220,7 @@ export const routes: Routes = [
         ],
       },
       {
-        // Área personal: solo con sesión (H27). Sus secciones llegan con H29 a H35
+        // Área personal: solo con sesión (H27). Inicio (H30), mis menores (H32), perfil (H29)
         path: 'mi-area',
         canActivate: [authGuard],
         loadComponent: () =>
@@ -231,6 +231,20 @@ export const routes: Routes = [
             title: 'Mi área',
             loadComponent: () =>
               import('./features/member-area/member-area').then((m) => m.MemberArea),
+          },
+          {
+            path: 'menores',
+            title: 'Mis menores',
+            loadComponent: () =>
+              import('./features/member-area/dependants/dependants').then((m) => m.Dependants),
+          },
+          {
+            path: 'menores/:id',
+            title: 'Mi menor',
+            loadComponent: () =>
+              import('./features/member-area/dependants/dependant-detail/dependant-detail').then(
+                (m) => m.DependantDetail,
+              ),
           },
           {
             path: 'perfil',

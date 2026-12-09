@@ -231,7 +231,7 @@ class NewsControllerIT extends AbstractIntegrationTest {
 
 Un fallo dice qué operación y qué rol, por ejemplo: `[POST /seasons con COORDINATOR] expected: 403 but was: 400`.
 
-**Lo propio (`x-own-roles`)** no entra en ese test: cada historia que lo implementa (H32, H33, H34) añade su IT con un registro propio y uno ajeno.
+**Lo propio (`x-own-roles`)** no entra en ese test: cada historia que lo implementa (H32, H33, H34) añade su IT con un registro propio y uno ajeno. Lo mismo pasa con una ruta que exige el rol y además que el registro sea tuyo: `ContractRolesIT` comprueba el rol y el IT de la historia, la propiedad. Es el caso de `/me/dependants` (rol `GUARDIAN`): `DependantIT` comprueba que un menor que no es tuyo da 404.
 
 ### Una ruta nueva
 

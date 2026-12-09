@@ -3,6 +3,8 @@ package com.loschicharros.api.me;
 import com.loschicharros.api.auth.AuthService;
 import com.loschicharros.api.auth.SessionCookies;
 import com.loschicharros.api.auth.dto.PasswordChangeRequest;
+import com.loschicharros.api.me.dto.Dependant;
+import com.loschicharros.api.me.dto.DependantUpdateRequest;
 import com.loschicharros.api.me.dto.MeResponse;
 import com.loschicharros.api.me.dto.MeUpdateRequest;
 import com.loschicharros.api.me.dto.MyMatch;
@@ -27,6 +29,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -35,7 +38,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Mi cuenta (contrato OpenAPI, etiqueta «Mi cuenta»): cualquier cuenta con sesión ve y cambia sus
- * datos y su contraseña (matriz de permisos: «Ver y editar su perfil y cambiar su contraseña»).
+ * datos y su contraseña (H29) y ve sus equipos y sus próximos partidos (H30). El tutor, además, ve
+ * y cambia los datos de sus menores (H32).
  */
 @Tag(name = "Mi cuenta")
 @RestController
@@ -44,15 +48,23 @@ class MeController {
 
   private static final String BAD_REQUEST = "#/components/responses/BadRequest";
   private static final String UNAUTHORIZED = "#/components/responses/Unauthorized";
+  private static final String FORBIDDEN = "#/components/responses/Forbidden";
 
   private final MeService service;
   private final MyClubService club;
+  private final DependantService dependants;
   private final AuthService auth;
   private final SessionCookies cookies;
 
-  MeController(MeService service, MyClubService club, AuthService auth, SessionCookies cookies) {
+  MeController(
+      MeService service,
+      MyClubService club,
+      DependantService dependants,
+      AuthService auth,
+      SessionCookies cookies) {
     this.service = service;
     this.club = club;
+    this.dependants = dependants;
     this.auth = auth;
     this.cookies = cookies;
   }
@@ -149,6 +161,44 @@ class MeController {
           @Max(50)
           int limit) {
     return club.matches(userId(jwt), limit);
+  }
+
+  @PreAuthorize(Roles.GUARDIANS)
+  @Operation(
+      summary = "Mis menores",
+      description = "Los menores de los que soy tutor, con sus datos y sus equipos (H32).")
+  @ApiResponse(
+      responseCode = "200",
+      description = "Mis menores",
+      content = @Content(array = @ArraySchema(schema = @Schema(implementation = Dependant.class))))
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @GetMapping("/dependants")
+  List<Dependant> dependants(@AuthenticationPrincipal Jwt jwt) {
+    return dependants.findMine(userId(jwt));
+  }
+
+  // Un menor que no es mío da 404 aunque exista: el 403 revelaría que existe (RNF-40)
+  @PreAuthorize(Roles.GUARDIANS)
+  @Operation(
+      summary = "Cambiar los datos de un menor",
+      description =
+          "Cambia el teléfono de contacto y el consentimiento de imagen de un menor a mi cargo. Si"
+              + " no es mío, 404, aunque exista (H32, RNF-40).")
+  @ApiResponse(
+      responseCode = "200",
+      description = "Datos guardados",
+      content = @Content(schema = @Schema(implementation = Dependant.class)))
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFound")
+  @PutMapping("/dependants/{id}")
+  Dependant updateDependant(
+      @AuthenticationPrincipal Jwt jwt,
+      @PathVariable Long id,
+      @Valid @RequestBody DependantUpdateRequest request) {
+    return dependants.update(userId(jwt), id, request);
   }
 
   /** El id de la cuenta es el {@code sub} del access token (H09). */

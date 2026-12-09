@@ -1,5 +1,5 @@
 <nav class="tabs" aria-label="Secciones de Mi área">
-  @for (tab of tabs; track tab.path) {
+  @for (tab of tabs(); track tab.path) {
     <a
       class="tabs__link"
       [routerLink]="tab.path"
