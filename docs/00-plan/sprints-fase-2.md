@@ -1,6 +1,6 @@
 # Plan de sprints de la fase 2
 
-Última revisión: 2026-12-08.
+Última revisión: 2026-12-09.
 
 Cómo se reparte el trabajo de la fase 2 (autenticación y roles) en sprints de dos semanas, sin fechas. Es el entregable del paso 12 de la planificación de la fase 2. Las historias están en [historias de la fase 2](../02-requisitos/historias-fase-2.md); las tareas técnicas, que no son historias, se describen [más abajo](#tareas-técnicas) y se crean como issues con la plantilla de tarea técnica. La numeración de los sprints sigue la de la [fase 1](sprints-fase-1.md).
 
@@ -254,6 +254,32 @@ Terminado el 2026-12-08 con 11 de 11 puntos. Objetivo cumplido: coordinación, c
   - **El contrato, fiel al código.** `GET /news` está en el contrato como operación con sesión, pero es pública para las noticias publicadas; el test la trata como caso aparte. Las operaciones con un token opcional se marcarán así en el contrato cuando se toque esa ruta.
   - **Lo que salió bien:** un fallo encontrado por un test (la validación antes que el permiso) se arregló de raíz en vez de esquivarlo, y eso simplificó la tarea siguiente. La CI pasó a la primera en los dos PR.
 
+### Sprint 15: tutelas y área del socio
+
+Terminado el 2026-12-09 con 11 de 11 puntos. Objetivo cumplido: el tutor ve a sus menores, sus equipos y sus partidos.
+
+- **Demo:**
+  - **Tutelas (H31):** al editar un menor en Personas, la coordinación ve la tarjeta «Tutores».
+    - Lista quién es su madre, padre o tutor legal y si tiene cuenta.
+    - Deja quitar un tutor y añadir otro buscando entre los adultos con fecha de nacimiento.
+    - El rol de tutor ya no se pone a mano: la cuenta lo gana con su primera tutela y lo pierde con la última, o si se borra su único menor. Una cuenta creada para alguien que ya es tutor nace con él.
+    - En la demo, Eduardo García Linares (`tutor@demo`) es padre de Nerea (infantil) y de Atteneri (juvenil).
+  - **Mi área (H30):** el inicio saluda por el nombre, con los roles encima.
+    - Los próximos partidos de mis equipos y los de mis menores llevan «juega Nerea», con el equipo del club por su categoría y en negrita.
+    - «Mis equipos» enseña la categoría y el dorsal.
+    - La fecha lleva el mes («sáb 9 ene»), porque los partidos saltan de mes.
+  - **Mis menores (H32):** la pestaña solo sale a quien es tutor. La ficha de cada menor enseña su edad, sus equipos con el dorsal, la posición y quién entrena, y deja cambiar el teléfono de contacto y el consentimiento de imagen. Al retirar el consentimiento, la foto deja de verse en la ficha pública del equipo en el momento.
+  - **Solo lo suyo:** no basta con el rol. Un menor que no es tuyo da 404, también si existe, para no revelarlo. El test de la historia lo comprueba con un menor propio y uno ajeno; el del contrato sigue comprobando el rol (475 comprobaciones).
+
+  <img src="../assets/demos/sprint-15-tutores-escritorio.png" width="640" alt="Demo del sprint 15: tarjeta «Tutores» de un menor en el panel de Personas, con un padre con cuenta y un tutor legal sin cuenta">
+  <img src="../assets/demos/sprint-15-mi-area-tutor-movil.png" width="320" alt="Demo del sprint 15: inicio de «Mi área» del tutor en el móvil, con sus próximos partidos y sus equipos">
+  <img src="../assets/demos/sprint-15-mi-menor-movil.png" width="320" alt="Demo del sprint 15: ficha de un menor en el móvil, con su equipo, el teléfono y el consentimiento retirado">
+
+- **Qué mejorar:**
+  - **El contrato también cambia con la pantalla.** Los wireframes 11 y 12 piden el dorsal, la posición y los entrenadores, y el contrato no los tenía. Se añadieron en el mismo PR (`MyTeam.shirtNumber` y `DependantTeam`). Al preparar cada historia, se cruza el wireframe con los esquemas del contrato antes de empezar.
+  - **Probar con datos que se parezcan a los reales.** Los datos de demo no traen fotos, así que para ver que la foto desaparece hubo que poner una ilustración a mano y quitarla después. Si la release lo pide, se añadirán ilustraciones de demo.
+  - **Lo que salió bien:** las tres historias encadenadas (las tutelas primero) se probaron cada una con las cuentas de demo de la anterior. La CI pasó a la primera en los tres PR.
+
 ## Decisiones
 
 - **Sprints numerados desde el 11**, siguiendo la fase 1, para que el tablero y los cierres no repitan nombres.
@@ -265,5 +291,8 @@ Terminado el 2026-12-08 con 11 de 11 puntos. Objetivo cumplido: coordinación, c
 - **Velocidad tras el sprint 12** (2026-12-07): sigue en 13. El sprint terminó todo lo planificado (12 puntos).
 - **Velocidad tras el sprint 13** (2026-12-08): sigue en 13. El sprint terminó todo lo planificado (13 puntos).
 - **Velocidad tras el sprint 14** (2026-12-08): sigue en 13. El sprint terminó todo lo planificado (11 puntos).
+- **Velocidad tras el sprint 15** (2026-12-09): sigue en 13. El sprint terminó todo lo planificado (11 puntos).
 - **El permiso se comprueba antes que el cuerpo** (2026-12-08, H28): un interceptor adelanta el `@PreAuthorize` para que una cuenta sin permiso reciba siempre 403 y no los errores de validación. Por eso los tests de permisos (T19) mandan un cuerpo vacío.
+- **El rol de tutor sale de las tutelas** (2026-12-09, H31): nadie lo pone a mano. Se gana con la primera tutela y se pierde con la última, y solo cuentan los menores sin borrar.
+- **Lo ajeno da 404** (2026-12-09, H32): en las rutas de «solo lo mío», un registro que no es tuyo responde igual que uno que no existe.
 - **Release v0.2.0 al cerrar el sprint 17**, con k6 contra `staging` y los E2E por rol en verde; cumple el criterio de salida de la fase 2.
