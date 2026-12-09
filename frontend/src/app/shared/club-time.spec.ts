@@ -5,6 +5,7 @@ import {
   formatClubDate,
   formatClubDateLong,
   formatClubDateText,
+  formatClubWeekdayShort,
   formatClubDateTime,
   formatClubTime,
   formatClubWeekday,
@@ -69,5 +70,11 @@ describe('club-time', () => {
   it('escribe el día del club como en la web pública', () => {
     expect(formatClubDateText('2026-11-14T10:00:00Z')).toBe('14 nov 2026');
     expect(formatClubDateText('2026-10-24T23:30:00Z')).toBe('25 oct 2026');
+  });
+
+  it('escribe el día de la semana corto del club', () => {
+    expect(formatClubWeekdayShort('2026-12-12T10:30:00Z')).toBe('sáb 12 dic');
+    // las 23:30 del sábado en UTC ya son el domingo en Canarias (horario de verano)
+    expect(formatClubWeekdayShort('2026-10-24T23:30:00Z')).toBe('dom 25 oct');
   });
 });

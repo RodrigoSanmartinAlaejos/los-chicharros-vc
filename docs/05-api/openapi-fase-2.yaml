@@ -3444,6 +3444,13 @@ components:
         mine:
           type: boolean
           description: '`true` si la pertenencia es mía; `false` si es de un menor a mi cargo'
+        shirtNumber:
+          type:
+          - integer
+          - 'null'
+          minimum: 0
+          maximum: 99
+          description: Dorsal, si es jugador y lo tiene
     MyMatch:
       type: object
       required:
