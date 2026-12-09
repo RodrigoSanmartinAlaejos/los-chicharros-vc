@@ -1,0 +1,30 @@
+// Un aviso recibido: título, a quién va con firma y fecha, y el mensaje.
+.announcement {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.announcement__title {
+  margin: 0;
+  font-size: var(--font-size-body);
+}
+
+.announcement__meta {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.announcement__body {
+  margin: var(--space-1) 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+// En el inicio, como mucho tres líneas del mensaje
+.announcement--compact .announcement__body {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}

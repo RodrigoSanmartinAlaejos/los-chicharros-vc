@@ -7,10 +7,15 @@ import { PERSONAL_ROLES, ROLE_LABELS, hasManagementRole } from '../../core/auth/
 import { formatClubTime, formatClubWeekdayShort } from '../../shared/club-time';
 import { categoryName } from '../configuration/configuration.models';
 import { TeamSummary } from '../teams/teams.models';
+import { AnnouncementCard } from '../../shared/announcements/announcement-card/announcement-card';
+import { Announcement } from '../../shared/announcements/announcements.api';
 import { MeApi, MyMatch, MyTeam } from './me.api';
 
 /** Próximos partidos que enseña el inicio. */
 const NEXT_MATCHES = 5;
+
+/** Avisos que enseña el inicio (wireframe 11). */
+const LAST_ANNOUNCEMENTS = 3;
 
 /** Un próximo partido, ya escrito como se enseña. */
 interface MatchRow {
@@ -61,7 +66,7 @@ function firstName(displayName: string): string {
  */
 @Component({
   selector: 'cv-member-area',
-  imports: [RouterLink],
+  imports: [RouterLink, AnnouncementCard],
   templateUrl: './member-area.html',
   styleUrl: './member-area.scss',
 })
@@ -90,12 +95,27 @@ export class MemberArea {
   );
 
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
+  protected readonly announcementsStatus = signal<'loading' | 'ready' | 'error'>('loading');
+  protected readonly announcements = signal<Announcement[]>([]);
   protected readonly home = signal<Home | null>(null);
 
   constructor() {
     // Es privada: nunca debe salir en los buscadores
     inject(Meta).updateTag({ name: 'robots', content: 'noindex, nofollow' });
     this.load();
+    this.loadAnnouncements();
+  }
+
+  /** Los últimos avisos van aparte: si fallan, el resto del inicio se ve igual. */
+  protected loadAnnouncements(): void {
+    this.announcementsStatus.set('loading');
+    this.api.announcements(0, LAST_ANNOUNCEMENTS).subscribe({
+      next: (page) => {
+        this.announcements.set(page.content);
+        this.announcementsStatus.set('ready');
+      },
+      error: () => this.announcementsStatus.set('error'),
+    });
   }
 
   protected load(): void {

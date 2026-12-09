@@ -226,7 +226,7 @@ export const routes: Routes = [
         ],
       },
       {
-        // Área personal: solo con sesión (H27). Inicio (H30), mis menores (H32), mis equipos (H33), perfil (H29)
+        // Área personal: solo con sesión (H27). Inicio (H30), avisos (H35), mis menores (H32), mis equipos (H33), perfil (H29)
         path: 'mi-area',
         canActivate: [authGuard],
         loadComponent: () =>
@@ -250,6 +250,14 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./features/member-area/dependants/dependant-detail/dependant-detail').then(
                 (m) => m.DependantDetail,
+              ),
+          },
+          {
+            path: 'avisos',
+            title: 'Mis avisos',
+            loadComponent: () =>
+              import('./features/member-area/announcements/my-announcements').then(
+                (m) => m.MyAnnouncements,
               ),
           },
           {

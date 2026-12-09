@@ -4,9 +4,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 
 /**
- * «Mi área» (H27): pestañas entre sus secciones. «Inicio» (H30), «Mis menores» solo para quien es
- * tutor (H32), «Mis equipos» solo para quien entrena (H33) y «Perfil» (H29); los avisos llegan con
- * H35.
+ * «Mi área» (H27): pestañas entre sus secciones. «Inicio» (H30), «Avisos» (H35), «Mis menores»
+ * solo para quien es tutor (H32), «Mis equipos» solo para quien entrena (H33) y «Perfil» (H29).
  */
 @Component({
   selector: 'cv-member-shell',
@@ -19,6 +18,7 @@ export class MemberShell {
 
   protected readonly tabs = computed(() => [
     { path: '/mi-area', label: 'Inicio', exact: true },
+    { path: '/mi-area/avisos', label: 'Avisos', exact: false },
     ...(this.auth.roles().includes('GUARDIAN')
       ? [{ path: '/mi-area/menores', label: 'Mis menores', exact: false }]
       : []),

@@ -1,0 +1,36 @@
+// «Avisos» de «Mi área»: una tarjeta con un aviso por fila.
+:host {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+
+h1 {
+  margin: 0;
+}
+
+.state {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.card-list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  list-style: none;
+
+  > li {
+    padding: var(--space-4);
+  }
+
+  > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.more {
+  justify-self: start;
+}

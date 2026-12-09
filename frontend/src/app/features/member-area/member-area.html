@@ -10,6 +10,39 @@
     }
   </h1>
 
+  <section class="member-area__block" aria-labelledby="last-announcements">
+    <div class="member-area__heading">
+      <h2 id="last-announcements">Últimos avisos</h2>
+      <a routerLink="/mi-area/avisos">Ver todos</a>
+    </div>
+    @switch (announcementsStatus()) {
+      @case ('loading') {
+        <p class="state">Cargando tus avisos…</p>
+      }
+      @case ('error') {
+        <p class="state">
+          No se han podido cargar tus avisos.
+          <button type="button" class="link-button" (click)="loadAnnouncements()">
+            Reintentar
+          </button>
+        </p>
+      }
+      @default {
+        @if (announcements().length === 0) {
+          <p class="state">No tienes avisos.</p>
+        } @else {
+          <ul class="card-list">
+            @for (announcement of announcements(); track announcement.id) {
+              <li class="announcement-row">
+                <cv-announcement-card [announcement]="announcement" [compact]="true" />
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
+
   @switch (status()) {
     @case ('loading') {
       <p class="state">Cargando tus equipos y partidos…</p>
