@@ -59,9 +59,12 @@ export type DependantUpdate = MeUpdate;
 
 const URL = '/api/v1/me';
 
+/** Nombre del fichero de «Descargar mis datos», el mismo que da la API. */
+export const EXPORT_FILE = 'mis-datos.json';
+
 /**
- * Mi cuenta: mis datos y mi contraseña (H29), mis equipos y mis próximos partidos (H30) y mis
- * menores (H32).
+ * Mi cuenta: mis datos y mi contraseña (H29), mis equipos y mis próximos partidos (H30), mis
+ * menores (H32) y la descarga de mis datos (H36).
  */
 @Injectable({ providedIn: 'root' })
 export class MeApi {
@@ -83,13 +86,13 @@ export class MeApi {
     return this.http.put<void>(`${URL}/password`, { currentPassword, newPassword });
   }
 
-  /** Mis equipos y los de mis menores en la temporada activa. */
   /** Mis avisos, del más reciente al más antiguo (H35). */
   announcements(page: number, size: number): Observable<Page<Announcement>> {
     const params = new HttpParams().set('page', page).set('size', size);
     return this.http.get<Page<Announcement>>('/api/v1/me/announcements', { params });
   }
 
+  /** Mis equipos y los de mis menores en la temporada activa. */
   teams(): Observable<MyTeam[]> {
     return this.http.get<MyTeam[]>(`${URL}/teams`);
   }
@@ -107,5 +110,10 @@ export class MeApi {
   /** Cambia el teléfono y el consentimiento de un menor; si no es mío, la API da 404. */
   updateDependant(id: number, request: DependantUpdate): Observable<Dependant> {
     return this.http.put<Dependant>(`${URL}/dependants/${id}`, request);
+  }
+
+  /** Todo lo que el club guarda de mí y de mis menores, como fichero JSON (H36, RNF-20). */
+  exportData(): Observable<Blob> {
+    return this.http.get(`${URL}/export`, { responseType: 'blob' });
   }
 }

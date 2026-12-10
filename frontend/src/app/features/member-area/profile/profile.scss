@@ -36,6 +36,15 @@ input[readonly] {
   width: 100%;
 }
 
+// «Mis datos personales»: botones a su ancho, como en el boceto
+.button--inline {
+  justify-self: start;
+}
+
+.card__text {
+  margin: 0;
+}
+
 .state {
   color: var(--color-text-secondary);
 }
