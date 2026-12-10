@@ -145,4 +145,59 @@ describe('Profile', () => {
     expect(page.textContent).toContain('no tiene datos personales');
     expect(page.querySelector('#profile-current-password')).not.toBeNull();
   });
+
+  describe('Mis datos personales (H36)', () => {
+    afterEach(() => vi.restoreAllMocks());
+
+    function downloadButton(page: HTMLElement): HTMLButtonElement {
+      return [...page.querySelectorAll('button')].find((b) =>
+        b.textContent?.includes('Descargar mis datos'),
+      ) as HTMLButtonElement;
+    }
+
+    it('descarga el fichero mis-datos.json', async () => {
+      const createUrl = vi
+        .spyOn(globalThis.URL, 'createObjectURL')
+        .mockReturnValue('blob:mis-datos');
+      vi.spyOn(globalThis.URL, 'revokeObjectURL').mockImplementation(() => undefined);
+      const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+        this: HTMLAnchorElement,
+      ) {
+        expect(this.download).toBe('mis-datos.json');
+        expect(this.href).toBe('blob:mis-datos');
+      });
+      const { fixture, page } = await render();
+
+      const button = downloadButton(page);
+      button.click();
+      fixture.detectChanges();
+      expect(button.textContent).toContain('Preparando el fichero');
+      expect(button.disabled).toBe(true);
+
+      const request = http.expectOne(`${URL}/export`);
+      expect(request.request.responseType).toBe('blob');
+      request.flush(new Blob(['{}'], { type: 'application/json' }));
+      fixture.detectChanges();
+
+      expect(createUrl).toHaveBeenCalledOnce();
+      expect(click).toHaveBeenCalledOnce();
+      expect(button.disabled).toBe(false);
+      expect(page.querySelector('a[download]')).toBeNull();
+    });
+
+    it('avisa si no se ha podido descargar', async () => {
+      const { fixture, page } = await render();
+
+      downloadButton(page).click();
+      http
+        .expectOne(`${URL}/export`)
+        .flush(new Blob(), { status: 500, statusText: 'Internal Server Error' });
+      fixture.detectChanges();
+
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain(
+        'No se han podido descargar tus datos',
+      );
+      expect(downloadButton(page).textContent).toContain('Descargar mis datos (JSON)');
+    });
+  });
 });

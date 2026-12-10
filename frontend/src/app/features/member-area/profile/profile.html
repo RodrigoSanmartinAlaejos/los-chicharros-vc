@@ -121,6 +121,26 @@
           </button>
         </form>
       </section>
+
+      <section aria-labelledby="rights-title">
+        <h2 id="rights-title">Mis datos personales</h2>
+        <div class="card">
+          <p class="card__text">Descarga todo lo que el club guarda de ti y de tus menores.</p>
+          @if (exportError()) {
+            <p class="alert" role="alert">
+              No se han podido descargar tus datos. Inténtalo de nuevo dentro de un rato.
+            </p>
+          }
+          <button
+            type="button"
+            class="button button--inline"
+            [disabled]="exporting()"
+            (click)="downloadData()"
+          >
+            {{ exporting() ? 'Preparando el fichero…' : 'Descargar mis datos (JSON)' }}
+          </button>
+        </div>
+      </section>
     }
   }
 }

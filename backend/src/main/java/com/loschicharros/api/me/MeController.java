@@ -9,6 +9,7 @@ import com.loschicharros.api.me.dto.Dependant;
 import com.loschicharros.api.me.dto.DependantUpdateRequest;
 import com.loschicharros.api.me.dto.MeResponse;
 import com.loschicharros.api.me.dto.MeUpdateRequest;
+import com.loschicharros.api.me.dto.MyDataExport;
 import com.loschicharros.api.me.dto.MyMatch;
 import com.loschicharros.api.me.dto.MyTeam;
 import com.loschicharros.api.security.Roles;
@@ -27,6 +28,7 @@ import jakarta.validation.constraints.Min;
 import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -43,7 +45,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Mi cuenta (contrato OpenAPI, etiqueta «Mi cuenta»): cualquier cuenta con sesión ve y cambia sus
  * datos y su contraseña (H29) y ve sus equipos y sus próximos partidos (H30). El tutor, además, ve
- * y cambia los datos de sus menores (H32). Todos leen sus avisos (H35).
+ * y cambia los datos de sus menores (H32). Todos leen sus avisos (H35) y descargan sus datos (H36).
  */
 @Tag(name = "Mi cuenta")
 @RestController
@@ -53,11 +55,13 @@ class MeController {
   private static final String BAD_REQUEST = "#/components/responses/BadRequest";
   private static final String UNAUTHORIZED = "#/components/responses/Unauthorized";
   private static final String FORBIDDEN = "#/components/responses/Forbidden";
+  private static final String EXPORT_FILE = "mis-datos.json";
 
   private final MeService service;
   private final MyClubService club;
   private final MyAnnouncementsService announcements;
   private final DependantService dependants;
+  private final MyDataExportService export;
   private final AuthService auth;
   private final SessionCookies cookies;
 
@@ -66,12 +70,14 @@ class MeController {
       MyClubService club,
       MyAnnouncementsService announcements,
       DependantService dependants,
+      MyDataExportService export,
       AuthService auth,
       SessionCookies cookies) {
     this.service = service;
     this.club = club;
     this.announcements = announcements;
     this.dependants = dependants;
+    this.export = export;
     this.auth = auth;
     this.cookies = cookies;
   }
@@ -221,6 +227,29 @@ class MeController {
       @PathVariable Long id,
       @Valid @RequestBody DependantUpdateRequest request) {
     return dependants.update(userId(jwt), id, request);
+  }
+
+  @PreAuthorize(Roles.AUTHENTICATED)
+  @Operation(
+      summary = "Descargar mis datos",
+      description =
+          "Un JSON con mi persona, mi cuenta (sin contraseña ni tokens), mis pertenencias, mis"
+              + " tutelas, mis menores y los avisos dirigidos a mí (H36, RNF-20).")
+  @ApiResponse(
+      responseCode = "200",
+      description = "Mis datos",
+      headers =
+          @Header(
+              name = HttpHeaders.CONTENT_DISPOSITION,
+              description = "`attachment; filename=\"mis-datos.json\"`"),
+      content = @Content(schema = @Schema(implementation = MyDataExport.class)))
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @GetMapping("/export")
+  ResponseEntity<MyDataExport> export(@AuthenticationPrincipal Jwt jwt) {
+    var disposition = ContentDisposition.attachment().filename(EXPORT_FILE).build();
+    return ResponseEntity.ok()
+        .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
+        .body(export.export(userId(jwt)));
   }
 
   /** El id de la cuenta es el {@code sub} del access token (H09). */

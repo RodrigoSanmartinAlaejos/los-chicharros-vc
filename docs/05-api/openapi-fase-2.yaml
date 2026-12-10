@@ -3488,6 +3488,17 @@ components:
           minimum: 0
           maximum: 99
           description: Dorsal, si es jugador y lo tiene
+    ExportedMembership:
+      description: Una pertenencia mía o de un menor a mi cargo, de cualquier temporada (H36)
+      allOf:
+      - $ref: '#/components/schemas/MyTeam'
+      - type: object
+        required:
+        - season
+        properties:
+          season:
+            type: string
+            description: Nombre de la temporada, por ejemplo «2026-27»
     MyMatch:
       type: object
       required:
@@ -3869,8 +3880,9 @@ components:
           $ref: '#/components/schemas/MeResponse'
         memberships:
           type: array
+          description: Mis pertenencias y las de mis menores, de todas las temporadas
           items:
-            $ref: '#/components/schemas/MyTeam'
+            $ref: '#/components/schemas/ExportedMembership'
         dependants:
           type: array
           items:

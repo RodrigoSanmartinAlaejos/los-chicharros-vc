@@ -1,9 +1,11 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
 import { PHONE_ERROR, phoneOrNull, phoneValidator } from '../../../shared/phone';
-import { Me, MeApi } from '../me.api';
+import { saveFile } from '../../../shared/download';
+import { EXPORT_FILE, Me, MeApi } from '../me.api';
 
 /** Longitudes de la contraseña (RNF-39), como en la invitación y la recuperación. */
 const PASSWORD_MIN = 12;
@@ -11,7 +13,8 @@ const PASSWORD_MAX = 128;
 
 /**
  * «Mi perfil» (H29, wireframe 15): nombre y email solo para leer, teléfono y consentimiento de
- * imagen, y cambiar la contraseña (cierra las sesiones de los demás dispositivos).
+ * imagen, cambiar la contraseña (cierra las sesiones de los demás dispositivos) y, en «Mis datos
+ * personales», descargar todo lo que el club guarda de mí y de mis menores (H36).
  */
 @Component({
   selector: 'cv-profile',
@@ -22,6 +25,7 @@ const PASSWORD_MAX = 128;
 export class Profile implements OnInit {
   private readonly api = inject(MeApi);
   private readonly fb = inject(NonNullableFormBuilder);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly passwordMin = PASSWORD_MIN;
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
@@ -45,6 +49,9 @@ export class Profile implements OnInit {
   protected readonly savingPassword = signal(false);
   protected readonly passwordError = signal<string | null>(null);
   protected readonly passwordChanged = signal(false);
+
+  protected readonly exporting = signal(false);
+  protected readonly exportError = signal(false);
 
   ngOnInit(): void {
     this.load();
@@ -105,6 +112,21 @@ export class Profile implements OnInit {
             ? 'Tu sesión ha caducado. Vuelve a entrar para cambiar la contraseña.'
             : applyProblem(this.passwordForm, error),
         );
+      },
+    });
+  }
+
+  protected downloadData(): void {
+    this.exporting.set(true);
+    this.exportError.set(false);
+    this.api.exportData().subscribe({
+      next: (blob) => {
+        this.exporting.set(false);
+        saveFile(this.document, blob, EXPORT_FILE);
+      },
+      error: () => {
+        this.exporting.set(false);
+        this.exportError.set(true);
       },
     });
   }
