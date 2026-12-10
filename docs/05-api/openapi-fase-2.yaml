@@ -3456,6 +3456,13 @@ components:
           oneOf:
           - $ref: '#/components/schemas/PrivatePerson'
           - type: 'null'
+        deletionRequestedAt:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          description: Cuándo pedí el borrado de mis datos, si la petición sigue pendiente; `null` si no
+            hay ninguna pendiente (H37)
     MeUpdateRequest:
       type: object
       required:

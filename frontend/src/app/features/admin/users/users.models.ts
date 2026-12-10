@@ -29,3 +29,19 @@ export interface UserPatchRequest {
   active?: boolean;
   email?: string;
 }
+
+/** Una petición de borrado de datos (`DeletionRequestResponse`, H37). */
+export interface DeletionRequest {
+  id: number;
+  user: {
+    id: number;
+    email: string;
+    /** «Persona eliminada» si ya se atendió; `null` si la cuenta no tiene persona. */
+    fullName: string | null;
+  };
+  requestedAt: string;
+  /** 30 días después de `requestedAt` (RNF-20). */
+  dueAt: string;
+  /** `null` mientras está pendiente. */
+  completedAt: string | null;
+}

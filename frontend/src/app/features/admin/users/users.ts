@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import {
@@ -17,8 +17,16 @@ import { Page } from '../../../shared/page';
 import { PeopleApi } from '../people/people.api';
 import { Person } from '../people/people.models';
 import { UsersApi } from './users.api';
-import { User } from './users.models';
-import { ASSIGNABLE_ROLES, ageOn, someRole } from './users.shared';
+import { DeletionRequest, User } from './users.models';
+import {
+  ASSIGNABLE_ROLES,
+  DELETION_DEADLINE_DAYS,
+  ageOn,
+  deletionDays,
+  deletionName,
+  isDeletionLate,
+  someRole,
+} from './users.shared';
 
 /** Edad desde la que una persona puede tener cuenta (RNF-19). */
 const ADULT_AGE = 18;
@@ -35,7 +43,8 @@ interface Query {
 /**
  * Cuentas del club (H22, wireframe 16): lista con roles y estado, alta de una cuenta para una
  * persona adulta con invitación por email, y «Reenviar invitación» en las pendientes. Desde H26, con
- * búsqueda por nombre o email, filtro por rol y enlace a la ficha de cada cuenta.
+ * búsqueda por nombre o email, filtro por rol y enlace a la ficha de cada cuenta. Desde H37, arriba,
+ * el aviso de las peticiones de borrado pendientes, destacado si una pasa de 25 días.
  */
 @Component({
   selector: 'cv-users',
@@ -65,6 +74,17 @@ export class Users implements OnInit {
   protected readonly allRoles = Object.keys(ROLE_LABELS) as Role[];
   /** Si la lista mostrada es de una búsqueda o un filtro (para el mensaje de «ninguna»). */
   protected readonly filtered = signal(false);
+
+  /** Peticiones de borrado pendientes, de la que vence antes a la que vence después (H37). */
+  protected readonly deletions = signal<DeletionRequest[]>([]);
+  protected readonly deadlineDays = DELETION_DEADLINE_DAYS;
+  /** La que lleva más tiempo, para el aviso: la primera, porque vence antes. */
+  protected readonly oldestDeletion = computed(() => {
+    const oldest = this.deletions()[0];
+    return oldest
+      ? { name: deletionName(oldest), days: deletionDays(oldest), late: isDeletionLate(oldest) }
+      : null;
+  });
 
   // Alta: buscar a la persona, escribir el email y marcar los roles
   protected readonly formOpen = signal(false);
@@ -134,6 +154,11 @@ export class Users implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    // Si falla, la lista sigue sirviendo: el aviso solo se queda sin mostrar
+    this.api.deletionRequests().subscribe({
+      next: (requests) => this.deletions.set(requests),
+      error: () => this.deletions.set([]),
+    });
   }
 
   protected load(page = this.query.page): void {

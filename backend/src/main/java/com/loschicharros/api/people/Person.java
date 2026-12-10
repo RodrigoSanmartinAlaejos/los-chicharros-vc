@@ -77,6 +77,23 @@ public class Person extends Auditable {
     this.photoUrl = photoUrl;
   }
 
+  /** Nombre que queda al anonimizar a una persona (H37). */
+  public static final String DELETED_NAME = "Persona eliminada";
+
+  /**
+   * Anonimiza a la persona al atender una petición de borrado de sus datos (H37, RNF-20): nombre
+   * «Persona eliminada», sin apellidos, fecha de nacimiento, teléfono, foto ni consentimiento de
+   * imagen. La fila se queda, para que sus partidos y plantillas pasadas sigan intactos.
+   */
+  public void anonymize() {
+    this.firstName = DELETED_NAME;
+    this.lastName = "";
+    this.birthDate = null;
+    this.phone = null;
+    this.photoUrl = null;
+    this.imageConsent = false;
+  }
+
   /** Borrado lógico: desde ahora la persona no aparece en ninguna consulta. */
   public void markDeleted(Instant when) {
     this.deletedAt = when;

@@ -3,14 +3,18 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Role } from '../../../core/auth/roles';
 import { Page } from '../../../shared/page';
-import { User, UserCreateRequest, UserPatchRequest } from './users.models';
+import { DeletionRequest, User, UserCreateRequest, UserPatchRequest } from './users.models';
 
 const URL = '/api/v1/admin/users';
+const DELETION_URL = '/api/v1/admin/deletion-requests';
 
 /** Cuentas por página en el panel. */
 export const USERS_PAGE_SIZE = 20;
 
-/** Cuentas del club (H22, H26). Todas las operaciones son solo del administrador. */
+/**
+ * Cuentas del club (H22, H26) y peticiones de borrado de datos (H37). Todas las operaciones son
+ * solo del administrador.
+ */
 @Injectable({ providedIn: 'root' })
 export class UsersApi {
   private readonly http = inject(HttpClient);
@@ -50,5 +54,16 @@ export class UsersApi {
   /** Envía una invitación nueva; la anterior deja de servir. */
   resendInvitation(id: number): Observable<void> {
     return this.http.post<void>(`${URL}/${id}/invitation`, null);
+  }
+
+  /** Peticiones de borrado: las pendientes, de la que vence antes; con `all`, también las atendidas. */
+  deletionRequests(all = false): Observable<DeletionRequest[]> {
+    const params = new HttpParams().set('status', all ? 'all' : 'pending');
+    return this.http.get<DeletionRequest[]>(DELETION_URL, { params });
+  }
+
+  /** Atiende una petición: anonimiza a la persona y desactiva la cuenta. */
+  completeDeletion(id: number): Observable<DeletionRequest> {
+    return this.http.post<DeletionRequest>(`${DELETION_URL}/${id}/complete`, null);
   }
 }

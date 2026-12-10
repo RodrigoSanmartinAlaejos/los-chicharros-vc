@@ -139,6 +139,47 @@
           >
             {{ exporting() ? 'Preparando el fichero…' : 'Descargar mis datos (JSON)' }}
           </button>
+
+          @if (account.deletionRequestedAt; as requestedAt) {
+            <p class="alert alert--info" role="status">{{ deletionMessage(requestedAt) }}</p>
+          } @else {
+            <p class="card__text">
+              Si dejas el club, puedes pedir que se borren. La administración la atiende en menos de
+              30 días: tu nombre deja de aparecer y los resultados de tus equipos se conservan.
+            </p>
+            @if (deletionError(); as message) {
+              <p class="alert" role="alert">{{ message }}</p>
+            }
+            @if (confirmingDeletion()) {
+              <div class="confirm" role="group" aria-label="Confirmar el borrado de mis datos">
+                <p class="card__text">
+                  <strong>¿Seguro?</strong> Cuando el club la atienda, tu cuenta se cerrará y no se
+                  podrá deshacer.
+                </p>
+                <div class="confirm__buttons">
+                  <button
+                    type="button"
+                    class="button button--danger"
+                    [disabled]="requestingDeletion()"
+                    (click)="requestDeletion()"
+                  >
+                    {{ requestingDeletion() ? 'Enviando…' : 'Sí, pedir el borrado' }}
+                  </button>
+                  <button type="button" class="button" (click)="confirmingDeletion.set(false)">
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="button button--inline button--danger-outline"
+                (click)="confirmingDeletion.set(true)"
+              >
+                Pedir el borrado de mis datos
+              </button>
+            }
+          }
         </div>
       </section>
     }

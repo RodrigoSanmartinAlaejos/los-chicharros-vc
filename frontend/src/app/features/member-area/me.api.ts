@@ -5,6 +5,7 @@ import { Role } from '../../core/auth/roles';
 import { Announcement } from '../../shared/announcements/announcements.api';
 import { Page } from '../../shared/page';
 import { Person, Relationship } from '../admin/people/people.models';
+import { DeletionRequest } from '../admin/users/users.models';
 import { Match } from '../matches/matches.models';
 import { MembershipType, PublicPerson, TeamSummary } from '../teams/teams.models';
 
@@ -15,6 +16,8 @@ export interface Me {
   roles: Role[];
   /** `null` solo en el administrador inicial, que no tiene persona. */
   person: Person | null;
+  /** Cuándo pedí el borrado de mis datos, si la petición sigue pendiente (H37). */
+  deletionRequestedAt: string | null;
 }
 
 /** Lo que cada uno cambia de su persona (`MeUpdateRequest`). */
@@ -64,7 +67,7 @@ export const EXPORT_FILE = 'mis-datos.json';
 
 /**
  * Mi cuenta: mis datos y mi contraseña (H29), mis equipos y mis próximos partidos (H30), mis
- * menores (H32) y la descarga de mis datos (H36).
+ * menores (H32), la descarga de mis datos (H36) y la petición de borrarlos (H37).
  */
 @Injectable({ providedIn: 'root' })
 export class MeApi {
@@ -115,5 +118,10 @@ export class MeApi {
   /** Todo lo que el club guarda de mí y de mis menores, como fichero JSON (H36, RNF-20). */
   exportData(): Observable<Blob> {
     return this.http.get(`${URL}/export`, { responseType: 'blob' });
+  }
+
+  /** Pide que el club borre mis datos (30 días de plazo); si ya hay una pendiente, la API da 409. */
+  requestDeletion(): Observable<DeletionRequest> {
+    return this.http.post<DeletionRequest>(`${URL}/deletion-request`, null);
   }
 }

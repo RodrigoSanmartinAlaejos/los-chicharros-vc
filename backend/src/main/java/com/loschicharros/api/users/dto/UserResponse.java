@@ -13,8 +13,7 @@ import java.util.Set;
  * @param invitationPending {@code true} mientras no ha creado su contraseña
  * @param invitationExpiresAt cuándo caduca la invitación que todavía sirve; {@code null} si no está
  *     pendiente o ya caducó
- * @param deletionRequested {@code true} si tiene una petición de borrado pendiente (H37; hasta
- *     entonces, siempre {@code false})
+ * @param deletionRequested {@code true} si tiene una petición de borrado pendiente (H37)
  */
 public record UserResponse(
     Long id,
@@ -26,7 +25,8 @@ public record UserResponse(
     Instant invitationExpiresAt,
     boolean deletionRequested) {
 
-  public static UserResponse from(User user, Instant invitationExpiresAt) {
+  public static UserResponse from(
+      User user, Instant invitationExpiresAt, boolean deletionRequested) {
     var pending = user.isInvitationPending();
     return new UserResponse(
         user.getId(),
@@ -36,6 +36,6 @@ public record UserResponse(
         user.isActive(),
         pending,
         pending ? invitationExpiresAt : null,
-        false);
+        deletionRequested);
   }
 }

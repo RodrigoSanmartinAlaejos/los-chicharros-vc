@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
+import { formatClubDateText } from '../../../shared/club-time';
 import { PHONE_ERROR, phoneOrNull, phoneValidator } from '../../../shared/phone';
 import { saveFile } from '../../../shared/download';
 import { EXPORT_FILE, Me, MeApi } from '../me.api';
@@ -11,10 +12,14 @@ import { EXPORT_FILE, Me, MeApi } from '../me.api';
 const PASSWORD_MIN = 12;
 const PASSWORD_MAX = 128;
 
+/** Plazo del club para atender una petición de borrado (RNF-20): 30 días. */
+const DELETION_DEADLINE_MS = 30 * 24 * 60 * 60 * 1000;
+
 /**
  * «Mi perfil» (H29, wireframe 15): nombre y email solo para leer, teléfono y consentimiento de
  * imagen, cambiar la contraseña (cierra las sesiones de los demás dispositivos) y, en «Mis datos
- * personales», descargar todo lo que el club guarda de mí y de mis menores (H36).
+ * personales», descargar todo lo que el club guarda de mí y de mis menores (H36) y pedir que se
+ * borren, con confirmación (H37).
  */
 @Component({
   selector: 'cv-profile',
@@ -52,6 +57,10 @@ export class Profile implements OnInit {
 
   protected readonly exporting = signal(false);
   protected readonly exportError = signal(false);
+
+  protected readonly confirmingDeletion = signal(false);
+  protected readonly requestingDeletion = signal(false);
+  protected readonly deletionError = signal<string | null>(null);
 
   ngOnInit(): void {
     this.load();
@@ -129,6 +138,36 @@ export class Profile implements OnInit {
         this.exportError.set(true);
       },
     });
+  }
+
+  protected requestDeletion(): void {
+    this.requestingDeletion.set(true);
+    this.deletionError.set(null);
+    this.api.requestDeletion().subscribe({
+      next: (request) => {
+        this.requestingDeletion.set(false);
+        this.confirmingDeletion.set(false);
+        this.me.update((me) => (me ? { ...me, deletionRequestedAt: request.requestedAt } : me));
+      },
+      error: (error: unknown) => {
+        this.requestingDeletion.set(false);
+        this.confirmingDeletion.set(false);
+        this.deletionError.set(
+          error instanceof HttpErrorResponse && error.error?.detail
+            ? error.error.detail
+            : 'No se ha podido enviar la petición. Inténtalo de nuevo dentro de un rato.',
+        );
+      },
+    });
+  }
+
+  /** «Pediste el borrado de tus datos el 10 dic 2026: el club lo hará antes del 9 ene 2027.» */
+  protected deletionMessage(requestedAt: string): string {
+    const due = new Date(new Date(requestedAt).getTime() + DELETION_DEADLINE_MS).toISOString();
+    return (
+      `Pediste el borrado de tus datos el ${formatClubDateText(requestedAt)}. ` +
+      `El club lo hará antes del ${formatClubDateText(due)}.`
+    );
   }
 
   protected dataErrorOf(name: string): string | null {

@@ -20,6 +20,7 @@ const ANA: Me = {
   email: 'ana.martin@correo.example',
   roles: ['MEMBER'],
   person: PERSON,
+  deletionRequestedAt: null,
 };
 
 describe('Profile', () => {
@@ -198,6 +199,70 @@ describe('Profile', () => {
         'No se han podido descargar tus datos',
       );
       expect(downloadButton(page).textContent).toContain('Descargar mis datos (JSON)');
+    });
+  });
+
+  describe('Pedir el borrado de mis datos (H37)', () => {
+    function buttonStartingWith(page: HTMLElement, text: string): HTMLButtonElement {
+      return [...page.querySelectorAll('button')].find((b) =>
+        b.textContent?.trim().startsWith(text),
+      ) as HTMLButtonElement;
+    }
+
+    it('pide confirmación y envía la petición', async () => {
+      const { fixture, page } = await render();
+
+      buttonStartingWith(page, 'Pedir el borrado de mis datos').click();
+      fixture.detectChanges();
+      expect(page.textContent).toContain('no se podrá deshacer');
+      buttonStartingWith(page, 'Cancelar').click();
+      fixture.detectChanges();
+      expect(page.textContent).not.toContain('no se podrá deshacer');
+
+      buttonStartingWith(page, 'Pedir el borrado de mis datos').click();
+      fixture.detectChanges();
+      buttonStartingWith(page, 'Sí, pedir el borrado').click();
+      const request = http.expectOne(`${URL}/deletion-request`);
+      expect(request.request.method).toBe('POST');
+      request.flush({
+        id: 1,
+        user: { id: 3, email: ANA.email, fullName: 'Ana Martín Rodríguez' },
+        requestedAt: '2026-12-10T10:00:00Z',
+        dueAt: '2027-01-09T10:00:00Z',
+        completedAt: null,
+      });
+      fixture.detectChanges();
+
+      expect(page.querySelector('.alert--info')?.textContent).toContain(
+        'Pediste el borrado de tus datos el 10 dic 2026. El club lo hará antes del 9 ene 2027.',
+      );
+      expect(buttonStartingWith(page, 'Pedir el borrado')).toBeUndefined();
+    });
+
+    it('recuerda la petición pendiente al volver al perfil', async () => {
+      const { page } = await render({ ...ANA, deletionRequestedAt: '2026-12-10T10:00:00Z' });
+
+      expect(page.querySelector('.alert--info')?.textContent).toContain(
+        'Pediste el borrado de tus datos el 10 dic 2026',
+      );
+      expect(buttonStartingWith(page, 'Pedir el borrado')).toBeUndefined();
+    });
+
+    it('muestra el motivo si la API la rechaza', async () => {
+      const { fixture, page } = await render();
+
+      buttonStartingWith(page, 'Pedir el borrado de mis datos').click();
+      fixture.detectChanges();
+      buttonStartingWith(page, 'Sí, pedir el borrado').click();
+      http
+        .expectOne(`${URL}/deletion-request`)
+        .flush(
+          { detail: 'Ya pediste el borrado de tus datos el 10 de diciembre' },
+          { status: 409, statusText: 'Conflict' },
+        );
+      fixture.detectChanges();
+
+      expect(page.querySelector('[role="alert"]')?.textContent).toContain('Ya pediste el borrado');
     });
   });
 });

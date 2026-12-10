@@ -4,6 +4,7 @@ import com.loschicharros.api.common.error.InvalidFieldException;
 import com.loschicharros.api.common.error.UnauthorizedException;
 import com.loschicharros.api.me.dto.MeResponse;
 import com.loschicharros.api.me.dto.MeUpdateRequest;
+import com.loschicharros.api.users.DeletionRequestService;
 import com.loschicharros.api.users.User;
 import com.loschicharros.api.users.UserRepository;
 import org.springframework.stereotype.Service;
@@ -15,20 +16,22 @@ import org.springframework.transaction.annotation.Transactional;
 public class MeService {
 
   private final UserRepository users;
+  private final DeletionRequestService deletionRequests;
 
-  MeService(UserRepository users) {
+  MeService(UserRepository users, DeletionRequestService deletionRequests) {
     this.users = users;
+    this.deletionRequests = deletionRequests;
   }
 
   /**
-   * Mi cuenta, mis roles y mi persona.
+   * Mi cuenta, mis roles, mi persona y, si la pedí, cuándo pedí el borrado de mis datos (H37).
    *
    * @param userId cuenta de la sesión
    * @return la cuenta
    * @throws UnauthorizedException si la cuenta ya no existe o no puede entrar
    */
   public MeResponse get(long userId) {
-    return MeResponse.from(account(userId));
+    return response(account(userId));
   }
 
   /**
@@ -49,7 +52,11 @@ public class MeService {
     }
     user.getPerson().changeContact(request.phone(), request.imageConsent());
     users.flush();
-    return MeResponse.from(user);
+    return response(user);
+  }
+
+  private MeResponse response(User user) {
+    return MeResponse.from(user, deletionRequests.pendingSince(user.getId()).orElse(null));
   }
 
   private User account(long userId) {

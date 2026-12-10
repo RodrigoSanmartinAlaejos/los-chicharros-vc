@@ -5,10 +5,24 @@ import { provideRouter } from '@angular/router';
 import { Page } from '../../../shared/page';
 import { Person } from '../people/people.models';
 import { Users, ageOn } from './users';
-import { User } from './users.models';
+import { DeletionRequest, User } from './users.models';
 
 const URL = '/api/v1/admin/users';
 const PEOPLE = '/api/v1/people';
+const DELETIONS = '/api/v1/admin/deletion-requests';
+const DAY = 24 * 60 * 60 * 1000;
+
+/** Petición pedida hace `days` días. */
+function deletion(id: number, fullName: string | null, days: number): DeletionRequest {
+  const requestedAt = new Date(Date.now() - days * DAY - 60_000);
+  return {
+    id,
+    user: { id: 10 + id, email: `cuenta${id}@correo.example`, fullName },
+    requestedAt: requestedAt.toISOString(),
+    dueAt: new Date(requestedAt.getTime() + 30 * DAY).toISOString(),
+    completedAt: null,
+  };
+}
 
 const JAVIER: Person = {
   id: 7,
@@ -56,7 +70,7 @@ function pageOf<T>(content: T[]): Page<T> {
 describe('Users', () => {
   let http: HttpTestingController;
 
-  async function render() {
+  async function render(deletions: DeletionRequest[] = []) {
     TestBed.configureTestingModule({
       imports: [Users],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
@@ -64,6 +78,9 @@ describe('Users', () => {
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Users);
     await fixture.whenStable();
+    http
+      .expectOne((r) => r.url === DELETIONS && r.params.get('status') === 'pending')
+      .flush(deletions);
     return { fixture, page: fixture.nativeElement as HTMLElement };
   }
 
@@ -257,5 +274,42 @@ describe('Users', () => {
       'Este email ya lo usa otra cuenta',
     );
     expect(page.querySelector('#user-email')?.getAttribute('aria-invalid')).toBe('true');
+  });
+
+  describe('peticiones de borrado (H37)', () => {
+    it('no avisa si no hay ninguna pendiente', async () => {
+      const { fixture, page } = await render();
+      expectList().flush(pageOf([ADMIN]));
+      fixture.detectChanges();
+
+      expect(page.querySelector('.deletions')).toBeNull();
+    });
+
+    it('avisa de las pendientes con la que más lleva y enlaza a la lista', async () => {
+      const { fixture, page } = await render([
+        deletion(1, 'Pablo Suárez Díaz', 12),
+        deletion(2, null, 3),
+      ]);
+      expectList().flush(pageOf([ADMIN, { ...PENDING, deletionRequested: true }]));
+      fixture.detectChanges();
+
+      const banner = page.querySelector('.deletions') as HTMLElement;
+      expect(banner.textContent).toContain('2 peticiones de borrado');
+      expect(banner.textContent).toContain('la de Pablo Suárez Díaz lleva 12 días (plazo: 30)');
+      expect(banner.classList).not.toContain('deletions--late');
+      expect(banner.querySelector('a')?.getAttribute('href')).toBe('/gestion/usuarios/peticiones');
+      expect(page.querySelectorAll('tbody tr')[1].textContent).toContain('Pidió el borrado');
+    });
+
+    it('la destaca cuando pasa de 25 días', async () => {
+      const { fixture, page } = await render([deletion(1, null, 27)]);
+      expectList().flush(pageOf([ADMIN]));
+      fixture.detectChanges();
+
+      const banner = page.querySelector('.deletions') as HTMLElement;
+      expect(banner.textContent).toContain('1 petición de borrado');
+      expect(banner.textContent).toContain('la de cuenta1@correo.example lleva 27 días');
+      expect(banner.classList).toContain('deletions--late');
+    });
   });
 });

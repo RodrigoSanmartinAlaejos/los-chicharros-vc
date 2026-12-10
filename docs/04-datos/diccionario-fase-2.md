@@ -94,7 +94,7 @@ Sin columnas de auditoría: tiene sus propias fechas y quién la atendió.
 | `completed_at` | `DATETIME(6)` | Sí | | Cuándo se atendió |
 | `completed_by` | `BIGINT UNSIGNED` | Sí | FK `users` | Administrador que la atendió |
 
-Índice: `idx_deletion_requests_completed_at` para listar las pendientes. Solo puede haber una pendiente por cuenta (lo comprueba el servicio). Atenderla anonimiza la persona de la cuenta (nombre «Persona eliminada», sin apellidos, fecha de nacimiento, teléfono ni foto, y sin consentimiento de imagen), desactiva la cuenta, cambia su email por uno que no se puede usar y borra sus roles, tokens y sesiones; partidos, plantillas pasadas y clasificaciones se quedan. Historia: H37.
+Índice: `idx_deletion_requests_completed_at` para listar las pendientes. Solo puede haber una pendiente por cuenta (lo comprueba el servicio). Atenderla anonimiza la persona de la cuenta (nombre «Persona eliminada», sin apellidos, fecha de nacimiento, teléfono ni foto, y sin consentimiento de imagen), desactiva la cuenta, cambia su email por uno que no se puede usar (`borrada-<id>@cuenta-borrada.invalid`) y borra sus roles, tokens y sesiones. También borra sus tutelas (sus menores se quedan, con sus otros tutores si los tienen) y los avisos dirigidos a esa persona; en los avisos que publicó con su nombre corto, la firma pasa a «Persona eliminada» (decidido el 2026-12-10). La cuenta del único administrador activo no se puede atender (409). Partidos, plantillas pasadas y clasificaciones se quedan. Historia: H37.
 
 ## Orden de las migraciones
 

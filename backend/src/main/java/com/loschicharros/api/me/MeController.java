@@ -13,6 +13,8 @@ import com.loschicharros.api.me.dto.MyDataExport;
 import com.loschicharros.api.me.dto.MyMatch;
 import com.loschicharros.api.me.dto.MyTeam;
 import com.loschicharros.api.security.Roles;
+import com.loschicharros.api.users.DeletionRequestService;
+import com.loschicharros.api.users.dto.DeletionRequestResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.headers.Header;
@@ -30,12 +32,14 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -45,7 +49,8 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Mi cuenta (contrato OpenAPI, etiqueta «Mi cuenta»): cualquier cuenta con sesión ve y cambia sus
  * datos y su contraseña (H29) y ve sus equipos y sus próximos partidos (H30). El tutor, además, ve
- * y cambia los datos de sus menores (H32). Todos leen sus avisos (H35) y descargan sus datos (H36).
+ * y cambia los datos de sus menores (H32). Todos leen sus avisos (H35), descargan sus datos (H36) y
+ * piden su borrado (H37).
  */
 @Tag(name = "Mi cuenta")
 @RestController
@@ -62,6 +67,7 @@ class MeController {
   private final MyAnnouncementsService announcements;
   private final DependantService dependants;
   private final MyDataExportService export;
+  private final DeletionRequestService deletionRequests;
   private final AuthService auth;
   private final SessionCookies cookies;
 
@@ -71,6 +77,7 @@ class MeController {
       MyAnnouncementsService announcements,
       DependantService dependants,
       MyDataExportService export,
+      DeletionRequestService deletionRequests,
       AuthService auth,
       SessionCookies cookies) {
     this.service = service;
@@ -78,6 +85,7 @@ class MeController {
     this.announcements = announcements;
     this.dependants = dependants;
     this.export = export;
+    this.deletionRequests = deletionRequests;
     this.auth = auth;
     this.cookies = cookies;
   }
@@ -250,6 +258,23 @@ class MeController {
     return ResponseEntity.ok()
         .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
         .body(export.export(userId(jwt)));
+  }
+
+  @PreAuthorize(Roles.AUTHENTICATED)
+  @Operation(
+      summary = "Pedir el borrado de mis datos",
+      description =
+          "Crea una petición de borrado con 30 días de plazo. Si ya hay una pendiente, 409 (H37,"
+              + " RNF-20).")
+  @ApiResponse(
+      responseCode = "201",
+      description = "Petición creada",
+      content = @Content(schema = @Schema(implementation = DeletionRequestResponse.class)))
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "409", ref = "#/components/responses/Conflict")
+  @PostMapping("/deletion-request")
+  ResponseEntity<DeletionRequestResponse> requestDeletion(@AuthenticationPrincipal Jwt jwt) {
+    return ResponseEntity.status(HttpStatus.CREATED).body(deletionRequests.request(userId(jwt)));
   }
 
   /** El id de la cuenta es el {@code sub} del access token (H09). */
