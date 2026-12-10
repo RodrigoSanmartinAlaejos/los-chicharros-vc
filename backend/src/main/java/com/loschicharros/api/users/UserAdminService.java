@@ -43,6 +43,7 @@ public class UserAdminService {
   private final ApplicationEventPublisher events;
   private final RefreshTokenService refreshTokens;
   private final GuardianshipService guardianships;
+  private final DeletionRequestService deletionRequests;
   private final Clock clock;
 
   @Autowired
@@ -52,8 +53,17 @@ public class UserAdminService {
       EntityManager entityManager,
       ApplicationEventPublisher events,
       RefreshTokenService refreshTokens,
-      GuardianshipService guardianships) {
-    this(users, tokens, entityManager, events, refreshTokens, guardianships, Clock.systemUTC());
+      GuardianshipService guardianships,
+      DeletionRequestService deletionRequests) {
+    this(
+        users,
+        tokens,
+        entityManager,
+        events,
+        refreshTokens,
+        guardianships,
+        deletionRequests,
+        Clock.systemUTC());
   }
 
   UserAdminService(
@@ -63,6 +73,7 @@ public class UserAdminService {
       ApplicationEventPublisher events,
       RefreshTokenService refreshTokens,
       GuardianshipService guardianships,
+      DeletionRequestService deletionRequests,
       Clock clock) {
     this.users = users;
     this.tokens = tokens;
@@ -70,6 +81,7 @@ public class UserAdminService {
     this.events = events;
     this.refreshTokens = refreshTokens;
     this.guardianships = guardianships;
+    this.deletionRequests = deletionRequests;
     this.clock = clock;
   }
 
@@ -90,7 +102,12 @@ public class UserAdminService {
             PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ORDER));
     var ids = page.getContent().stream().map(User::getId).toList();
     var expirations = tokens.usableExpirations(ids, AccountTokenType.INVITATION);
-    return PageResponse.from(page, user -> UserResponse.from(user, expirations.get(user.getId())));
+    var deletions = deletionRequests.withPendingRequest(ids);
+    return PageResponse.from(
+        page,
+        user ->
+            UserResponse.from(
+                user, expirations.get(user.getId()), deletions.contains(user.getId())));
   }
 
   /**
@@ -213,7 +230,7 @@ public class UserAdminService {
     }
     users.save(user);
     var invitation = invite(user);
-    return UserResponse.from(user, invitation.expiresAt());
+    return UserResponse.from(user, invitation.expiresAt(), false);
   }
 
   /**
@@ -240,7 +257,8 @@ public class UserAdminService {
 
   private UserResponse response(User user) {
     var expirations = tokens.usableExpirations(List.of(user.getId()), AccountTokenType.INVITATION);
-    return UserResponse.from(user, expirations.get(user.getId()));
+    var deletion = deletionRequests.withPendingRequest(List.of(user.getId()));
+    return UserResponse.from(user, expirations.get(user.getId()), !deletion.isEmpty());
   }
 
   /** El club no se puede quedar sin ningún administrador activo (bloquea a los que hay). */

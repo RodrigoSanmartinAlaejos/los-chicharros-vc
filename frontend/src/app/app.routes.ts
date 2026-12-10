@@ -109,6 +109,14 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/users/users').then((m) => m.Users),
       },
       {
+        path: 'usuarios/peticiones',
+        title: 'Peticiones de borrado',
+        loadComponent: () =>
+          import('./features/admin/users/deletion-requests/deletion-requests').then(
+            (m) => m.DeletionRequests,
+          ),
+      },
+      {
         path: 'usuarios/:id',
         title: 'Cuenta',
         loadComponent: () =>

@@ -1,0 +1,134 @@
+<nav class="breadcrumb" aria-label="Migas de pan">
+  <a routerLink="/gestion/usuarios">Usuarios</a>
+  <span aria-hidden="true">›</span> <span aria-current="page">Peticiones de borrado</span>
+</nav>
+<div class="panel__header page-header">
+  <h1>Peticiones de borrado</h1>
+</div>
+<p class="intro">
+  Cada persona puede pedir que se borren sus datos. Hay que atenderlas en menos de
+  {{ deadlineDays }} días: al atenderla, su nombre deja de aparecer, su cuenta se desactiva y se
+  borran sus tutelas y los avisos dirigidos a ella. Los resultados de sus equipos se conservan.
+</p>
+
+<div class="filters" role="group" aria-label="Qué peticiones ver">
+  <button
+    type="button"
+    class="chip"
+    [class.chip--active]="!showAll()"
+    [attr.aria-pressed]="!showAll()"
+    (click)="show(false)"
+  >
+    Pendientes
+  </button>
+  <button
+    type="button"
+    class="chip"
+    [class.chip--active]="showAll()"
+    [attr.aria-pressed]="showAll()"
+    (click)="show(true)"
+  >
+    Todas
+  </button>
+</div>
+
+@if (success(); as message) {
+  <p class="alert alert--success" role="status">{{ message }}</p>
+}
+@if (error(); as message) {
+  <p class="alert" role="alert">{{ message }}</p>
+}
+
+@switch (status()) {
+  @case ('loading') {
+    <p class="state">Cargando las peticiones…</p>
+  }
+  @case ('error') {
+    <p class="state">
+      No se han podido cargar las peticiones.
+      <button type="button" class="link-button" (click)="load()">Reintentar</button>
+    </p>
+  }
+  @default {
+    @if (requests().length === 0) {
+      <p class="state">
+        {{ showAll() ? 'Todavía no hay peticiones de borrado.' : 'No hay peticiones pendientes.' }}
+      </p>
+    } @else {
+      <div class="panel__card">
+        <table class="panel__table">
+          <thead>
+            <tr>
+              <th scope="col">Cuenta</th>
+              <th scope="col">Pedida</th>
+              <th scope="col">Plazo</th>
+              <th scope="col">Estado</th>
+              <th scope="col"><span class="visually-hidden">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (request of requests(); track request.id) {
+              <tr [class.late]="isLate(request)">
+                <td data-label="Cuenta">
+                  <span class="who">
+                    <strong>{{ nameOf(request) }}</strong>
+                    @if (request.user.fullName) {
+                      <span class="email">{{ request.user.email }}</span>
+                    }
+                  </span>
+                </td>
+                <td data-label="Pedida" class="nowrap">{{ formatDate(request.requestedAt) }}</td>
+                <td data-label="Plazo" class="nowrap">{{ formatDate(request.dueAt) }}</td>
+                <td data-label="Estado" class="nowrap">
+                  @if (request.completedAt; as completed) {
+                    <span class="badge">Atendida el {{ formatDate(completed) }}</span>
+                  } @else {
+                    <span
+                      class="badge"
+                      [class.badge--warning]="isLate(request)"
+                      [class.badge--muted]="!isLate(request)"
+                    >
+                      {{ daysOf(request) }} de {{ deadlineDays }} días
+                    </span>
+                  }
+                </td>
+                <td>
+                  @if (!request.completedAt) {
+                    @if (confirmingId() === request.id) {
+                      <span
+                        class="confirm"
+                        role="group"
+                        [attr.aria-label]="'Atender la petición de ' + nameOf(request)"
+                      >
+                        <span>¿Atenderla? No se puede deshacer.</span>
+                        <button
+                          type="button"
+                          class="button button--danger"
+                          [disabled]="completingId() === request.id"
+                          (click)="complete(request)"
+                        >
+                          {{
+                            completingId() === request.id ? 'Atendiendo…' : 'Sí, borrar sus datos'
+                          }}
+                        </button>
+                        <button type="button" class="button" (click)="confirmingId.set(null)">
+                          Cancelar
+                        </button>
+                      </span>
+                    } @else {
+                      <button type="button" class="button" (click)="confirmingId.set(request.id)">
+                        Atender<span class="visually-hidden">
+                          la petición de {{ nameOf(request) }}</span
+                        >
+                      </button>
+                    }
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}

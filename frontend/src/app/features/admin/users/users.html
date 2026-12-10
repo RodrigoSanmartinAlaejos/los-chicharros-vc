@@ -10,6 +10,20 @@
   Cuentas para entrar en la web. Al crear una, la persona recibe un email para crear su contraseña.
 </p>
 
+@if (oldestDeletion(); as oldest) {
+  <p class="deletions" [class.deletions--late]="oldest.late" role="status">
+    <span>
+      <strong
+        >{{ deletions().length }}
+        {{ deletions().length === 1 ? 'petición de borrado' : 'peticiones de borrado' }}</strong
+      >
+      · la de {{ oldest.name }} lleva {{ oldest.days }}
+      {{ oldest.days === 1 ? 'día' : 'días' }} (plazo: {{ deadlineDays }})
+    </span>
+    <a routerLink="/gestion/usuarios/peticiones">Ver peticiones</a>
+  </p>
+}
+
 <section aria-labelledby="users-title">
   <h2 id="users-title" class="visually-hidden">Listado de cuentas</h2>
 
@@ -189,8 +203,8 @@
                       </span>
                     </td>
                     <td data-label="Estado">
-                      @if (user.invitationPending) {
-                        <span class="state-cell">
+                      <span class="state-cell">
+                        @if (user.invitationPending) {
                           <span class="badge badge--warning">Invitación pendiente</span>
                           <span class="hint">
                             @if (user.invitationExpiresAt; as expires) {
@@ -199,12 +213,15 @@
                               caducada
                             }
                           </span>
-                        </span>
-                      } @else if (user.active) {
-                        <span class="badge">Activa</span>
-                      } @else {
-                        <span class="badge badge--muted">Desactivada</span>
-                      }
+                        } @else if (user.active) {
+                          <span class="badge">Activa</span>
+                        } @else {
+                          <span class="badge badge--muted">Desactivada</span>
+                        }
+                        @if (user.deletionRequested) {
+                          <span class="badge badge--warning">Pidió el borrado</span>
+                        }
+                      </span>
                     </td>
                     <td>
                       @if (user.invitationPending) {

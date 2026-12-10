@@ -32,6 +32,11 @@ public interface AccountTokenRepository extends JpaRepository<AccountToken, Long
       @Param("type") AccountTokenType type,
       @Param("now") Instant now);
 
+  /** Borra todos los tokens de una cuenta (al atender una petición de borrado, H37). */
+  @Modifying
+  @Query("DELETE FROM AccountToken t WHERE t.user.id = :userId")
+  int deleteAllOfUser(@Param("userId") Long userId);
+
   /** Tokens de ese tipo sin usar ni caducar de esas cuentas (la lista de usuarios, H22). */
   @Query(
       "SELECT t FROM AccountToken t WHERE t.user.id IN :userIds AND t.type = :type"

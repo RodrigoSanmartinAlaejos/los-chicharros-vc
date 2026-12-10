@@ -51,6 +51,7 @@ function me(firstName: string | null): Me {
             imageConsent: false,
             photoUrl: null,
           },
+    deletionRequestedAt: null,
   };
 }
 

@@ -48,3 +48,30 @@ input[readonly] {
 .state {
   color: var(--color-text-secondary);
 }
+
+// Pedir el borrado (H37, wireframe 15): botón con borde rojo y confirmación debajo
+.button--danger-outline {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.button--danger-outline:hover {
+  background: #fbeceb;
+}
+
+.confirm {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.confirm__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.alert--info {
+  border-left-color: var(--color-primary);
+  background: #e8eff2;
+  color: var(--color-text);
+}
