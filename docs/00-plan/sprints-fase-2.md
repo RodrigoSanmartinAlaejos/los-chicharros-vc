@@ -154,7 +154,7 @@ Cada historia con su pantalla, sus rutas de la API, sus tablas y su fila en la [
 | H34 Publicar avisos | `/mi-area/equipos/{id}` (14), `/gestion/avisos` | `POST`, `GET /announcements`, `DELETE /announcements/{id}` | `announcements` | Publicar un aviso general, a un equipo o a una persona |
 | H35 Leer mis avisos | `/mi-area`, `/mi-area/avisos` (11) | `GET /me/announcements` | `announcements`, `team_memberships`, `guardianships` | Ver los avisos privados que le corresponden |
 | H36 Exportar mis datos | `/mi-area/perfil` (15) | `GET /me/export` | Las de la persona, sin contraseña ni tokens | Pedir la exportación o el borrado de sus datos |
-| H37 Borrado de mis datos | `/mi-area/perfil` (15), `/gestion/usuarios` (16) | `POST /me/deletion-request`, `GET /admin/deletion-requests`, `POST /admin/deletion-requests/{id}/complete` | `deletion_requests`, `people`, `users`, `refresh_tokens` | Pedir la exportación o el borrado; Atender una petición |
+| H37 Borrado de mis datos | `/mi-area/perfil` (15), `/gestion/usuarios` (16) | `POST /me/deletion-request`, `GET /admin/deletion-requests`, `POST /admin/deletion-requests/{id}/complete` | `deletion_requests`, `people`, `users`, `refresh_tokens`, `guardianships`, `announcements` | Pedir la exportación o el borrado; Atender una petición |
 
 Las 28 operaciones nuevas del contrato tienen historia, y todas las filas de la fase 2 de la matriz tienen historia o tarea. «Asignar entrenadores a equipos» no necesita una propia: es añadir una pertenencia `COACH` a la plantilla, que existe desde H17, y H28 da ese permiso al coordinador.
 
@@ -312,6 +312,41 @@ Terminado el 2026-12-09 con 13 de 13 puntos. Objetivo cumplido: el entrenador ge
   - **Las ramas locales no se borraban.** Con la fusión automática, `--delete-branch` solo borra la rama de GitHub. Ahora el bloque del PR termina con `git branch -D`.
   - **Lo que salió bien:** las tres historias encadenadas se probaron con las cuentas de demo, y cada una se apoyó en la anterior (el permiso del entrenador de H33 sirvió para los avisos de H34). La CI pasó a la primera en los cuatro PR.
 
+### Sprint 17: datos personales y E2E
+
+Terminado el 2026-12-10 con 11 de 11 puntos. Objetivo cumplido: cada persona descarga sus datos y pide borrarlos, el administrador atiende las peticiones, y cada rol tiene su E2E. Con él terminan todas las historias y tareas de la fase 2; queda la release v0.2.0.
+
+- **Demo:**
+  - **Descargar mis datos (H36):** «Mi perfil» tiene una tarjeta nueva, «Mis datos personales» (wireframe 15). «Descargar mis datos (JSON)» baja `mis-datos.json` con:
+    - la cuenta, sus roles y su persona;
+    - las pertenencias propias y las de los menores, de **todas las temporadas**;
+    - los menores y los avisos que le llegan.
+
+    No lleva la contraseña, los tokens ni datos privados de otras personas.
+  - **Pedir el borrado (H37):** desde la misma tarjeta, con confirmación. Después el perfil dice cuándo se pidió y la fecha límite del club, 30 días más tarde.
+  - **Atender el borrado (H37):** en «Usuarios», un aviso cuenta las peticiones pendientes y la que más lleva (wireframe 16), en ámbar si pasa de 25 días. La fila de la cuenta lleva «Pidió el borrado». «Ver peticiones» lleva a una página con las pendientes o todas, los días que llevan y «Atender» con confirmación. Al atenderla:
+    - la persona pasa a ser «Persona eliminada», sin apellidos, fecha, teléfono ni foto;
+    - la cuenta queda desactivada, con un email que no sirve y sin roles ni sesiones;
+    - se borran sus tutelas y los avisos dirigidos a ella, y en los que firmó con su nombre la firma pasa a «Persona eliminada»;
+    - las plantillas y los resultados se quedan.
+
+    La cuenta del único administrador activo no se puede atender.
+  - **E2E por rol (T21):** socio, tutor, entrenador, coordinación, comunicación y administrador entran con su cuenta de demo y llegan a su área. Ven solo sus secciones y, al escribir la ruta de otro rol, ven que no tienen acceso. Otro E2E recorre la invitación de punta a punta y lee el email en Mailpit. El job `e2e` de la release levanta Mailpit.
+
+  <img src="../assets/demos/sprint-17-descargar-datos-movil.png" width="320" alt="Demo del sprint 17: tarjeta «Mis datos personales» del perfil en el móvil, con «Descargar mis datos (JSON)»">
+  <img src="../assets/demos/sprint-17-pedir-borrado-movil.png" width="320" alt="Demo del sprint 17: confirmación de «Pedir el borrado de mis datos» en el perfil del socio">
+  <img src="../assets/demos/sprint-17-aviso-peticiones-escritorio.png" width="640" alt="Demo del sprint 17: lista de usuarios con el aviso de dos peticiones de borrado, una de 27 días en ámbar, y una cuenta ya anonimizada">
+  <img src="../assets/demos/sprint-17-peticiones-borrado-escritorio.png" width="640" alt="Demo del sprint 17: página de peticiones de borrado con los días que lleva cada una y la confirmación de «Atender»">
+
+- **Qué mejorar:**
+  - **Los E2E solo corrían en la release, y llevaban rotos desde el sprint 12.** En una base nueva, la semilla de demo (#240) crea un administrador antes que `AdminBootstrap`, que ya no crea el de `ADMIN_EMAIL`. Además, H28 cambió el título del login. Lo descubrió T21 al ejecutarlos en local; se arreglaron en el #268, y los E2E entran ahora con el administrador de demo. Desde ahora, Claude ejecuta los E2E en su entorno cuando una historia toca el login, los roles o las semillas, aunque el job `e2e` solo corra hacia `main`.
+  - **Los cuerpos de los issues salieron con otro formato.** La sesión empezó sin contexto y los escribió con encabezados distintos a los de siempre; hubo que rehacerlos. Antes de escribirlos, se mira un issue anterior del mismo tipo (#199 para historias, #218 para tareas).
+  - **Maven Central devolvió un 429 por segunda vez** (en el #267, antes en el #252). Se relanzó el job a mano. Queda un issue de deuda técnica, #271, para que la CI reintente las descargas.
+  - **Lo que salió bien:**
+    - Cruzar los bocetos con el contrato al empezar el sprint destapó cuatro huecos antes de escribir código: las pertenencias de otras temporadas, la fecha de la petición en el perfil y qué pasa con tutelas y avisos. El usuario los decidió en una sola pregunta.
+    - Las capturas se revisaron antes de cada PR, y tres retoques de diseño de H37 salieron en el mismo PR.
+    - La CI pasó en todos los PR; el único rojo fue el 429.
+
 ## Decisiones
 
 - **Sprints numerados desde el 11**, siguiendo la fase 1, para que el tablero y los cierres no repitan nombres.
@@ -330,4 +365,8 @@ Terminado el 2026-12-09 con 13 de 13 puntos. Objetivo cumplido: el entrenador ge
 - **Lo ajeno da 404 si su existencia es privada** (2026-12-09, H32; afinada en H33): en las rutas de «solo lo mío», un registro privado que no es tuyo, como un menor, responde igual que uno que no existe. Lo que ya es público, como un equipo, da 403: decir que existe no revela nada.
 - **El permiso del entrenador se comprueba en el servicio** (2026-12-09, H33): el rol deja pasar y `Coaching` comprueba que entrena ese equipo en la temporada activa, porque el interceptor de H28 se ejecuta antes de tener los parámetros.
 - **Los avisos guardan su firma** (2026-12-09, H34): el área del panel o el nombre corto del entrenador, en la columna `author_name`, para que no cambie si cambian los roles de la cuenta.
+- **Velocidad tras el sprint 17** (2026-12-10): sigue en 13. El sprint terminó todo lo planificado (11 puntos).
+- **La exportación lleva todas las temporadas** (2026-12-10, H36): el derecho de acceso es a todo lo que se guarda, no solo a la temporada activa. Por eso hay un esquema propio, `ExportedMembership`, con la temporada.
+- **Qué borra una petición de borrado** (2026-12-10, H37): la persona se anonimiza, pero su fila se queda, para que los resultados y las plantillas pasadas sigan intactos. Se borran sus tutelas (los menores se quedan) y los avisos dirigidos a ella, y en los que firmó con su nombre la firma pasa a «Persona eliminada». La cuenta del único administrador activo no se puede atender. El perfil sabe si hay una petición pendiente por `MeResponse.deletionRequestedAt`.
+- **Los E2E entran con las cuentas de demo** (2026-12-10, T21), también el administrador, porque son las que siempre existen en una base nueva con el perfil `dev`.
 - **Release v0.2.0 al cerrar el sprint 17**, con k6 contra `staging` y los E2E por rol en verde; cumple el criterio de salida de la fase 2.
