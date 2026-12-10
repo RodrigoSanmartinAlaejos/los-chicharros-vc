@@ -3,7 +3,8 @@ import { adminCredentials, expect, test } from './fixtures';
 test('el administrador entra en el panel, lo ve y sale', async ({ page }) => {
   const { email, password } = adminCredentials();
 
-  await page.goto('/gestion');
+  // Una página del panel sin sesión lleva al login y, al entrar, vuelve a ella
+  await page.goto('/gestion/noticias');
   await expect(page).toHaveURL(/\/login\?redirect=/);
 
   await page.getByLabel('Email').fill(email);
@@ -19,7 +20,8 @@ test('el administrador entra en el panel, lo ve y sale', async ({ page }) => {
 
   // Sin sesión, el panel vuelve a pedir el login
   await page.goto('/gestion/noticias');
-  await expect(page.getByRole('heading', { level: 1, name: 'Panel de gestión' })).toBeVisible();
+  await expect(page).toHaveURL(/\/login\?redirect=/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
 });
 
 test('con una contraseña mala no entra y lo dice', async ({ page }) => {

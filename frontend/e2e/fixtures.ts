@@ -3,7 +3,7 @@ import { APIRequestContext, test as base, expect } from '@playwright/test';
 /**
  * Fixtures comunes de los E2E.
  *
- * `admin`: la página con la sesión del administrador ya abierta. No se reutiliza un
+ * `admin`: la página con la sesión del administrador de demo ya abierta. No se reutiliza un
  * `storageState` guardado: el refresh token rota en cada renovación y, si dos tests usaran la
  * misma cookie, el segundo la presentaría ya usada y la API cerraría todas las sesiones
  * (detección de reutilización, H10). Cada test hace su propio login por la API, que es una
@@ -21,13 +21,58 @@ export interface Api {
   cleanup(path: string): void;
 }
 
+/**
+ * Credenciales del administrador de los E2E: la cuenta de demo `admin@demo.loschicharros.test`.
+ * No se usa la de `ADMIN_EMAIL`: en una base nueva con el perfil `dev`, la semilla de demo crea
+ * antes un administrador y `AdminBootstrap` ya no crea el de `ADMIN_EMAIL` (T21).
+ */
 export function adminCredentials(): { email: string; password: string } {
-  const email = process.env['ADMIN_EMAIL'];
-  const password = process.env['ADMIN_PASSWORD'];
-  if (!email || !password) {
-    throw new Error('Faltan ADMIN_EMAIL y ADMIN_PASSWORD (en el .env de la raíz o en el entorno)');
+  return demoCredentials('admin');
+}
+
+/** Cuentas de demo de cada rol (T18): `<cuenta>@demo.loschicharros.test`, solo en dev y staging. */
+export type DemoAccount =
+  'socio' | 'tutor' | 'entrenador' | 'coordinacion' | 'comunicacion' | 'tesoreria' | 'admin';
+
+/** Email y contraseña de una cuenta de demo; la contraseña es la de `DEMO_PASSWORD`. */
+export function demoCredentials(account: DemoAccount): { email: string; password: string } {
+  const password = process.env['DEMO_PASSWORD'];
+  if (!password) {
+    throw new Error('Falta DEMO_PASSWORD (en el .env de la raíz o en el entorno)');
   }
-  return { email, password };
+  return { email: `${account}@demo.loschicharros.test`, password };
+}
+
+/** Un email recibido en Mailpit, con su texto plano. */
+export interface Email {
+  subject: string;
+  text: string;
+}
+
+/**
+ * El último email que ha llegado a Mailpit para esa dirección (API de Mailpit, `MAILPIT_URL`, por
+ * defecto `http://localhost:8025`). Lo espera hasta 15 segundos, porque el envío es asíncrono.
+ */
+export async function lastEmailTo(request: APIRequestContext, to: string): Promise<Email> {
+  const mailpit = process.env['MAILPIT_URL'] ?? 'http://localhost:8025';
+  let id: string | undefined;
+  await expect
+    .poll(
+      async () => {
+        const response = await request.get(`${mailpit}/api/v1/search`, {
+          params: { query: `to:"${to}"`, limit: 1 },
+        });
+        expect(response.ok(), 'Mailpit responde').toBe(true);
+        const found = (await response.json()) as { messages: { ID: string }[] };
+        id = found.messages[0]?.ID;
+        return id;
+      },
+      { message: `email para ${to} en Mailpit`, timeout: 15_000 },
+    )
+    .toBeTruthy();
+  const message = await request.get(`${mailpit}/api/v1/message/${id}`);
+  const body = (await message.json()) as { Subject: string; Text: string };
+  return { subject: body.Subject, text: body.Text };
 }
 
 async function login(request: APIRequestContext): Promise<string> {
