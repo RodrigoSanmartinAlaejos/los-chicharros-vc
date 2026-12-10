@@ -5,6 +5,7 @@ Spring Boot 4.2 (Java 25), Angular 22 con SSR y MySQL.
 
 La documentación del proyecto está en [docs/](docs/). Cómo arrancar el backend:
 [backend/README.md](backend/README.md); el frontend: [frontend/README.md](frontend/README.md).
+Los cambios de cada versión están en el [CHANGELOG](CHANGELOG.md).
 
 ## Usuarios de demo
 
