@@ -299,6 +299,8 @@ pnpm test --coverage         # con informe de cobertura en frontend/coverage/
 | `publicar-noticia.spec.ts` | Publicar una noticia en el panel y verla en `/noticias` y en su página | 1 |
 | `resultado.spec.ts` | Poner el marcador de un partido en `/gestion/partidos` y verlo en los resultados de su jornada en `/clasificacion` (en la fase 3, además, la tabla calculada) | 1 |
 | `ssr.spec.ts` | Con `javaScriptEnabled: false`, la portada y `/noticias` llegan renderizadas desde el servidor, y una ruta que no existe da 404 | 1 |
+| `roles.spec.ts` | Cada rol (socio, tutor, entrenador, coordinación, comunicación y administrador) entra con su cuenta de demo, llega a su área, ve solo sus secciones y, al escribir la ruta de otra, ve que no tiene acceso; las cuentas sin rol de gestión vuelven a «Mi área» si abren el panel | 2 |
+| `invitacion.spec.ts` | El administrador crea una cuenta, la invitación llega a Mailpit y, con su enlace, la persona crea su contraseña y entra en «Mi área»; el enlace no sirve dos veces | 2 |
 | `convocatoria.spec.ts` | Responder a una convocatoria | 3 |
 
 **Montaje** (#93): `@playwright/test` en `frontend`. `frontend/playwright.config.ts` lee la URL de `E2E_BASE_URL` (por defecto `http://localhost:4000`), usa solo Chromium con la zona horaria de Canarias, guarda la traza en el primer reintento (`trace: 'on-first-retry'`) y pone `retries: 0` en local y `1` en la CI. Un test que solo pasa al reintentar sale como *flaky* en el informe y se abre un issue. Los E2E tienen su propio `e2e/tsconfig.json` para que Vitest no los recoja; `pnpm lint` y Prettier sí los revisan.
@@ -311,9 +313,11 @@ pnpm test --coverage         # con informe de cobertura en frontend/coverage/
   - `admin`: la página con la sesión del administrador abierta. Cada test hace su propio login por la API (una petición) y **no se reutiliza un `storageState` guardado**: el refresh token rota en cada renovación, y dos tests con la misma cookie harían que la API la viera reutilizada y cerrara todas las sesiones (H10).
   - `api`: llamadas a la API como administrador (un login por worker) para preparar los datos; lo registrado con `api.cleanup(ruta)` se borra al acabar, aunque el test falle.
 - Cada test crea lo que necesita con un nombre único (con `Date.now()`), no depende de otros tests y deja la base como estaba: se puede ejecutar contra la base de `dev` de cada uno.
-- Usuarios: en la fase 1, el administrador de `ADMIN_EMAIL` y `ADMIN_PASSWORD` (en local, del `.env` de la raíz). Desde la fase 2, la semilla de `dev` y `staging` tiene un usuario por rol (`<rol>@example.com`) con la contraseña de `E2E_PASSWORD`. En `prod` no existen.
+- Usuarios: las cuentas de demo de cada rol (T18), `<cuenta>@demo.loschicharros.test` (`socio`, `tutor`, `entrenador`, `coordinacion`, `comunicacion`, `tesoreria` y `admin`), con la contraseña de `DEMO_PASSWORD` (en local, del `.env` de la raíz); `demoCredentials(cuenta)` de `fixtures.ts` las da. **El administrador de los E2E es `admin@demo…`, no el de `ADMIN_EMAIL`**: en una base nueva con el perfil `dev`, la semilla de demo crea antes un administrador y `AdminBootstrap` ya no crea el de `ADMIN_EMAIL` (lo descubrió T21; hasta entonces los E2E de la fase 1 no habrían pasado en una base nueva). Las cuentas de demo no existen en `prod`.
+- Las cuentas no se pueden borrar por la API: un test que crea una la desactiva al acabar (`PATCH /admin/users/{id}` con `active: false`), en un `finally`.
 - `/auth/**` admite 20 peticiones por minuto por IP (H11) y un pase completo gasta unas 10. Si se repite enseguida, el login responde «Demasiados intentos»: esperar un minuto o arrancar la API con `APP_LOGINPROTECTION_REQUESTSPERMINUTE=200`, como hace la CI.
-- Los emails de los flujos (invitación, recuperar contraseña) se leen de la API de Mailpit (`http://localhost:8025/api/v1/`).
+- Los emails de los flujos (invitación, recuperar contraseña) se leen de la API de Mailpit con `lastEmailTo(request, email)` de `fixtures.ts`: busca el último mensaje para esa dirección (`GET /api/v1/search?query=to:"…"`) hasta 15 segundos, porque el envío es asíncrono, y devuelve el asunto y el texto plano (`GET /api/v1/message/{id}`). La URL sale de `MAILPIT_URL` (por defecto `http://localhost:8025`). Del enlace del email se toma solo el token y se abre con la `baseURL` de los E2E, porque el enlace lleva `PUBLIC_URL` (el 4200 de `pnpm start`) y los E2E van contra el SSR del 4000. La persona invitada entra en su propio contexto (`browser.newContext()`), sin las cookies del administrador.
+- En la CI, el job `e2e` levanta MySQL y Mailpit con Docker Compose y pasa `DEMO_PASSWORD` y `MAILPIT_URL` (T21).
 
 ```ts
 import { expect, test } from './fixtures';
@@ -445,3 +449,4 @@ Cada punto es un issue propio:
 - [x] `scripts/smoke.sh` y `.github/workflows/smoke.yml` (#92)
 - [x] `perf/public-read.js` con k6 contra `staging` (#125)
 - [x] `ContractRolesIT`: permisos de cada operación desde el contrato (#217)
+- [x] E2E por rol con las cuentas de demo y el de la invitación con Mailpit; job `e2e` con Mailpit y `DEMO_PASSWORD` (#219)

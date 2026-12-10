@@ -111,12 +111,17 @@ jobs:
       JWT_SECRET: e2e-secreto-solo-para-la-ci-de-32-caracteres
       ADMIN_EMAIL: admin@loschicharros.example
       ADMIN_PASSWORD: e2e-contrasena-larga
+      # Contraseña de las cuentas de demo de cada rol (T18): los E2E entran con ellas, también el
+      # administrador, porque la semilla de demo crea uno antes que AdminBootstrap (T21)
+      DEMO_PASSWORD: e2e-demo-contrasena-larga
+      # Mailpit recibe los emails de la API (SMTP 1025) y los E2E los leen por su API (T21)
+      MAILPIT_URL: http://localhost:8025
       # Cada test abre su sesión: más margen que las 20 peticiones por minuto de /auth/** por IP
       APP_LOGINPROTECTION_REQUESTSPERMINUTE: "200"
     steps:
       - uses: actions/checkout@v7
-      - name: MySQL
-        run: docker compose up -d --wait mysql
+      - name: MySQL y Mailpit
+        run: docker compose up -d --wait mysql mailpit
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
