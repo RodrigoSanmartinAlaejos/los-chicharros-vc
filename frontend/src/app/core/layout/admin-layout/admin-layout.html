@@ -31,7 +31,7 @@
       <span>Gestión</span>
     </a>
     <ul class="admin__list">
-      @for (item of navItems; track item.path) {
+      @for (item of navItems(); track item.path) {
         <li>
           <a
             class="admin__link"
@@ -44,6 +44,11 @@
         </li>
       }
     </ul>
+    @if (memberArea()) {
+      <a class="admin__link admin__member-link" routerLink="/mi-area" (click)="closeMenu()"
+        >Mi área</a
+      >
+    }
     <div class="admin__footer">
       @if (email(); as email) {
         <p class="admin__session">

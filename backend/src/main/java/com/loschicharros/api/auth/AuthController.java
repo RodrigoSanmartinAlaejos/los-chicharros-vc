@@ -1,7 +1,10 @@
 package com.loschicharros.api.auth;
 
 import com.loschicharros.api.auth.dto.AccessTokenResponse;
+import com.loschicharros.api.auth.dto.InvitationAcceptRequest;
 import com.loschicharros.api.auth.dto.LoginRequest;
+import com.loschicharros.api.auth.dto.PasswordResetConfirmRequest;
+import com.loschicharros.api.auth.dto.PasswordResetRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -10,8 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
-import java.time.Duration;
-import java.time.Instant;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -37,8 +38,8 @@ import org.springframework.web.bind.annotation.RestController;
 @EnableConfigurationProperties(SessionProperties.class)
 class AuthController {
 
-  static final String PATH = "/api/v1/auth";
-  static final String COOKIE = "refresh_token";
+  static final String PATH = SessionCookies.PATH;
+  static final String COOKIE = SessionCookies.NAME;
 
   private static final String SET_COOKIE_REF = "#/components/headers/RefreshCookie";
   private static final String BAD_REQUEST = "#/components/responses/BadRequest";
@@ -46,11 +47,13 @@ class AuthController {
   private static final String TOO_MANY_REQUESTS = "#/components/responses/TooManyRequests";
 
   private final AuthService service;
-  private final SessionProperties session;
+  private final PasswordResetService passwordReset;
+  private final SessionCookies cookies;
 
-  AuthController(AuthService service, SessionProperties session) {
+  AuthController(AuthService service, PasswordResetService passwordReset, SessionCookies cookies) {
     this.service = service;
-    this.session = session;
+    this.passwordReset = passwordReset;
+    this.cookies = cookies;
   }
 
   @Operation(
@@ -70,6 +73,53 @@ class AuthController {
   ResponseEntity<AccessTokenResponse> login(
       @Valid @RequestBody LoginRequest request, HttpServletRequest http) {
     return withCookie(service.login(request, http.getRemoteAddr()));
+  }
+
+  @Operation(
+      summary = "Aceptar una invitación",
+      description =
+          "Recibe el token del enlace del email y la contraseña nueva, activa la cuenta e inicia la"
+              + " sesión (como el login). Un token caducado, usado o que no existe da el mismo 400 en"
+              + " `token`, sin decir si la cuenta existe (RNF-38). H23.")
+  @ApiResponse(
+      responseCode = "200",
+      description = "Cuenta activada y sesión iniciada",
+      headers = @Header(name = HttpHeaders.SET_COOKIE, ref = SET_COOKIE_REF))
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "429", ref = TOO_MANY_REQUESTS)
+  @PostMapping("/invitation/accept")
+  ResponseEntity<AccessTokenResponse> acceptInvitation(
+      @Valid @RequestBody InvitationAcceptRequest request) {
+    return withCookie(service.acceptInvitation(request));
+  }
+
+  @Operation(
+      summary = "Pedir la recuperación de la contraseña",
+      description =
+          "Si el email tiene una cuenta activa, le envía un enlace de una hora. La respuesta es"
+              + " siempre 202, exista o no la cuenta (RNF-38). H24.")
+  @ApiResponse(responseCode = "202", description = "Petición recibida")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "429", ref = TOO_MANY_REQUESTS)
+  @PostMapping("/password-reset")
+  ResponseEntity<Void> requestPasswordReset(@Valid @RequestBody PasswordResetRequest request) {
+    passwordReset.request(request.email());
+    return ResponseEntity.accepted().build();
+  }
+
+  @Operation(
+      summary = "Poner una contraseña nueva",
+      description =
+          "Recibe el token del enlace y la contraseña nueva. Cierra todas las sesiones abiertas de"
+              + " la cuenta. Un token caducado, usado o que no existe da 400 en `token`. H24.")
+  @ApiResponse(responseCode = "204", description = "Contraseña cambiada")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "429", ref = TOO_MANY_REQUESTS)
+  @PostMapping("/password-reset/confirm")
+  ResponseEntity<Void> confirmPasswordReset(
+      @Valid @RequestBody PasswordResetConfirmRequest request) {
+    passwordReset.confirm(request);
+    return ResponseEntity.noContent().build();
   }
 
   @Operation(
@@ -118,26 +168,13 @@ class AuthController {
   }
 
   private ResponseEntity<AccessTokenResponse> withCookie(IssuedSession issued) {
-    // Redondeado hacia arriba al segundo: el token caduca justo cuando la cookie
-    var millis = Duration.between(Instant.now(), issued.refreshExpiresAt()).toMillis();
-    var maxAge = Duration.ofSeconds(Math.max(0, (millis + 999) / 1000));
-    var cookie = cookie(issued.refreshToken(), maxAge);
+    var cookie = cookies.of(issued.refreshToken(), issued.refreshExpiresAt());
     return ResponseEntity.ok()
         .header(HttpHeaders.SET_COOKIE, cookie.toString())
         .body(issued.accessToken());
   }
 
   private ResponseCookie clearedCookie() {
-    return cookie("", Duration.ZERO);
-  }
-
-  private ResponseCookie cookie(String value, Duration maxAge) {
-    return ResponseCookie.from(COOKIE, value)
-        .httpOnly(true)
-        .secure(session.cookieSecure())
-        .sameSite("Strict")
-        .path(PATH)
-        .maxAge(maxAge)
-        .build();
+    return cookies.cleared();
   }
 }

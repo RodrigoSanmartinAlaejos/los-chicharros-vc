@@ -232,7 +232,7 @@ Destinatario de un aviso: `CLUB` no lleva equipo ni persona, `TEAM` solo lleva `
 - [ ] Autorización por rol con `@PreAuthorize`, siguiendo la matriz de permisos
 - [ ] Comprobar que un entrenador solo toca sus propios equipos y un tutor solo a sus menores (no basta con el rol)
 - [ ] Flujo de invitación y recuperación de contraseña con `AccountToken`
-- [ ] Envío de emails con la interfaz EmailSender (SMTP a Mailpit en local y API HTTP de Brevo en staging y prod, porque Render gratuito bloquea SMTP): plantillas Thymeleaf, envío asíncrono con `@Async`, clave en `MAIL_API_KEY`, Mailpit en local y sandbox de Brevo en `staging`
+- [ ] Envío de emails con la interfaz EmailSender (SMTP a Mailpit en local y API HTTP de Brevo en staging y prod, porque Render gratuito bloquea SMTP): plantillas Thymeleaf, envío asíncrono con un ejecutor propio, clave en `MAIL_API_KEY`, Mailpit en local y sandbox de Brevo en `staging`
 - [ ] Frontend: sesión, rutas protegidas y menú según rol
 - [ ] Frontend: área de socio y área de entrenador
 - [ ] Tests de seguridad: cada endpoint devuelve 401/403 a quien no debe
@@ -372,7 +372,7 @@ Estados de la cuota: nace `PENDING`; pasa a `PAID` al registrarse el pago; una t
 
 ### Tareas
 
-- [ ] Emails de convocatoria y de recordatorio de cuota, reutilizando las plantillas de la fase 2 y el envío asíncrono con `@Async`
+- [ ] Emails de convocatoria y de recordatorio de cuota, reutilizando las plantillas de la fase 2 y el envío asíncrono de `MailService`
 - [ ] Endpoint iCal y botón «Añadir a mi calendario»
 - [ ] Geocodificar la dirección de cada instalación al guardarla y mostrar el mapa
 - [ ] Gestión de cuotas con sus cuatro estados, tarea diaria de vencimiento y recordatorio semanal

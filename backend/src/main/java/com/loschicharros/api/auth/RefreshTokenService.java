@@ -94,6 +94,32 @@ public class RefreshTokenService {
     tokens.revokeAllOfUser(userId, now());
   }
 
+  /**
+   * Borra todas las sesiones de un usuario, abiertas o no (al atender una petición de borrado de
+   * sus datos, H37).
+   *
+   * @param userId usuario
+   */
+  @Transactional
+  public void deleteAllSessions(long userId) {
+    tokens.deleteAllOfUser(userId);
+  }
+
+  /**
+   * Cierra todas las sesiones del usuario y abre una nueva para quien hace la petición (cambio de
+   * contraseña, H29). Las anteriores se borran en vez de revocarse: si otro dispositivo intenta
+   * renovar con la suya, recibe 401 sin que la detección de tokens reutilizados cierre también la
+   * sesión nueva.
+   *
+   * @param userId usuario
+   * @return el refresh token de la sesión nueva
+   */
+  @Transactional
+  public NewRefreshToken replaceAllSessions(long userId) {
+    tokens.deleteAllOfUser(userId);
+    return startSession(userId);
+  }
+
   private RefreshToken find(String rawToken) {
     if (rawToken == null || rawToken.isBlank()) {
       throw new InvalidSessionException();

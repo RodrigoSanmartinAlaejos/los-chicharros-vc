@@ -1,0 +1,37 @@
+<main id="contenido" class="login" tabindex="-1">
+  <img class="login__crest" src="escudo.svg" alt="" width="80" height="96" />
+  <h1 class="login__title">Recuperar la contraseña</h1>
+
+  @if (sent()) {
+    <div class="login__card reset__sent" role="status">
+      <p>{{ sentText }}</p>
+      <p>Si no llega en unos minutos, mira en la carpeta de correo no deseado.</p>
+      <a class="button button--primary login__submit" routerLink="/login">Volver a entrar</a>
+    </div>
+  } @else {
+    <p class="login__subtitle">Te enviaremos un enlace para poner una contraseña nueva.</p>
+
+    <form class="login__card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="reset-email">Email de tu cuenta</label>
+        <input
+          id="reset-email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          aria-describedby="reset-email-error"
+          [attr.aria-invalid]="emailError() ? 'true' : null"
+        />
+        <p id="reset-email-error" class="field__error">{{ emailError() }}</p>
+      </div>
+
+      <p class="login__error" role="alert">{{ error() }}</p>
+
+      <button type="submit" class="button button--primary login__submit" [disabled]="submitting()">
+        {{ submitting() ? 'Enviando…' : 'Enviar enlace' }}
+      </button>
+    </form>
+  }
+
+  <a class="login__back" routerLink="/">← Volver a la web</a>
+</main>

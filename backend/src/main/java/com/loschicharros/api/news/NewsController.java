@@ -18,6 +18,7 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
+import java.util.Set;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
@@ -52,7 +53,8 @@ class NewsController {
   private static final String UNAUTHORIZED = "#/components/responses/Unauthorized";
   private static final String FORBIDDEN = "#/components/responses/Forbidden";
   private static final String NOT_FOUND = "#/components/responses/NotFound";
-  private static final String ADMIN_AUTHORITY = "ROLE_" + Roles.ADMIN;
+  private static final Set<String> EDITOR_AUTHORITIES =
+      Set.of("ROLE_" + Roles.COMMUNICATIONS, "ROLE_" + Roles.ADMIN);
 
   private final NewsService news;
 
@@ -60,7 +62,8 @@ class NewsController {
     this.news = news;
   }
 
-  // Público, pero los borradores piden sesión de administrador: 403 sin ella. El token es opcional
+  // Público, pero los borradores piden sesión de comunicación o administración: 403 sin ella. El
+  // token es opcional
   @Operation(
       summary = "Listar noticias",
       security = {@SecurityRequirement(name = "bearerAuth")})
@@ -73,8 +76,8 @@ class NewsController {
       @RequestParam(required = false) Boolean featured,
       @Parameter(
               description =
-                  "`draft` y `all` (borradores y publicadas, también las programadas) son solo del"
-                      + " administrador",
+                  "`draft` y `all` (borradores y publicadas, también las programadas) son solo de"
+                      + " comunicación y del administrador",
               schema =
                   @Schema(
                       allowableValues = {"published", "draft", "all"},
@@ -83,7 +86,7 @@ class NewsController {
           String status,
       @ParameterObject Pageable pageable,
       Authentication authentication) {
-    return news.search(type, featured, status, isAdmin(authentication), pageable);
+    return news.search(type, featured, status, canEdit(authentication), pageable);
   }
 
   @Operation(summary = "Obtener una noticia publicada por su slug")
@@ -95,7 +98,7 @@ class NewsController {
   }
 
   // No crea nada: 200 con el HTML, nunca 201 ni 409
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.NEWS_EDITORS)
   @Operation(
       summary = "Vista previa del cuerpo",
       description = "Convierte y sanea el Markdown igual que al publicar, sin guardar nada.")
@@ -108,7 +111,7 @@ class NewsController {
     return new NewsPreviewResponse(news.preview(request.content()));
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.NEWS_EDITORS)
   @Operation(summary = "Obtener una noticia por id (panel)")
   @GetMapping("/{id}")
   NewsResponse findById(@PathVariable Long id) {
@@ -116,7 +119,7 @@ class NewsController {
   }
 
   // El slug se genera sin repetirse, así que crear o sustituir nunca da 409
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.NEWS_EDITORS)
   @Operation(summary = "Crear una noticia", description = "Se crea como borrador.")
   @ApiResponse(
       responseCode = "201",
@@ -137,7 +140,7 @@ class NewsController {
     return ResponseEntity.created(location).body(created);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.NEWS_EDITORS)
   @Operation(
       summary = "Sustituir una noticia",
       description =
@@ -152,14 +155,14 @@ class NewsController {
     return news.update(id, request);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.NEWS_EDITORS)
   @Operation(summary = "Publicar, retirar o destacar")
   @PatchMapping("/{id}")
   NewsResponse change(@PathVariable Long id, @RequestBody NewsPatchRequest request) {
     return news.change(id, request);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.NEWS_EDITORS)
   @Operation(summary = "Borrar una noticia", description = "Borrado lógico.")
   @ApiResponse(responseCode = "204", description = "Sin contenido")
   @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
@@ -171,14 +174,15 @@ class NewsController {
     return ResponseEntity.noContent().build();
   }
 
-  private static boolean isAdmin(Authentication authentication) {
+  /** Si puede ver los borradores: comunicación o administrador (H28). */
+  private static boolean canEdit(Authentication authentication) {
     return authentication != null
         && authentication.getAuthorities().stream()
-            .anyMatch(authority -> ADMIN_AUTHORITY.equals(authority.getAuthority()));
+            .anyMatch(authority -> EDITOR_AUTHORITIES.contains(authority.getAuthority()));
   }
 
   // Subir una imagen no sigue la tabla de la convención: 413 si pasa de 5 MB, nunca 409
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.NEWS_EDITORS)
   @Operation(summary = "Subir la imagen de una noticia")
   @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
@@ -196,7 +200,7 @@ class NewsController {
   }
 
   // Quitar la imagen no choca con nada: 204 aunque no tuviera, nunca 409
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.NEWS_EDITORS)
   @Operation(summary = "Quitar la imagen de una noticia")
   @ApiResponse(responseCode = "204", description = "Sin contenido")
   @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")

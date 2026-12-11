@@ -1,6 +1,6 @@
 # Guía de tests
 
-Última revisión: 2026-11-30.
+Última revisión: 2026-12-08.
 
 Esta guía explica cómo se escribe, dónde vive y cómo se ejecuta cada tipo de test del proyecto. Las [pautas](../00-plan/pautas-proyecto.md) dicen qué tests exige la Definition of Done, y las [reglas técnicas](reglas-tecnicas.md) fijan los nombres y los entornos. La [matriz de permisos](../02-requisitos/matriz-permisos.md) es la fuente de los tests de seguridad.
 
@@ -10,7 +10,7 @@ Esta guía explica cómo se escribe, dónde vive y cómo se ejecuta cada tipo de
 | --- | --- | --- | --- | --- | --- |
 | Unitario (backend) | `backend/src/test/java`, `<Clase>Test` | JUnit 5, Mockito, AssertJ | `./mvnw test` | Cada push y PR (`backend-test`) | El PR |
 | Integración (backend) | `backend/src/test/java`, `<Clase>IT` | Spring Boot Test, MockMvc, Testcontainers (MySQL 8.4) | `./mvnw verify` | Cada push y PR (`backend-test`) | El PR |
-| Seguridad (backend) | `<Recurso>SecurityIT` | Igual que integración | `./mvnw verify` | Cada push y PR (`backend-test`) | El PR |
+| Seguridad (backend) | `ContractRolesIT` (generado del contrato) | Igual que integración | `./mvnw verify` | Cada push y PR (`backend-test`) | El PR |
 | Unitario y de componentes (frontend) | Junto al fichero: `<nombre>.spec.ts` | Vitest | `pnpm test` | Cada push y PR (`frontend-test`) | El PR |
 | Extremo a extremo (E2E) | `frontend/e2e/` | Playwright | `pnpm exec playwright test` | PR de release `develop → main` (`e2e`) | La release |
 | Smoke | `scripts/smoke.sh` | `curl` en GitHub Actions | `./scripts/smoke.sh <web> <api> <entorno>` | Después de cada despliegue a `staging` y `prod` | La release (en `staging`); obliga a volver atrás (en `prod`) |
@@ -219,36 +219,26 @@ class NewsControllerIT extends AbstractIntegrationTest {
 
 ## Seguridad del backend
 
-**Qué cubren:** cada fila de la matriz de permisos. Quien no tiene sesión recibe 401, quien no tiene el rol recibe 403, y quien solo puede sobre lo propio recibe 403 sobre lo ajeno.
+**Qué cubren:** cada fila de la matriz de permisos (RNF-12). Quien no tiene sesión recibe 401, quien no tiene el rol recibe 403, y quien solo puede sobre lo propio recibe 403 sobre lo ajeno.
 
-**Cómo se escriben:** un `<Recurso>SecurityIT` por recurso, con un `@ParameterizedTest` cuyas filas se copian de la matriz. Cuando el rol sí tiene permiso, se envía un cuerpo vacío y se espera 400: demuestra que la petición pasó la autorización y llegó a la validación, sin tener que preparar datos.
+**Cómo se comprueban (T19, #217):** no se escribe un test por ruta y rol. `security/ContractRolesIT` lee el contrato (`docs/05-api/openapi-fase-2.yaml`) y, con un `@TestFactory`, genera un test por cada operación con `bearerAuth` que ya existe en el código (las de `/v3/api-docs`) y por cada rol:
 
-```java
-class NewsSecurityIT extends AbstractIntegrationTest {
+- Sin sesión: 401.
+- Con una cuenta de cada uno de los 7 roles: los de `x-roles` (todos, si la operación no tiene `x-roles`) no reciben ni 401, ni 403, ni un error del servidor; el resto recibe 403.
+- Los ids de la ruta no existen (`999999`) y el cuerpo es `{}`: los roles con permiso reciben 404 o 400 y no se toca nada. Basta con un cuerpo vacío porque el permiso se comprueba antes que el cuerpo (`AuthorizeBeforeBindingInterceptor`, H28): sin él, un rol sin permiso recibiría el 400 de la validación.
+- Las operaciones del contrato que aún no tienen código se saltan y se cuentan en el log. Quedan fuera `/auth/**`, que usa la cookie, y las rutas solo de test.
+- Un caso aparte, en `SPECIAL`: `GET /news` es pública para las noticias publicadas, así que se prueba con `status=all` y sin sesión da 403.
 
-  static Stream<Arguments> createNews() {
-    return Stream.of(
-        arguments(null, 401), // visitante
-        arguments("MEMBER", 403),
-        arguments("COACH", 403),
-        arguments("COMMUNICATION", 400),
-        arguments("ADMIN", 400));
-  }
+Un fallo dice qué operación y qué rol, por ejemplo: `[POST /seasons con COORDINATOR] expected: 403 but was: 400`.
 
-  @ParameterizedTest(name = "{0} → {1}")
-  @MethodSource("createNews")
-  void shouldApplyPermissionMatrixWhenCreatingNews(String role, int expectedStatus) throws Exception {
-    var request = post("/api/v1/news").contentType(MediaType.APPLICATION_JSON).content("{}");
-    if (role != null) {
-      request.header("Authorization", "Bearer " + authTokens.forRole(role));
-    }
+**Lo propio (`x-own-roles`)** no entra en ese test: cada historia que lo implementa (H32, H33, H34) añade su IT con un registro propio y uno ajeno. Lo mismo pasa con una ruta que exige el rol y además que el registro sea tuyo: `ContractRolesIT` comprueba el rol y el IT de la historia, la propiedad. Es el caso de `/me/dependants` (rol `GUARDIAN`): `DependantIT` comprueba que un menor que no es tuyo da 404.
 
-    mockMvc.perform(request).andExpect(status().is(expectedStatus));
-  }
-}
-```
+### Una ruta nueva
 
-Los códigos de rol del ejemplo son orientativos: se usan los que defina la migración de roles. Un PR que cambie una fila de la matriz cambia también su fila aquí (regla de las pautas).
+1. Se pone en el contrato con su `security` y sus `x-roles` (y `x-own-roles` si alguien puede solo sobre lo suyo), copiados de la matriz de permisos.
+2. Su `@PreAuthorize` usa la constante del área en `security/Roles`, o una nueva si el área es nueva.
+3. `ContractRolesIT` la prueba solo, sin tocarlo. `OpenApiIT` comprueba que la ruta, el resumen, la etiqueta, la seguridad y los códigos coinciden con el contrato.
+4. Si es pública para unos casos y privada para otros, como `GET /news`, se añade a `SPECIAL`.
 
 ## Cobertura
 
@@ -309,6 +299,8 @@ pnpm test --coverage         # con informe de cobertura en frontend/coverage/
 | `publicar-noticia.spec.ts` | Publicar una noticia en el panel y verla en `/noticias` y en su página | 1 |
 | `resultado.spec.ts` | Poner el marcador de un partido en `/gestion/partidos` y verlo en los resultados de su jornada en `/clasificacion` (en la fase 3, además, la tabla calculada) | 1 |
 | `ssr.spec.ts` | Con `javaScriptEnabled: false`, la portada y `/noticias` llegan renderizadas desde el servidor, y una ruta que no existe da 404 | 1 |
+| `roles.spec.ts` | Cada rol (socio, tutor, entrenador, coordinación, comunicación y administrador) entra con su cuenta de demo, llega a su área, ve solo sus secciones y, al escribir la ruta de otra, ve que no tiene acceso; las cuentas sin rol de gestión vuelven a «Mi área» si abren el panel | 2 |
+| `invitacion.spec.ts` | El administrador crea una cuenta, la invitación llega a Mailpit y, con su enlace, la persona crea su contraseña y entra en «Mi área»; el enlace no sirve dos veces | 2 |
 | `convocatoria.spec.ts` | Responder a una convocatoria | 3 |
 
 **Montaje** (#93): `@playwright/test` en `frontend`. `frontend/playwright.config.ts` lee la URL de `E2E_BASE_URL` (por defecto `http://localhost:4000`), usa solo Chromium con la zona horaria de Canarias, guarda la traza en el primer reintento (`trace: 'on-first-retry'`) y pone `retries: 0` en local y `1` en la CI. Un test que solo pasa al reintentar sale como *flaky* en el informe y se abre un issue. Los E2E tienen su propio `e2e/tsconfig.json` para que Vitest no los recoja; `pnpm lint` y Prettier sí los revisan.
@@ -321,9 +313,11 @@ pnpm test --coverage         # con informe de cobertura en frontend/coverage/
   - `admin`: la página con la sesión del administrador abierta. Cada test hace su propio login por la API (una petición) y **no se reutiliza un `storageState` guardado**: el refresh token rota en cada renovación, y dos tests con la misma cookie harían que la API la viera reutilizada y cerrara todas las sesiones (H10).
   - `api`: llamadas a la API como administrador (un login por worker) para preparar los datos; lo registrado con `api.cleanup(ruta)` se borra al acabar, aunque el test falle.
 - Cada test crea lo que necesita con un nombre único (con `Date.now()`), no depende de otros tests y deja la base como estaba: se puede ejecutar contra la base de `dev` de cada uno.
-- Usuarios: en la fase 1, el administrador de `ADMIN_EMAIL` y `ADMIN_PASSWORD` (en local, del `.env` de la raíz). Desde la fase 2, la semilla de `dev` y `staging` tiene un usuario por rol (`<rol>@example.com`) con la contraseña de `E2E_PASSWORD`. En `prod` no existen.
+- Usuarios: las cuentas de demo de cada rol (T18), `<cuenta>@demo.loschicharros.test` (`socio`, `tutor`, `entrenador`, `coordinacion`, `comunicacion`, `tesoreria` y `admin`), con la contraseña de `DEMO_PASSWORD` (en local, del `.env` de la raíz); `demoCredentials(cuenta)` de `fixtures.ts` las da. **El administrador de los E2E es `admin@demo…`, no el de `ADMIN_EMAIL`**: en una base nueva con el perfil `dev`, la semilla de demo crea antes un administrador y `AdminBootstrap` ya no crea el de `ADMIN_EMAIL` (lo descubrió T21; hasta entonces los E2E de la fase 1 no habrían pasado en una base nueva). Las cuentas de demo no existen en `prod`.
+- Las cuentas no se pueden borrar por la API: un test que crea una la desactiva al acabar (`PATCH /admin/users/{id}` con `active: false`), en un `finally`.
 - `/auth/**` admite 20 peticiones por minuto por IP (H11) y un pase completo gasta unas 10. Si se repite enseguida, el login responde «Demasiados intentos»: esperar un minuto o arrancar la API con `APP_LOGINPROTECTION_REQUESTSPERMINUTE=200`, como hace la CI.
-- Los emails de los flujos (invitación, recuperar contraseña) se leen de la API de Mailpit (`http://localhost:8025/api/v1/`).
+- Los emails de los flujos (invitación, recuperar contraseña) se leen de la API de Mailpit con `lastEmailTo(request, email)` de `fixtures.ts`: busca el último mensaje para esa dirección (`GET /api/v1/search?query=to:"…"`) hasta 15 segundos, porque el envío es asíncrono, y devuelve el asunto y el texto plano (`GET /api/v1/message/{id}`). La URL sale de `MAILPIT_URL` (por defecto `http://localhost:8025`). Del enlace del email se toma solo el token y se abre con la `baseURL` de los E2E, porque el enlace lleva `PUBLIC_URL` (el 4200 de `pnpm start`) y los E2E van contra el SSR del 4000. La persona invitada entra en su propio contexto (`browser.newContext()`), sin las cookies del administrador.
+- En la CI, el job `e2e` levanta MySQL y Mailpit con Docker Compose y pasa `DEMO_PASSWORD` y `MAILPIT_URL` (T21).
 
 ```ts
 import { expect, test } from './fixtures';
@@ -395,7 +389,7 @@ pnpm exec playwright show-report                      # informe del último pase
 - Una pasada de 5 minutos por release: TiDB Cloud Starter tiene una cuota mensual de consumo y Render, horas limitadas.
 - Hasta que exista `staging`, se puede ensayar contra Docker Compose en local, pero esos números no se comparan con los de Render.
 
-**Escenario y umbrales:** 20 usuarios virtuales (1 minuto de subida, 3 minutos estables y 1 de bajada) que recorren portada, noticias, equipos y clasificación con pausas de 1 a 3 segundos. La prueba falla si se supera cualquiera de estos umbrales:
+**Escenario y umbrales** (`perf/public-read.js`, desde el #125): 5 usuarios virtuales (1 minuto de subida, 3 minutos estables y 1 de bajada) que recorren portada, noticias, equipos y clasificación con pausas de 1 a 3 segundos. Cada vuelta pide 4 páginas SSR (`/`, `/noticias`, `/equipos`, `/clasificacion`) y 3 llamadas a la API (`/api/v1/news?page=0`, `/api/v1/teams?ownClub=true` y la clasificación de la primera competición de la temporada activa, que el `setup()` busca al empezar). Son 5 y no 20 porque con 20 los servicios gratuitos de Render (0,1 CPU cada uno) se saturan y la prueba mide su límite, no las regresiones (decidido en el #125, tras la primera pasada en `staging`). La prueba falla si se supera cualquiera de estos umbrales:
 
 | Métrica | Umbral |
 | --- | --- |
@@ -403,59 +397,42 @@ pnpm exec playwright show-report                      # informe del último pase
 | p95 de la API (`/api/v1/...`) | Menos de 500 ms |
 | p95 de las páginas SSR | Menos de 1 s |
 
-```javascript
-import http from 'k6/http';
-import { check, sleep } from 'k6';
+**Cómo se ejecuta** (con Docker, sin instalar nada; imagen fijada en `grafana/k6:2.4.0`), desde la raíz del repositorio en PowerShell:
 
-const BASE_URL = __ENV.BASE_URL;
+```powershell
+# staging: primero el smoke, que despierta la web y la API, y un minuto de calentamiento que no
+# cuenta (la API recién despertada aún no ha optimizado su código y el p95 sale más alto)
+$web = gh variable get WEB_URL --env staging
+$api = gh variable get API_URL --env staging
+& "C:\Program Files\Git\bin\bash.exe" scripts/smoke.sh $web $api staging
+docker run --rm -v "${PWD}\perf:/perf" -e BASE_URL=$web grafana/k6:2.4.0 run --quiet --no-thresholds --vus 2 --duration 1m /perf/public-read.js
+docker run --rm -v "${PWD}\perf:/perf" -e BASE_URL=$web grafana/k6:2.4.0 run /perf/public-read.js
 
-export const options = {
-  stages: [
-    { duration: '1m', target: 20 },
-    { duration: '3m', target: 20 },
-    { duration: '1m', target: 0 },
-  ],
-  thresholds: {
-    http_req_failed: ['rate<0.01'],
-    'http_req_duration{type:api}': ['p(95)<500'],
-    'http_req_duration{type:page}': ['p(95)<1000'],
-  },
-};
-
-export default function () {
-  const home = http.get(`${BASE_URL}/`, { tags: { type: 'page' } });
-  check(home, { 'portada 200': (r) => r.status === 200 });
-
-  const news = http.get(`${BASE_URL}/api/v1/news?page=0`, { tags: { type: 'api' } });
-  check(news, { 'noticias 200': (r) => r.status === 200 });
-
-  const teams = http.get(`${BASE_URL}/api/v1/teams`, { tags: { type: 'api' } });
-  check(teams, { 'equipos 200': (r) => r.status === 200 });
-
-  sleep(1 + Math.random() * 2);
-}
+# Ensayo en local: API en el 8080 y SSR compilado en el 4000, que tiene que aceptar el host del
+# contenedor (NG_ALLOWED_HOSTS de la consola manda sobre el del .env)
+$env:NG_ALLOWED_HOSTS = 'localhost,host.docker.internal'; pnpm --dir frontend serve:ssr:frontend
+docker run --rm -v "${PWD}\perf:/perf" -e BASE_URL=http://host.docker.internal:4000 grafana/k6:2.4.0 run /perf/public-read.js
 ```
 
-**Cómo se ejecuta:**
+Las peticiones van al frontend, como las de un visitante real: las de la API pasan por el proxy del SSR. Si algún umbral falla, k6 termina con error (código 99) y la release espera hasta que la regresión tenga explicación o arreglo, con su issue. El resumen (los tres umbrales de `THRESHOLDS`: p95 de la API, p95 de las páginas y porcentaje de errores) se pega en la descripción del PR de release; está en la [checklist de la release](despliegue.md#antes-de-cada-release). Los números de local no se comparan con los de Render.
 
-```bash
-winget install k6 --source winget                         # una vez, en Windows
-k6 run -e BASE_URL=https://<frontend-staging>.onrender.com perf/public-read.js
+**Resultados** (p95; 5 usuarios; desde Canarias, así que en `staging` cada petición suma la distancia hasta Frankfurt):
 
-# Sin instalar nada, con Docker:
-docker run --rm -i -e BASE_URL=https://<frontend-staging>.onrender.com grafana/k6 run - < perf/public-read.js
-```
-
-Las peticiones van al frontend, como las de un visitante real: las de la API pasan por el proxy del SSR. Si algún umbral falla, k6 termina con error y la release espera hasta que la regresión tenga explicación o arreglo, con su issue. El resumen (p95 y porcentaje de errores) se pega en la descripción del PR de release.
+| Fecha | Entorno | API | Páginas SSR | Errores | Nota |
+| --- | --- | --- | --- | --- | --- |
+| 2026-12-06 | `staging` (20 usuarios) | 1,69 s | 3,98 s | 0 % | Antes del #227: el SSR se llamaba a sí mismo por internet. Con 20 usuarios Render gratuito se satura (de ahí los 5) |
+| 2026-12-07 | Local | 14 ms | 57 ms | 0 % | Con el arreglo del #227 |
+| 2026-12-07 | `staging`, API recién despertada | 566 ms | 1,13 s | 0 % | No pasa: la API aún no había optimizado su código (de ahí el calentamiento) |
+| 2026-12-07 | `staging`, API caliente | **308 ms** | **631 ms** | **0 %** | Pasa. Referencia para las releases |
 
 ## Qué test acompaña a cada cambio
 
 | Cambio | Tests que lleva el PR |
 | --- | --- |
-| Endpoint nuevo | IT del caso correcto y de la validación (400), y sus filas en el `SecurityIT`; `OpenApiIT` comprueba sin tocarlo que su `@Operation` coincide con el contrato |
+| Endpoint nuevo | IT del caso correcto y de la validación (400), y la operación en el contrato con sus `x-roles`: `ContractRolesIT` comprueba los permisos y `OpenApiIT` que su `@Operation` coincide con el contrato |
 | Regla de negocio en un servicio | Unitarios de cada caso, parametrizados si se parecen |
 | Migración | La suite de integración ya la aplica; IT de repositorio si hay una consulta propia |
-| Cambio de permisos | Matriz de permisos y `SecurityIT` en el mismo PR |
+| Cambio de permisos | Matriz de permisos, `x-roles` del contrato y `@PreAuthorize` en el mismo PR (`ContractRolesIT` los compara) |
 | Componente con formulario o servicio de Angular | Vitest de la validación, del envío y de la petición HTTP |
 | Bug | Primero el test que lo reproduce |
 | Cambio en un flujo crítico | Su E2E actualizado |
@@ -470,4 +447,6 @@ Cada punto es un issue propio:
 - [x] Workflows de la CI: `backend-build`, `backend-test`, `frontend-lint` y `frontend-test` (#12)
 - [x] Playwright: dependencia, `playwright.config.ts`, fixtures de sesión y datos, los E2E de la fase 1 y el job `e2e` en el PR de release (#93)
 - [x] `scripts/smoke.sh` y `.github/workflows/smoke.yml` (#92)
-- [ ] `perf/public-read.js`, cuando exista `staging` (#125, fase 2)
+- [x] `perf/public-read.js` con k6 contra `staging` (#125)
+- [x] `ContractRolesIT`: permisos de cada operación desde el contrato (#217)
+- [x] E2E por rol con las cuentas de demo y el de la invitación con Mailpit; job `e2e` con Mailpit y `DEMO_PASSWORD` (#219)

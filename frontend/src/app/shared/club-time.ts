@@ -41,6 +41,13 @@ const WEEKDAY = new Intl.DateTimeFormat('es-ES', {
   timeZone: CLUB_ZONE,
 });
 
+const WEEKDAY_SHORT = new Intl.DateTimeFormat('es-ES', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  timeZone: CLUB_ZONE,
+});
+
 const TIME = new Intl.DateTimeFormat('es-ES', {
   hour: '2-digit',
   minute: '2-digit',
@@ -85,9 +92,27 @@ export function formatClubWeekday(iso: string): string {
   return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} ${part('day')} de ${part('month')}`;
 }
 
+/** «sáb 12 dic»: el día del club, corto (próximos partidos de «Mi área»). */
+export function formatClubWeekdayShort(iso: string): string {
+  const parts = WEEKDAY_SHORT.formatToParts(new Date(iso));
+  const part = (type: string) => parts.find((p) => p.type === type)?.value.replace('.', '') ?? '';
+  return `${part('weekday')} ${part('day')} ${part('month')}`;
+}
+
 /** «2026-11-21»: el día del club en que cae ese instante, para agrupar por días. */
 export function clubDay(iso: string): string {
   return toClubInput(iso).slice(0, 10);
+}
+
+const DAY_MONTH = new Intl.DateTimeFormat('es-ES', {
+  timeZone: CLUB_ZONE,
+  day: 'numeric',
+  month: 'short',
+});
+
+/** Día y mes en el club, sin año: «2 dic». */
+export function formatClubDayMonth(iso: string): string {
+  return DAY_MONTH.format(new Date(iso)).replace('.', '');
 }
 
 /** Día y mes del club por separado, para apilarlos: `{ day: '21', month: 'nov' }`. */

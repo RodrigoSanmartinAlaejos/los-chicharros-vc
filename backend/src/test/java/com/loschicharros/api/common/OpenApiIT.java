@@ -24,13 +24,13 @@ import org.yaml.snakeyaml.Yaml;
 
 /**
  * La documentación que genera springdoc (T08) coincide con el contrato {@code
- * docs/05-api/openapi-fase-1.yaml} en las rutas que ya existen: cada operación generada está en el
+ * docs/05-api/openapi-fase-2.yaml} en las rutas que ya existen: cada operación generada está en el
  * contrato con la misma etiqueta, el mismo resumen, la misma seguridad y solo códigos de respuesta
  * que el contrato prevé.
  */
 class OpenApiIT extends AbstractIntegrationTest {
 
-  private static final Path CONTRACT = Path.of("../docs/05-api/openapi-fase-1.yaml");
+  private static final Path CONTRACT = Path.of("../docs/05-api/openapi-fase-2.yaml");
   private static final String PREFIX = "/api/v1";
   private static final Set<String> METHODS = Set.of("get", "post", "put", "patch", "delete");
 

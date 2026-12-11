@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.loschicharros.api.support.AbstractIntegrationTest;
+import com.loschicharros.api.users.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -33,6 +34,12 @@ class AdminBootstrapIT extends AbstractIntegrationTest {
             "SELECT password_hash FROM users WHERE email = 'admin@loschicharros.test'",
             String.class);
     assertThat(hash).startsWith("$2").doesNotContain("contrasena-de-los-tests");
+    assertThat(
+            jdbc.queryForList(
+                "SELECT r.role FROM user_roles r JOIN users u ON u.id = r.user_id"
+                    + " WHERE u.email = 'admin@loschicharros.test'",
+                String.class))
+        .containsExactly("ADMIN");
     mockMvc
         .perform(
             post("/api/v1/auth/login")
@@ -50,6 +57,16 @@ class AdminBootstrapIT extends AbstractIntegrationTest {
     bootstrap.createAdminIfMissing();
 
     assertThat(userCount()).isOne();
+  }
+
+  @Test
+  void shouldCreateAdminWhenOtherAccountsAreNotAdmins() {
+    // Una cuenta de socio no cuenta como administrador
+    authTokens.createUser("socio@loschicharros.test", "una-contrasena-larga", true, Role.MEMBER);
+
+    bootstrap.createAdminIfMissing();
+
+    assertThat(userCount()).isEqualTo(2);
   }
 
   private Integer userCount() {

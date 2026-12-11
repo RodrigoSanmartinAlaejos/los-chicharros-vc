@@ -1,7 +1,9 @@
 package com.loschicharros.api.support;
 
 import com.loschicharros.api.auth.AuthRateLimitFilter;
+import com.loschicharros.api.auth.FailedLoginAlert;
 import com.loschicharros.api.auth.LoginAttempts;
+import com.loschicharros.api.support.probe.MailProbeController;
 import com.loschicharros.api.support.probe.ProbeController;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +28,8 @@ import org.springframework.test.web.servlet.MockMvc;
   TestCurrentUser.class,
   TempDirImageStorage.class,
   RecordingEmailSender.class,
-  ProbeController.class
+  ProbeController.class,
+  MailProbeController.class
 })
 public abstract class AbstractIntegrationTest {
 
@@ -36,6 +39,7 @@ public abstract class AbstractIntegrationTest {
   @Autowired protected RecordingEmailSender emailSender;
   @Autowired private DatabaseCleaner databaseCleaner;
   @Autowired private LoginAttempts loginAttempts;
+  @Autowired private FailedLoginAlert failedLoginAlert;
   @Autowired private AuthRateLimitFilter authRateLimit;
 
   @BeforeEach
@@ -43,6 +47,7 @@ public abstract class AbstractIntegrationTest {
     databaseCleaner.clean();
     // Los contadores del login viven en memoria: cada test empieza sin intentos ni peticiones
     loginAttempts.clear();
+    failedLoginAlert.clear();
     authRateLimit.clear();
     currentUser.clear();
     emailSender.clear();

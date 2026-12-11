@@ -1,8 +1,8 @@
 # Despliegue en producción
 
-Última revisión: 2026-12-02.
+Última revisión: 2026-12-07.
 
-Cómo está montada la web en producción, cómo se hizo el primer despliegue (#94) y cómo se despliega cada versión con el workflow de producción (#95). `staging` se despliega en la fase 2 con estos mismos pasos y su propia instancia de TiDB.
+Cómo está montada la web en producción, cómo se hizo el primer despliegue (#94) y cómo se despliega cada versión con el workflow de producción (#95). `staging` se despliega desde el #214 (fase 2) con estos mismos pasos y su propia instancia de TiDB: ver [Staging](#staging).
 
 | Pieza | Qué es | Dónde |
 | --- | --- | --- |
@@ -108,11 +108,23 @@ Comprobación: `SELECT (SELECT COUNT(*) FROM club_prod.teams), (SELECT COUNT(*) 
    | `DB_USER` / `DB_PASSWORD` | `<prefijo>.app` y su contraseña |
    | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Administrador inicial (contraseña de 12 caracteres o más, distinta de la de `dev`) |
    | `CLOUDINARY_URL` | Una clave de API propia de producción (Cloudinary → *Settings* → *API Keys* → *Generate New API Key*), en formato `cloudinary://<key>:<secret>@<cloud>` |
+   | `MAIL_API_KEY` / `MAIL_FROM` | La clave de API de Brevo `los-chicharros-prod` y el remitente verificado (ver [Emails con Brevo](#emails-con-brevo)) |
 
    `JWT_SECRET` y `PROXY_SECRET` los genera Render; `API_URL` y el `PROXY_SECRET` del SSR salen de la API. `NG_ALLOWED_HOSTS` va escrito en `render.yaml` (`los-chicharros-web.onrender.com`): si el servicio tuviera otro nombre, hay que cambiarlo, porque Angular rechaza las peticiones a cualquier otro host («Header "host" ... is not allowed»).
 3. **Apply**. Render construye y arranca los dos servicios (la API tarda varios minutos en construir la imagen la primera vez).
 4. Comprobar `https://<api>.onrender.com/actuator/health` (`{"status":"UP"}`) y la portada en `https://<web>.onrender.com`.
 5. En cada servicio, **Settings → Deploy Hook**: copiar la URL y guardarla como secreto del entorno `prod` de GitHub (#95). Quien tiene esa URL puede desplegar: no se comparte.
+
+## Antes de cada release
+
+Con `develop` congelado y desplegado en `staging`, antes de abrir el PR `develop → main` (reglas técnicas, «Release»):
+
+- [ ] `deploy-staging.yml` del último commit de `develop` en verde, con su smoke.
+- [ ] Probado a mano en `staging` lo que cambia en la versión.
+- [ ] **Rendimiento:** `perf/public-read.js` con k6 contra `staging` en verde, como dice la [guía de tests](guia-tests.md#rendimiento) (un minuto de calentamiento y una pasada de 5 minutos). Los tres umbrales del resumen (p95 de la API, p95 de las páginas y errores) se pegan en la descripción del PR de release.
+- [ ] OWASP Top 10 revisado en lo que cambia (RNF-16).
+- [ ] `CHANGELOG.md` con la versión y la fecha.
+- [ ] En el PR de release, el job `e2e` en verde.
 
 ## Desplegar una versión (workflow)
 
@@ -208,6 +220,49 @@ GitHub desactiva los `schedule` de un repositorio público tras 60 días sin act
 - **El email** de un run programado que falla le llega a quien cambió el `schedule` por última vez, y el de uno lanzado a mano, a quien lo lanzó; tiene que estar activado en *GitHub → Settings → Notifications → Actions* («Only notify for failed workflows», por email).
 - **Probar el aviso**: `gh workflow run monitor-prod.yml -f simular_caida=true` comprueba una página que no existe; tiene que acabar en rojo a los 5 minutos y llegar el email.
 - Igual que las copias semanales, GitHub desactiva los `schedule` tras 60 días sin actividad en el repositorio: se reactiva en **Actions → Monitor prod → Enable workflow**.
+
+## Staging
+
+Desde el #214, `develop` se despliega sola en el entorno de pruebas. Es igual que `prod`, con estas diferencias:
+
+| Pieza | `staging` | `prod` |
+| --- | --- | --- |
+| Base de datos | Instancia `club-staging` (prefijo `2VUYBinZtKAUHZ8`), base `club_staging` con `utf8mb4_0900_ai_ci` | `club-prod`, `club_prod` |
+| Servicios de Render | `los-chicharros-api-staging` y `los-chicharros-web-staging`, rama `develop` | `los-chicharros-api` y `los-chicharros-web`, rama `main` |
+| Blueprint | `render-staging.yaml`, un segundo Blueprint creado desde `develop` | `render.yaml`, desde `main` |
+| Workflow | `deploy-staging.yml`, en cada push a `develop` que cambia código, sin aprobación | `deploy-prod.yml`, al publicar una release, con aprobación |
+| Datos | Los de ejemplo, que se vuelven a cargar en cada despliegue sin duplicar filas | Cargados una vez y tratados como reales |
+| Copias | No | Semanales y antes de cada release |
+| Web | `noindex` y franja «Entorno de pruebas» (`APP_ENV=staging`) | Sin `noindex` |
+| Imágenes | `los-chicharros/staging` en Cloudinary | `los-chicharros/prod` |
+| Emails | Brevo en modo de pruebas (`X-Sib-Sandbox: drop`): no llega ninguno | Brevo, de verdad |
+
+**Puesta en marcha (una vez):**
+
+1. **TiDB:** instancia `club-staging` (Starter, AWS Frankfurt, límite de gasto 0), `tidb_enable_check_constraint` en `ON`, base `club_staging` y usuarios `.app`, `.migrator` y `.readonly`, como en [Base de datos](#base-de-datos-en-tidb-cloud-starter). Hecho el 2026-12-05.
+2. **Render:** **New → Blueprint**, el mismo repositorio, rama **`develop`** y **Blueprint Path `render-staging.yaml`**. Los valores que pide son los de `prod`, pero de `staging`: `DB_URL` con `club_staging`, el usuario `<prefijo de club-staging>.app`, un administrador propio y la misma `CLOUDINARY_URL` (la carpeta la pone `application-staging.yml`). Si Render cambia el nombre de la web, hay que cambiar `NG_ALLOWED_HOSTS` en `render-staging.yaml`. **Al hacer *Apply*, la API falla** (`Schema validation: missing table`): `club_staging` aún no tiene tablas y la API arranca con Flyway desactivado. Render corta ahí la sincronización y **la web no se crea**: se crea después con **Manual Sync** en el Blueprint, cuando el primer despliegue (paso 5) ya ha dejado la API en marcha. Si el error es `'url' must start with "jdbc"`, `DB_URL` se pegó con algo delante: se vuelve a escribir en una sola línea.
+3. **Deploy hooks:** en cada servicio de `staging`, **Settings → Build & Deploy → Deploy Hook**, como secretos `RENDER_DEPLOY_HOOK_API` y `RENDER_DEPLOY_HOOK_WEB` del entorno `staging` de GitHub. El de la web, cuando exista.
+4. **Entorno `staging` de GitHub:** sin *Required reviewers* y solo para la rama `develop`. Variables `TIDB_HOST`, `TIDB_DATABASE` (`club_staging`), `MIGRATOR_USER`, `WEB_URL` y `API_URL`; secretos `MIGRATOR_PASSWORD`, `RENDER_API_KEY` y los dos deploy hooks. `RENDER_API_KEY` no es un secreto del repositorio sino de cada entorno: está en `prod` y hay que ponerla también en `staging` (la misma clave u otra nueva de *Account Settings → API Keys*). Los secretos se escriben en el aviso de `gh secret set <NOMBRE> --env staging`, nunca en el comando.
+5. **Primer despliegue:** `gh workflow run deploy-staging.yml --ref develop`. Mientras falten `TIDB_HOST` o `WEB_URL`, el workflow solo avisa y no despliega nada, para no fallar en cada push a `develop`. Sin la web creada, el run deja la API en marcha y falla en «Despliega la web» (falta el hook); tras el *Manual Sync* y el hook de la web, se repite y queda todo en verde. Hecho el 2026-12-05 (runs 47555723460 y 47556914171).
+
+**Usuarios de demo (T18):** `staging` tiene las cuentas de demo de cada rol (lista en el README de la raíz). Su contraseña es la variable `DEMO_PASSWORD` del servicio `los-chicharros-api-staging` (12 caracteres o más), que se escribe en el panel de Render y nunca en el repositorio; al cambiarla, se reinicia la API. `prod` nunca tiene esas cuentas: `db/demo` no está en `db/seed`.
+
+**Enlaces de los emails (H22):** la API construye el enlace de las invitaciones con `PUBLIC_URL`, la URL de la web. No es secreta: está en `render-staging.yaml` y `render.yaml` y, por si el servicio ya existía y el Blueprint no la añade, también como valor por defecto en `application-staging.yml` y `application-prod.yml`. Si cambia el nombre de la web en Render, hay que cambiarla en los dos sitios. La API no arranca si está vacía o no es una URL `http` o `https` sin ruta.
+
+**Cambios en `render-staging.yaml`:** al fusionarlos, el Blueprint de `staging` despliega la API por su cuenta, a la vez que el deploy hook del workflow, y Render descarta uno de los dos. El paso «Despliega la API» falla con «Render no creó el despliegue». La migración y los datos ya están aplicados: cuando acabe el despliegue del Blueprint, se repite el job con `gh run rerun <id> --failed` (pasó con el #241).
+
+**Cada push a `develop`** que cambia código lanza `deploy-staging.yml`: migraciones con `migrator`, datos de ejemplo y usuarios de demo (`db/seed` y `db/demo`) con el cliente `mysql` (igual que la carga única de `prod`, porque Flyway no puede crear su tabla de historial de la semilla en TiDB, #162), despliegue de la API y la web con `?ref=<commit>` y smoke de `staging`. Los cambios que solo tocan documentación (`docs/**` y `*.md`) no despliegan. Dos despliegues nunca se solapan: el segundo espera.
+
+**Horas de Render:** con `staging` hay 4 servicios gratuitos que comparten las 750 horas al mes de la cuenta. Los de `staging` solo están despiertos mientras alguien prueba (se duermen a los 15 minutos) y el monitor solo vigila `prod`; aun así, conviene mirar el consumo en el panel de Render a mitad de mes.
+
+## Emails con Brevo
+
+Desde el #215, `staging` y `prod` envían los emails con la API HTTP de Brevo (plan gratuito, 300 emails al día). La API no arranca sin `MAIL_API_KEY` y `MAIL_FROM`, así que **se ponen en Render antes de desplegar una versión que los necesite**.
+
+1. **Cuenta y remitente (una vez):** cuenta Free en Brevo y el remitente «Los Chicharros V.C.» verificado en *Senders, Domains & Dedicated IPs → Senders*. Hecho el 2026-12-06. Sin dominio propio, los emails que salen desde un Gmail pueden acabar en spam (riesgo aceptado en el plan).
+2. **Claves (una por entorno):** *SMTP & API → API Keys*, con acceso **Restricted** y solo **Read/write** en los emails transaccionales; el resto, en *None*. `los-chicharros-staging` y `los-chicharros-prod`, cada una en su servicio: si hay que revocar una, la otra sigue. Sin caducidad, pero Brevo desactiva una clave tras 90 días sin ninguna llamada correcta: si la API de `prod` deja un `WARN` «No se ha podido enviar el email … HTTP 401» después de una temporada sin emails, hay que crear otra. No se activa el bloqueo por IP de Brevo: Render gratuito no tiene una IP de salida fija.
+3. **Render:** en cada API, *Environment*: `MAIL_API_KEY` con su clave y `MAIL_FROM` con el email del remitente. Están en los Blueprints con `sync: false`, pero en servicios que ya existen se escriben a mano en el panel.
+4. **Comprobar:** con `MAIL_TEST_TO` en el panel, la API envía un email de prueba al arrancar. En `staging` no llega (modo de pruebas), pero si Brevo rechaza la clave o el remitente sale un `WARN` en el log; sin `WARN`, funciona. Después se borra `MAIL_TEST_TO`.
 
 ## Problemas del primer despliegue
 

@@ -1,0 +1,33 @@
+<h1>Mis equipos</h1>
+
+@switch (status()) {
+  @case ('loading') {
+    <p class="state">Cargando tus equipos…</p>
+  }
+  @case ('error') {
+    <p class="state">
+      No se han podido cargar tus equipos.
+      <button type="button" class="link-button" (click)="load()">Reintentar</button>
+    </p>
+  }
+  @default {
+    @if (teams().length === 0) {
+      <p class="state">
+        Esta temporada no entrenas ningún equipo. Cuando la coordinación te ponga como entrenador en
+        una plantilla, aquí la verás.
+      </p>
+    } @else {
+      <ul class="card-list">
+        @for (team of teams(); track team.id) {
+          <li class="team">
+            <img class="team__crest" [src]="team.crestUrl" alt="" width="40" height="48" />
+            <span class="team__name">{{ team.name }}</span>
+            <a class="button" [routerLink]="['/mi-area/equipos', team.id]"
+              >Ver plantilla<span class="visually-hidden"> de {{ team.name }}</span></a
+            >
+          </li>
+        }
+      </ul>
+    }
+  }
+}

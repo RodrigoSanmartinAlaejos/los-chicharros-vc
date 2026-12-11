@@ -1,6 +1,6 @@
 # Diccionario de datos de la fase 2
 
-Última revisión: 2026-12-05.
+Última revisión: 2026-12-09.
 
 Las tablas y columnas que añade o cambia la fase 2, con su tipo, si admiten nulos y sus reglas. Es el entregable del paso 7 de la planificación y la base de las migraciones de la fase: si una migración cambia algo de aquí, el diccionario se actualiza en el mismo PR. Las tablas de la fase 1 están en el [diccionario de la fase 1](diccionario-fase-1.md), que sigue valiendo, y el diagrama en el [modelo entidad-relación](modelo-er.md). Cada tabla dice qué historias la usan ([historias de la fase 2](../02-requisitos/historias-fase-2.md)).
 
@@ -65,13 +65,14 @@ Sin columnas de auditoría: tiene sus propias fechas, como `refresh_tokens`.
 | `minor_id` | `BIGINT UNSIGNED` | No | FK `people` (sin `ON DELETE`) | Menor a su cargo |
 | `relationship` | `VARCHAR(30)` | No | `ck_guardianships_relationship`: `MOTHER`, `FATHER`, `LEGAL_GUARDIAN` | Madre, padre o tutor legal |
 
-Único: (`guardian_id`, `minor_id`) en `uk_guardianships_guardian_minor`. `ck_guardianships_distinct_people`: el tutor y el menor no son la misma persona. Que el tutor sea adulto y el menor no lo sea lo comprueba el servicio con las fechas de nacimiento. Las personas se borran con borrado lógico, así que sus tutelas se quedan para el historial y las consultas las excluyen. Historias: H31, H32, H35.
+Único: (`guardian_id`, `minor_id`) en `uk_guardianships_guardian_minor`. Índice: `idx_guardianships_minor_id`, para listar los tutores de un menor. `ck_guardianships_distinct_people`: el tutor y el menor no son la misma persona. Que el tutor sea adulto y el menor no lo sea lo comprueba el servicio con las fechas de nacimiento. Las personas se borran con borrado lógico, así que sus tutelas se quedan para el historial y las consultas las excluyen. Historias: H31, H32, H35.
 
 ### `announcements` (avisos)
 
 | Columna | Tipo | Nulo | Reglas | Significado |
 | --- | --- | --- | --- | --- |
 | `author_id` | `BIGINT UNSIGNED` | No | FK `users` | Cuenta que lo escribe |
+| `author_name` | `VARCHAR(60)` | No | | Firma con la que se publicó: el nombre corto del entrenador o el área del panel («Coordinación»); se guarda para que no cambie si cambian los roles de la cuenta |
 | `audience` | `VARCHAR(30)` | No | `CLUB`, `TEAM`, `PERSON` | Destinatario |
 | `team_id` | `BIGINT UNSIGNED` | Sí | FK `teams` (sin `ON DELETE`) | Equipo, si `audience` es `TEAM` |
 | `recipient_id` | `BIGINT UNSIGNED` | Sí | FK `people` (sin `ON DELETE`) | Persona, si `audience` es `PERSON` |
@@ -79,7 +80,7 @@ Sin columnas de auditoría: tiene sus propias fechas, como `refresh_tokens`.
 | `body` | `TEXT` | No | Hasta 5 000 caracteres, validado en la API; texto plano | Mensaje |
 | `published_at` | `DATETIME(6)` | No | | Cuándo se publicó |
 
-`ck_announcements_audience`: `CLUB` sin equipo ni persona, `TEAM` solo con `team_id` y `PERSON` solo con `recipient_id`. Índices: `idx_announcements_team_id`, `idx_announcements_recipient_id` y `idx_announcements_published_at`. Borrar un aviso lo borra de verdad; borrar un equipo borra antes sus avisos (lo hace el servicio, porque la clave no lleva `ON DELETE`). Historias: H34, H35.
+`ck_announcements_audience`: `CLUB` sin equipo ni persona, `TEAM` solo con `team_id` y `PERSON` solo con `recipient_id`. Índices: `idx_announcements_team_id`, `idx_announcements_recipient_id`, `idx_announcements_published_at` y `idx_announcements_author_id`. Borrar un aviso lo borra de verdad; borrar un equipo borra antes sus avisos (lo hace el servicio, porque la clave no lleva `ON DELETE`). Historias: H34, H35.
 
 ### `deletion_requests` (peticiones de borrado)
 
@@ -93,7 +94,7 @@ Sin columnas de auditoría: tiene sus propias fechas y quién la atendió.
 | `completed_at` | `DATETIME(6)` | Sí | | Cuándo se atendió |
 | `completed_by` | `BIGINT UNSIGNED` | Sí | FK `users` | Administrador que la atendió |
 
-Índice: `idx_deletion_requests_completed_at` para listar las pendientes. Solo puede haber una pendiente por cuenta (lo comprueba el servicio). Atenderla anonimiza la persona de la cuenta (nombre «Persona eliminada», sin apellidos, fecha de nacimiento, teléfono ni foto, y sin consentimiento de imagen), desactiva la cuenta, cambia su email por uno que no se puede usar y borra sus roles, tokens y sesiones; partidos, plantillas pasadas y clasificaciones se quedan. Historia: H37.
+Índice: `idx_deletion_requests_completed_at` para listar las pendientes. Solo puede haber una pendiente por cuenta (lo comprueba el servicio). Atenderla anonimiza la persona de la cuenta (nombre «Persona eliminada», sin apellidos, fecha de nacimiento, teléfono ni foto, y sin consentimiento de imagen), desactiva la cuenta, cambia su email por uno que no se puede usar (`borrada-<id>@cuenta-borrada.invalid`) y borra sus roles, tokens y sesiones. También borra sus tutelas (sus menores se quedan, con sus otros tutores si los tienen) y los avisos dirigidos a esa persona; en los avisos que publicó con su nombre corto, la firma pasa a «Persona eliminada» (decidido el 2026-12-10). La cuenta del único administrador activo no se puede atender (409). Partidos, plantillas pasadas y clasificaciones se quedan. Historia: H37.
 
 ## Orden de las migraciones
 

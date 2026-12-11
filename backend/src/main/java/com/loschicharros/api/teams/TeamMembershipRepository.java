@@ -18,6 +18,19 @@ interface TeamMembershipRepository extends JpaRepository<TeamMembership, Long> {
 
   Optional<TeamMembership> findByIdAndTeamId(Long id, Long teamId);
 
+  /**
+   * Si la persona juega o entrena en algún equipo de la temporada activa que entrena el entrenador
+   * (H33: foto de uno de sus jugadores).
+   */
+  @Query(
+      "SELECT COUNT(m) > 0 FROM TeamMembership m, TeamMembership c"
+          + " WHERE c.team = m.team AND c.person.id = :coachId AND c.type = :coach"
+          + " AND m.person.id = :personId AND m.team.season.active = TRUE")
+  boolean isInATeamCoachedBy(
+      @Param("personId") Long personId,
+      @Param("coachId") Long coachId,
+      @Param("coach") MembershipType coach);
+
   boolean existsByTeamIdAndPersonIdAndType(Long teamId, Long personId, MembershipType type);
 
   Optional<TeamMembership> findByTeamIdAndShirtNumber(Long teamId, Integer shirtNumber);

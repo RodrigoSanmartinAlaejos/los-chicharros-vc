@@ -15,6 +15,7 @@ const LUCIA: Person = {
   firstName: 'Lucía',
   lastName: 'Marrero Cabrera',
   birthDate: '2011-03-14',
+  phone: null,
   imageConsent: true,
   photoUrl: null,
 };
@@ -23,6 +24,7 @@ const COACH: Person = {
   firstName: 'Carmen',
   lastName: 'Lucas Pérez',
   birthDate: null,
+  phone: null,
   imageConsent: false,
   photoUrl: null,
 };
@@ -136,6 +138,7 @@ describe('People', () => {
       firstName: 'Carmen',
       lastName: 'Lucas Pérez',
       birthDate: null,
+      phone: null,
       imageConsent: false,
     });
     create.flush(COACH);
@@ -154,6 +157,7 @@ describe('People', () => {
 
     button(page, 'Editar a Lucía Marrero Cabrera').click();
     await fixture.whenStable();
+    http.expectOne(`${URL}/1/guardians`).flush([]);
     const input = page.querySelector('form input[type=file]') as HTMLInputElement;
     const file = new File(['jpg'], 'lucia.jpg', { type: 'image/jpeg' });
     Object.defineProperty(input, 'files', { value: [file] });
@@ -188,6 +192,44 @@ describe('People', () => {
     expect(page.querySelector('#person-birth-date-error')?.textContent).toBe(
       'No puede ser una fecha futura',
     );
+  });
+
+  it('guarda el teléfono al editar y no deja uno mal escrito', async () => {
+    const { fixture, page } = await render();
+    expectSearch(null, 0).flush(pageOf([LUCIA]));
+    await fixture.whenStable();
+
+    button(page, 'Editar a Lucía Marrero Cabrera').click();
+    await fixture.whenStable();
+    http.expectOne(`${URL}/1/guardians`).flush([]);
+    type(page, '#person-phone', '612-345');
+    (page.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(page.querySelector('#person-phone-error')?.textContent).toContain('612 345 678');
+
+    type(page, '#person-phone', ' +34 612 345 678 ');
+    (page.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    const update = http.expectOne({ method: 'PUT', url: `${URL}/1` });
+    expect(update.request.body.phone).toBe('+34 612 345 678');
+    update.flush({ ...LUCIA, phone: '+34 612 345 678' });
+    expectSearch(null, 0).flush(pageOf([LUCIA]));
+  });
+
+  it('enseña la tarjeta «Tutores» al editar un menor y no a un adulto', async () => {
+    const { fixture, page } = await render();
+    expectSearch(null, 0).flush(pageOf([COACH, LUCIA]));
+    await fixture.whenStable();
+
+    button(page, 'Editar a Lucía Marrero Cabrera').click();
+    await fixture.whenStable();
+    http.expectOne(`${URL}/1/guardians`).flush([]);
+    await fixture.whenStable();
+    expect(page.querySelector('cv-guardians h3')?.textContent).toBe('Tutores');
+
+    // Un adulto (o alguien sin fecha de nacimiento) no tiene tutores
+    button(page, 'Editar a Carmen Lucas Pérez').click();
+    await fixture.whenStable();
+    expect(page.querySelector('cv-guardians')).toBeNull();
   });
 
   it('borra una persona tras confirmarlo', async () => {

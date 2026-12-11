@@ -14,6 +14,7 @@ import { categoryName, Category, Season } from '../../configuration/configuratio
 import { CompetitionsApi } from './competitions.api';
 import { Competition, CompetitionRequest } from '../../competitions/competitions.models';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
 import { Matchdays } from './matchdays/matchdays';
 
 /**
@@ -29,6 +30,9 @@ import { Matchdays } from './matchdays/matchdays';
 export class Competitions implements OnInit {
   private readonly api = inject(CompetitionsApi);
   private readonly configuration = inject(ConfigurationApi);
+  private readonly auth = inject(AuthService);
+  /** La clasificación a mano solo la edita el administrador (H28), no el coordinador. */
+  protected readonly canEditStandings = computed(() => this.auth.roles().includes('ADMIN'));
 
   protected readonly seasons = signal<Season[]>([]);
   protected readonly categories = signal<Category[]>([]);

@@ -1,5 +1,6 @@
 package com.loschicharros.api.auth;
 
+import com.loschicharros.api.users.Role;
 import com.loschicharros.api.users.User;
 import com.loschicharros.api.users.UserRepository;
 import org.slf4j.Logger;
@@ -12,9 +13,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Crea el administrador inicial al arrancar si no hay ninguno (reglas técnicas, regla 8 de bases de
- * datos): no va en una migración porque la contraseña no puede estar en el repositorio. Si ya
- * existe, no lo toca: cambiar las variables después no cambia la contraseña.
+ * Crea el administrador inicial al arrancar si no hay ninguna cuenta activa con el rol de
+ * administrador (reglas técnicas, regla 8 de bases de datos): no va en una migración porque la
+ * contraseña no puede estar en el repositorio. Si ya existe, no lo toca: cambiar las variables
+ * después no cambia la contraseña.
  */
 @Component
 @EnableConfigurationProperties(AdminProperties.class)
@@ -44,7 +46,7 @@ public class AdminBootstrap implements ApplicationRunner {
    */
   @Transactional
   public void createAdminIfMissing() {
-    if (users.existsByActiveTrueAndDeletedAtIsNull()) {
+    if (users.existsActiveWithRole(Role.ADMIN)) {
       return;
     }
     if (admin.email() == null || admin.email().isBlank()) {
@@ -62,7 +64,9 @@ public class AdminBootstrap implements ApplicationRunner {
               + " caracteres y tiene que tener al menos "
               + MIN_PASSWORD_LENGTH);
     }
-    var user = users.save(new User(admin.email(), passwordEncoder.encode(admin.password())));
+    var user = new User(admin.email(), passwordEncoder.encode(admin.password()));
+    user.addRole(Role.ADMIN);
+    user = users.save(user);
     log.info("Administrador inicial creado con id {}", user.getId());
   }
 }

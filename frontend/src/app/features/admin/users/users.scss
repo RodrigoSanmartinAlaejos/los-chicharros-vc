@@ -1,0 +1,178 @@
+// Lo propio de la pantalla de usuarios: filtros, alta con buscador de personas, roles y estado. El resto, en
+// shared/admin/crud-panel.scss.
+
+.page-header h1 {
+  margin: 0;
+}
+
+.intro,
+.footnote,
+.hint {
+  color: var(--color-text-secondary);
+}
+
+.intro {
+  margin-bottom: var(--space-6);
+}
+
+.footnote,
+.hint {
+  font-size: var(--font-size-small);
+}
+
+.footnote {
+  margin-top: var(--space-3);
+}
+
+.form--top {
+  margin: 0 0 var(--space-4);
+}
+
+.alert--success {
+  border-left-color: var(--color-success);
+  background: #e8f3ec;
+  color: var(--color-success);
+}
+
+.field__label {
+  font-size: var(--font-size-label);
+  font-weight: 600;
+}
+
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.candidates {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  list-style: none;
+
+  li + li {
+    margin-top: var(--space-1);
+  }
+}
+
+.candidate--disabled {
+  display: inline-block;
+  padding: var(--space-1);
+  color: var(--color-text-secondary);
+}
+
+.roles {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: var(--space-2);
+  }
+}
+
+.roles__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-2) var(--space-4);
+
+  label {
+    font-weight: 400;
+  }
+}
+
+.roles__guardian {
+  color: var(--color-text-secondary);
+}
+
+// break-word, no anywhere: así la columna se ensancha para el email y solo lo parte si no cabe
+.email {
+  overflow-wrap: break-word;
+}
+
+.badge {
+  white-space: nowrap;
+}
+
+.name {
+  color: inherit;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.filters__search {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
+
+.filters__role {
+  flex: 0 1 14rem;
+}
+
+.count {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.tag {
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--color-border);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.state-cell {
+  display: inline-grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+// Aviso de las peticiones de borrado (H37, wireframe 16): azul claro; ámbar si una pasa de 25 días
+.deletions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: #e8eff2;
+  color: var(--color-text);
+}
+
+.deletions--late {
+  border-color: var(--color-warning);
+  border-left-width: 4px;
+  background: #fbf3e4;
+}

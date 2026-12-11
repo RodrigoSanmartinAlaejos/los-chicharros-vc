@@ -5,6 +5,7 @@ import com.loschicharros.api.storage.ImageUpload;
 import com.loschicharros.api.teams.dto.MembershipPatchRequest;
 import com.loschicharros.api.teams.dto.MembershipRequest;
 import com.loschicharros.api.teams.dto.MembershipResponse;
+import com.loschicharros.api.teams.dto.PrivateRosterEntry;
 import com.loschicharros.api.teams.dto.TeamRequest;
 import com.loschicharros.api.teams.dto.TeamResponse;
 import com.loschicharros.api.teams.dto.TeamSummary;
@@ -49,10 +50,12 @@ class TeamController {
 
   private final TeamService teams;
   private final RosterService roster;
+  private final Coaching coaching;
 
-  TeamController(TeamService teams, RosterService roster) {
+  TeamController(TeamService teams, RosterService roster, Coaching coaching) {
     this.teams = teams;
     this.roster = roster;
+    this.coaching = coaching;
   }
 
   @Operation(summary = "Listar equipos")
@@ -74,7 +77,7 @@ class TeamController {
     return teams.findById(id);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Crear un equipo")
   @PostMapping
   ResponseEntity<TeamResponse> create(@Valid @RequestBody TeamRequest request) {
@@ -87,14 +90,14 @@ class TeamController {
     return ResponseEntity.created(location).body(created);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Sustituir un equipo")
   @PutMapping("/{id}")
   TeamResponse update(@PathVariable Long id, @Valid @RequestBody TeamRequest request) {
     return teams.update(id, request);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(
       summary = "Borrar un equipo",
       description = "409 si tiene registros que dependen de él.")
@@ -104,7 +107,21 @@ class TeamController {
     return ResponseEntity.noContent().build();
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  // El entrenador solo la de sus equipos: 403 en los demás (los equipos son públicos, así que no
+  // revela nada)
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
+  @Operation(
+      summary = "Plantilla con datos privados",
+      description =
+          "Jugadores y entrenadores con apellidos, teléfono y, si son menores, sus tutores. El"
+              + " entrenador solo la de sus equipos (403 en los demás) (H33, RNF-40).")
+  @GetMapping("/{id}/roster")
+  List<PrivateRosterEntry> privateRoster(@PathVariable Long id) {
+    coaching.requireTeam(id, Roles.COORDINATOR, Roles.ADMIN);
+    return roster.privateRoster(id);
+  }
+
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(
       summary = "Añadir una persona a la plantilla",
       description = "409 si la persona ya está con ese tipo o el dorsal está ocupado.")
@@ -122,7 +139,7 @@ class TeamController {
 
   // PATCH y el DELETE de la plantilla no siguen la tabla de la convención: el cambio de dorsal
   // puede dar 409 y quitar a alguien nunca lo da
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
   @Operation(summary = "Cambiar dorsal o posición")
   @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
@@ -135,10 +152,11 @@ class TeamController {
       @PathVariable Long id,
       @PathVariable Long membershipId,
       @Valid @RequestBody MembershipPatchRequest request) {
+    coaching.requireTeam(id, Roles.COORDINATOR, Roles.ADMIN);
     return roster.change(id, membershipId, request);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Quitar de la plantilla")
   @ApiResponse(responseCode = "204", description = "Sin contenido")
   @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
@@ -151,7 +169,7 @@ class TeamController {
   }
 
   // Subir una imagen no sigue la tabla de la convención: 413 si pasa de 5 MB, nunca 409
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.IMAGE_EDITORS_AND_COACHES)
   @Operation(summary = "Subir el escudo o la foto de un equipo")
   @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", ref = "#/components/responses/BadRequest")
@@ -165,11 +183,12 @@ class TeamController {
       @Parameter(description = "JPG, PNG o WebP de 5 MB como máximo")
           @RequestPart(name = ImageUpload.FIELD, required = false)
           MultipartFile file) {
+    coaching.requireTeam(id, Roles.COORDINATOR, Roles.COMMUNICATIONS, Roles.ADMIN);
     return teams.replaceCrest(id, ImageUpload.of(file));
   }
 
   // Quitar la imagen no choca con nada: 204 aunque no tuviera, nunca 409
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.IMAGE_EDITORS_AND_COACHES)
   @Operation(summary = "Quitar el escudo o la foto de un equipo")
   @ApiResponse(responseCode = "204", description = "Sin contenido")
   @ApiResponse(responseCode = "401", ref = "#/components/responses/Unauthorized")
@@ -177,6 +196,7 @@ class TeamController {
   @ApiResponse(responseCode = "404", ref = "#/components/responses/NotFound")
   @DeleteMapping("/{id}/crest")
   ResponseEntity<Void> removeImage(@PathVariable Long id) {
+    coaching.requireTeam(id, Roles.COORDINATOR, Roles.COMMUNICATIONS, Roles.ADMIN);
     teams.removeCrest(id);
     return ResponseEntity.noContent().build();
   }

@@ -5,6 +5,8 @@ export interface PersonRequest {
   lastName: string;
   /** Opcional: los entrenadores adultos no la necesitan. */
   birthDate: string | null;
+  /** Teléfono de contacto (H29); nunca sale en la web pública. */
+  phone: string | null;
   /** Si se puede mostrar su foto en la web. */
   imageConsent: boolean;
 }
@@ -13,4 +15,26 @@ export interface PersonRequest {
 export interface Person extends PersonRequest {
   id: number;
   photoUrl: string | null;
+}
+
+/** Qué es el tutor del menor (H31). */
+export type Relationship = 'MOTHER' | 'FATHER' | 'LEGAL_GUARDIAN';
+
+export const RELATIONSHIP_LABELS: Readonly<Record<Relationship, string>> = {
+  MOTHER: 'Madre',
+  FATHER: 'Padre',
+  LEGAL_GUARDIAN: 'Tutor legal',
+};
+
+/** Un tutor de un menor, con si tiene cuenta (H31). */
+export interface Guardianship {
+  id: number;
+  guardian: Person;
+  relationship: Relationship;
+  hasAccount: boolean;
+}
+
+export interface GuardianshipRequest {
+  guardianId: number;
+  relationship: Relationship;
 }

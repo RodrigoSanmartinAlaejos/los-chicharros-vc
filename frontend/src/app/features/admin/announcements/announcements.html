@@ -1,0 +1,61 @@
+<h1>Avisos</h1>
+<p class="visually-hidden" aria-live="polite">{{ notice() }}</p>
+
+<section aria-labelledby="new-announcement">
+  <h2 id="new-announcement">Nuevo aviso</h2>
+  <cv-announcement-form
+    [targets]="targets()"
+    [searchPeople]="canPeople"
+    [hint]="hintText()"
+    (published)="onPublished($event)"
+  />
+</section>
+
+<section aria-labelledby="published-announcements">
+  <div class="published__header">
+    <h2 id="published-announcements">Publicados</h2>
+    <div class="field field--inline">
+      <label for="announcement-filter">Mostrar</label>
+      <select id="announcement-filter" (change)="changeFilter($any($event.target).value)">
+        @for (option of filters; track option.value) {
+          <option [value]="option.value" [selected]="option.value === filter()">
+            {{ option.label }}
+          </option>
+        }
+      </select>
+    </div>
+  </div>
+  @if (!seesAll) {
+    <p class="state">Los que has publicado tú.</p>
+  }
+  @switch (status()) {
+    @case ('loading') {
+      <p class="state">Cargando avisos…</p>
+    }
+    @case ('error') {
+      <p class="state">
+        No se han podido cargar los avisos.
+        <button type="button" class="link-button" (click)="load()">Reintentar</button>
+      </p>
+    }
+    @default {
+      @if (announcements().length === 0) {
+        <p class="state">Todavía no hay avisos.</p>
+      } @else {
+        <cv-announcement-list
+          [announcements]="announcements()"
+          [showAuthor]="seesAll"
+          (removed)="onRemoved($event)"
+        />
+        @if (announcements().length < total()) {
+          <button type="button" class="button more" (click)="more()">Ver más</button>
+        }
+      }
+    }
+  }
+</section>
+
+<p class="footnote">
+  Lo ven, en su «Mi área», las personas a las que va: con un equipo, sus jugadores, sus entrenadores
+  y los tutores de sus menores; con un menor, sus tutores. Texto plano, sin imágenes.
+</p>

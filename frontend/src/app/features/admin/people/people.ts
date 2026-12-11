@@ -12,7 +12,9 @@ import {
 import { Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
 import { ImagePicker, imageUploadError } from '../../../shared/admin/image-picker/image-picker';
 import { Page } from '../../../shared/page';
+import { PHONE_ERROR, phoneOrNull, phoneValidator } from '../../../shared/phone';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
+import { Guardians } from './guardians/guardians';
 import { PeopleApi } from './people.api';
 import { Person, PersonRequest } from './people.models';
 
@@ -41,7 +43,7 @@ interface Query {
  */
 @Component({
   selector: 'cv-people',
-  imports: [ReactiveFormsModule, ImagePicker],
+  imports: [ReactiveFormsModule, ImagePicker, Guardians],
   templateUrl: './people.html',
   styleUrls: ['../../../shared/admin/crud-panel.scss', './people.scss'],
 })
@@ -55,6 +57,7 @@ export class People implements OnInit {
     firstName: ['', [Validators.required, Validators.maxLength(60)]],
     lastName: ['', [Validators.required, Validators.maxLength(100)]],
     birthDate: ['', notFuture],
+    phone: ['', [phoneValidator, Validators.maxLength(20)]],
     imageConsent: [false],
   });
   /** Hoy, para que el calendario no deje elegir una fecha de nacimiento futura. */
@@ -65,6 +68,8 @@ export class People implements OnInit {
   protected readonly searched = signal('');
   protected readonly formOpen = signal(false);
   protected readonly editingId = signal<number | null>(null);
+  /** El menor que se edita, para su tarjeta «Tutores» (H31); con un adulto, `null`. */
+  protected readonly editingMinor = signal<Person | null>(null);
   protected readonly confirmingId = signal<number | null>(null);
   /** Foto de la persona que se edita (H14): se sube aparte, en cuanto se elige. */
   protected readonly photoUrl = signal<string | null>(null);
@@ -123,18 +128,34 @@ export class People implements OnInit {
   }
 
   protected startCreate(): void {
-    this.openForm(null, { firstName: '', lastName: '', birthDate: '', imageConsent: false });
+    this.openForm(null, {
+      firstName: '',
+      lastName: '',
+      birthDate: '',
+      phone: '',
+      imageConsent: false,
+    });
   }
 
   protected startEdit(person: Person): void {
     this.photoUrl.set(person.photoUrl);
-    const { firstName, lastName, birthDate, imageConsent } = person;
-    this.openForm(person.id, { firstName, lastName, birthDate: birthDate ?? '', imageConsent });
+    this.editingMinor.set(
+      person.birthDate !== null && this.age(person.birthDate) < 18 ? person : null,
+    );
+    const { firstName, lastName, birthDate, phone, imageConsent } = person;
+    this.openForm(person.id, {
+      firstName,
+      lastName,
+      birthDate: birthDate ?? '',
+      phone: phone ?? '',
+      imageConsent,
+    });
   }
 
   protected cancel(): void {
     this.formOpen.set(false);
     this.editingId.set(null);
+    this.editingMinor.set(null);
   }
 
   protected save(): void {
@@ -142,11 +163,12 @@ export class People implements OnInit {
       this.form.markAllAsTouched();
       return;
     }
-    const { firstName, lastName, birthDate, imageConsent } = this.form.getRawValue();
+    const { firstName, lastName, birthDate, phone, imageConsent } = this.form.getRawValue();
     const request: PersonRequest = {
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       birthDate: birthDate || null,
+      phone: phoneOrNull(phone),
       imageConsent,
     };
     const id = this.editingId();
@@ -242,6 +264,9 @@ export class People implements OnInit {
     if (control?.touched && control.errors?.['future']) {
       return 'No puede ser una fecha futura';
     }
+    if (control?.touched && control.errors?.['phone']) {
+      return PHONE_ERROR;
+    }
     return errorMessage(control);
   }
 
@@ -276,6 +301,9 @@ export class People implements OnInit {
   }
 
   private openForm(id: number | null, value: object): void {
+    if (id === null) {
+      this.editingMinor.set(null);
+    }
     this.form.reset(value);
     this.formError.set(null);
     this.photoError.set(null);

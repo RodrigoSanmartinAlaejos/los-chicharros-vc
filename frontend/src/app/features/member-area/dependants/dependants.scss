@@ -1,0 +1,54 @@
+// «Mis menores» (wireframe 11): una fila por menor con sus iniciales, sus equipos y «Gestionar».
+.state {
+  color: var(--color-text-secondary);
+}
+
+.card-list {
+  max-width: 40rem;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  list-style: none;
+}
+
+.minor {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+
+  & + & {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.minor__avatar {
+  display: grid;
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-border);
+  color: var(--color-text-secondary);
+  font-weight: 600;
+}
+
+.minor__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.minor__name {
+  font-weight: 700;
+}
+
+.meta {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}

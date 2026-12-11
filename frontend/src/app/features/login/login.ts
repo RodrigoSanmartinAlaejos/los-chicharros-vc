@@ -4,6 +4,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Meta } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { homeFor, isReturnUrl } from '../../core/auth/roles';
 
 const GENERIC_ERROR = 'Email o contraseña incorrectos.';
 
@@ -22,6 +23,9 @@ export class Login {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
+  /** Viene de poner una contraseña nueva (H24). */
+  protected readonly passwordChanged =
+    this.route.snapshot.queryParamMap.get('contrasena') === 'cambiada';
   protected readonly submitting = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly form = inject(NonNullableFormBuilder).group({
@@ -76,9 +80,12 @@ export class Login {
     return 'No se ha podido conectar con el servidor. Inténtalo de nuevo.';
   }
 
-  /** Solo rutas del panel: un enlace de login no puede mandar a otra web tras entrar. */
+  /**
+   * La página que se pedía, si es del panel o de «Mi área»; si no, el destino de sus roles (H27).
+   * Un enlace de login no puede mandar a otra web tras entrar.
+   */
   private redirectUrl(): string {
     const redirect = this.route.snapshot.queryParamMap.get('redirect');
-    return redirect?.startsWith('/gestion') ? redirect : '/gestion';
+    return isReturnUrl(redirect) ? redirect : homeFor(this.auth.roles());
   }
 }

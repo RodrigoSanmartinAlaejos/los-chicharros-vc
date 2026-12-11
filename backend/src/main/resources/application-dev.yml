@@ -10,8 +10,21 @@ spring:
     username: ${DB_USER}
     password: ${DB_PASSWORD}
   flyway:
-    locations: classpath:db/migration,classpath:db/seed
+    # db/demo: usuarios de demo de cada rol (T18), con la contraseña de DEMO_PASSWORD
+    locations: classpath:db/migration,classpath:db/seed,classpath:db/demo
     clean-disabled: false
+  # Mailpit de docker-compose.yml: los emails se ven en http://localhost:8025
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+
+# Contraseña de los usuarios de demo (DemoPasswords). Vacía: no pueden entrar
+app:
+  # La web de pnpm start; con el SSR compilado, PUBLIC_URL=http://localhost:4000
+  web:
+    public-url: ${PUBLIC_URL:http://localhost:4200}
+  demo:
+    password: ${DEMO_PASSWORD:}
 
 logging:
   level:

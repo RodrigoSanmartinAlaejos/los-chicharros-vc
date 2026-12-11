@@ -4,6 +4,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Meta } from '@angular/platform-browser';
 import { Router, provideRouter } from '@angular/router';
+import { fakeAccessToken } from '../../core/auth/auth.testing';
 import { Login } from './login';
 
 @Component({ template: '' })
@@ -53,17 +54,43 @@ describe('Login', () => {
       email: 'admin@loschicharros.example',
       password: 'secreta',
     });
-    request.flush({ accessToken: 'token', expiresIn: 900 });
+    request.flush({ accessToken: fakeAccessToken(), expiresIn: 900 });
     await fixture.whenStable();
 
     expect(TestBed.inject(Router).url).toBe('/gestion');
+  });
+
+  it('lleva a «Mi área» a quien no tiene un rol de gestión', async () => {
+    const { fixture, page } = await render();
+
+    fill(page, 'socia@loschicharros.example', 'secreta');
+    http.expectOne('/api/v1/auth/login').flush({
+      accessToken: fakeAccessToken('socia@loschicharros.example', ['MEMBER']),
+      expiresIn: 900,
+    });
+    await fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/mi-area');
+  });
+
+  it('vuelve a «Mi área» si era lo que se pedía', async () => {
+    const { fixture, page } = await render('/login?redirect=%2Fmi-area');
+
+    fill(page, 'socia@loschicharros.example', 'secreta');
+    http.expectOne('/api/v1/auth/login').flush({
+      accessToken: fakeAccessToken('socia@loschicharros.example', ['MEMBER']),
+      expiresIn: 900,
+    });
+    await fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/mi-area');
   });
 
   it('vuelve a la página del panel que se pedía', async () => {
     const { fixture, page } = await render('/login?redirect=%2Fgestion%2Fconfiguracion');
 
     fill(page, 'admin@loschicharros.example', 'secreta');
-    http.expectOne('/api/v1/auth/login').flush({ accessToken: 'token', expiresIn: 900 });
+    http.expectOne('/api/v1/auth/login').flush({ accessToken: fakeAccessToken(), expiresIn: 900 });
     await fixture.whenStable();
 
     expect(TestBed.inject(Router).url).toBe('/gestion/configuracion');
@@ -73,7 +100,7 @@ describe('Login', () => {
     const { fixture, page } = await render('/login?redirect=https%3A%2F%2Fotra-web.example');
 
     fill(page, 'admin@loschicharros.example', 'secreta');
-    http.expectOne('/api/v1/auth/login').flush({ accessToken: 'token', expiresIn: 900 });
+    http.expectOne('/api/v1/auth/login').flush({ accessToken: fakeAccessToken(), expiresIn: 900 });
     await fixture.whenStable();
 
     expect(TestBed.inject(Router).url).toBe('/gestion');
@@ -112,5 +139,19 @@ describe('Login', () => {
     await render();
 
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('noindex, nofollow');
+  });
+
+  it('enlaza a la recuperación de la contraseña', async () => {
+    const { page } = await render();
+
+    expect(page.querySelector('a[href="/recuperar-contrasena"]')?.textContent).toContain(
+      '¿Has olvidado tu contraseña?',
+    );
+  });
+
+  it('avisa de que la contraseña se cambió al llegar desde la recuperación', async () => {
+    const { page } = await render('/login?contrasena=cambiada');
+
+    expect(page.querySelector('[role="status"]')?.textContent).toContain('Contraseña cambiada');
   });
 });

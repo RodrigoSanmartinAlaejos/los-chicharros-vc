@@ -1,6 +1,6 @@
 # Pautas del proyecto: Web del club de voleibol
 
-Última revisión: 2026-11-22.
+Última revisión: 2026-12-06.
 
 Estas son las reglas obligatorias para llevar el proyecto como se haría en una empresa. Cualquier persona que se incorpore debe poder leerlas y seguir trabajando sin preguntar. El qué se construye está en el [plan del proyecto](plan-proyecto.md), quién puede hacer qué en la [matriz de permisos](../02-requisitos/matriz-permisos.md) y cómo se escribe el código en las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md); este documento define cómo se trabaja.
 
@@ -19,6 +19,7 @@ Estas son las reglas obligatorias para llevar el proyecto como se haría en una 
 | 2026-11-10 | Tests | Testcontainers obligatorio; Vitest y Playwright en el frontend |
 | 2026-11-10 | Gestor de paquetes | pnpm; nunca npm |
 | 2026-11-22 | Tests | Smoke tras cada despliegue y rendimiento con k6 antes de cada release; cómo se hacen, en la guía de tests |
+| 2026-12-06 | Tests | k6 con 5 usuarios simultáneos, no 20: con 20, Render gratuito se satura (RNF-01, #125) |
 
 ## Principios
 
@@ -227,7 +228,7 @@ El detalle por lenguaje está en las reglas técnicas; aquí va lo esencial.
 | Frontend | Componentes, servicios y formularios clave | Vitest | Cada push y PR |
 | Extremo a extremo | 3 o 4 flujos críticos: login, publicar noticia, resultado y clasificación, convocatoria | Playwright | Antes de cada release |
 | Smoke | Que el despliegue está vivo: salud de la API, portada con SSR, proxy de la API | `curl` en GitHub Actions | Después de cada despliegue |
-| Rendimiento | Lecturas públicas con 20 usuarios virtuales y umbrales de p95 | k6, solo contra `staging` | Antes de cada release (desde que exista `staging`) |
+| Rendimiento | Lecturas públicas con 5 usuarios virtuales y umbrales de p95 | k6, solo contra `staging` | Antes de cada release (desde que exista `staging`) |
 
 Meta orientativa: 70 % de cobertura en servicios, medida con JaCoCo y visible en la CI.
 

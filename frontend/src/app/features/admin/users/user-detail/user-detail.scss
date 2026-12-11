@@ -1,0 +1,125 @@
+// Ficha de una cuenta (wireframe 17): formulario a la izquierda y, en escritorio, las tarjetas de la
+// invitación y de la cuenta a la derecha. El resto, en shared/admin/crud-panel.scss.
+@use '../../../../../styles/tokens' as *;
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-5);
+
+  h1 {
+    margin: 0;
+    overflow-wrap: break-word;
+  }
+
+  .badge {
+    white-space: nowrap;
+  }
+}
+
+.layout {
+  display: grid;
+  gap: var(--space-4);
+  align-items: start;
+
+  @include from($breakpoint-lg) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+// Sin esto, el fieldset de los roles (min-inline-size: min-content) ensancha la columna
+.layout > *,
+.roles {
+  min-width: 0;
+}
+
+.side {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.card {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+
+  h2 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--font-size-h3);
+  }
+
+  .alert {
+    margin: var(--space-3) 0 0;
+  }
+}
+
+// El formulario ya es tarjeta: sin el margen superior de .form
+.form {
+  margin-top: 0;
+}
+
+.hint {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-secondary);
+}
+
+.field__label {
+  font-size: var(--font-size-label);
+  font-weight: 600;
+}
+
+input[readonly] {
+  background: var(--color-background);
+  color: var(--color-text-secondary);
+}
+
+.roles {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: var(--space-2);
+  }
+}
+
+.roles__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-2) var(--space-4);
+
+  label {
+    font-weight: 400;
+  }
+}
+
+.roles__guardian {
+  color: var(--color-text-secondary);
+}
+
+.alert--success {
+  border-left-color: var(--color-success);
+  background: #e8f3ec;
+  color: var(--color-success);
+}
+
+.confirm--start {
+  justify-content: flex-start;
+}
+
+.button--outline-danger {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}

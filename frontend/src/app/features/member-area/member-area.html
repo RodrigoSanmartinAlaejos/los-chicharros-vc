@@ -1,0 +1,117 @@
+<section class="member-area">
+  @if (roleLine()) {
+    <p class="member-area__roles">{{ roleLine() }}</p>
+  }
+  <h1>
+    @if (home()?.firstName; as name) {
+      Hola, {{ name }}
+    } @else {
+      Mi área
+    }
+  </h1>
+
+  <section class="member-area__block" aria-labelledby="last-announcements">
+    <div class="member-area__heading">
+      <h2 id="last-announcements">Últimos avisos</h2>
+      <a routerLink="/mi-area/avisos">Ver todos</a>
+    </div>
+    @switch (announcementsStatus()) {
+      @case ('loading') {
+        <p class="state">Cargando tus avisos…</p>
+      }
+      @case ('error') {
+        <p class="state">
+          No se han podido cargar tus avisos.
+          <button type="button" class="link-button" (click)="loadAnnouncements()">
+            Reintentar
+          </button>
+        </p>
+      }
+      @default {
+        @if (announcements().length === 0) {
+          <p class="state">No tienes avisos.</p>
+        } @else {
+          <ul class="card-list">
+            @for (announcement of announcements(); track announcement.id) {
+              <li class="announcement-row">
+                <cv-announcement-card [announcement]="announcement" [compact]="true" />
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
+  </section>
+
+  @switch (status()) {
+    @case ('loading') {
+      <p class="state">Cargando tus equipos y partidos…</p>
+    }
+    @case ('error') {
+      <p class="state">
+        No se han podido cargar tus equipos y partidos.
+        <button type="button" class="link-button" (click)="load()">Reintentar</button>
+      </p>
+    }
+    @default {
+      @if (home(); as data) {
+        @if (data.teams.length === 0) {
+          <p class="member-area__empty">{{ emptyMessage() }}</p>
+        } @else {
+          <section class="member-area__block" aria-labelledby="next-matches">
+            <h2 id="next-matches">Próximos partidos</h2>
+            @if (data.matches.length === 0) {
+              <p class="state">No hay partidos programados por ahora.</p>
+            } @else {
+              <ul class="card-list">
+                @for (match of data.matches; track match.id) {
+                  <li class="next-match">
+                    <time class="next-match__when" [attr.datetime]="match.startsAt">
+                      <span class="next-match__day">{{ match.day }}</span>
+                      <span class="next-match__time">{{ match.time }}</span>
+                    </time>
+                    <div class="next-match__info">
+                      <p class="next-match__teams">
+                        <span [class.own]="match.homeOwn">{{ match.home }}</span> –
+                        <span [class.own]="match.awayOwn">{{ match.away }}</span>
+                      </p>
+                      <p class="meta">
+                        {{ match.details }}
+                        @if (match.postponed) {
+                          <span class="badge badge--warning">Aplazado</span>
+                        }
+                      </p>
+                    </div>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          <section class="member-area__block" aria-labelledby="my-teams">
+            <h2 id="my-teams">Mis equipos</h2>
+            <ul class="card-list">
+              @for (team of data.teams; track team.key) {
+                <li class="my-team">
+                  @if (team.link; as link) {
+                    <a class="my-team__name" [routerLink]="link">{{ team.name }}</a>
+                  } @else {
+                    <span class="my-team__name">{{ team.name }}</span>
+                  }
+                  <span class="meta">{{ team.details }}</span>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+    }
+  }
+
+  <div class="member-area__actions">
+    @if (management()) {
+      <a class="button button--primary" routerLink="/gestion">Ir al panel de gestión</a>
+    }
+    <button type="button" class="button" (click)="logout()">Cerrar sesión</button>
+  </div>
+</section>

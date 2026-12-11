@@ -36,7 +36,7 @@ import org.springframework.web.method.HandlerMethod;
 /**
  * Documentación viva de la API en {@code /swagger-ui}, generada desde el código con springdoc.
  *
- * <p>Sigue el contrato {@code docs/05-api/openapi-fase-1.yaml}: mismas etiquetas, mismos esquemas
+ * <p>Sigue el contrato {@code docs/05-api/openapi-fase-2.yaml}: mismas etiquetas, mismos esquemas
  * de seguridad y los mismos errores RFC 7807. Las respuestas de cada operación salen de la tabla
  * «Métodos y códigos» de {@code docs/05-api/README.md}, salvo en las operaciones que las declaran
  * con {@code @ApiResponse} (autenticación). {@code OpenApiIT} comprueba que no se separan.
@@ -71,18 +71,21 @@ class OpenApiConfig {
                 .version("0.1.0")
                 .description(
                     "API REST del club. Rutas bajo `/api/v1`, JSON en `camelCase`, fechas en ISO"
-                        + " 8601 y errores RFC 7807. En la fase 1 solo escribe el administrador:"
-                        + " las operaciones con candado exigen su access token. El contrato"
-                        + " completo está en `docs/05-api/openapi-fase-1.yaml`.")
+                        + " 8601 y errores RFC 7807. Las operaciones con candado exigen un access"
+                        + " token con el rol que piden. El contrato completo está en"
+                        + " `docs/05-api/openapi-fase-2.yaml`.")
                 .license(new License().name("MIT").identifier("MIT")))
         .tags(
             List.of(
                 tag("Autenticación"),
+                tag("Mi cuenta"),
                 tag("Noticias"),
+                tag("Avisos"),
                 tag("Equipos"),
                 tag("Personas"),
                 tag("Competiciones"),
                 tag("Partidos"),
+                tag("Usuarios"),
                 tag("Configuración")))
         .components(components());
   }

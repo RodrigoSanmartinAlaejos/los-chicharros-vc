@@ -1,0 +1,85 @@
+# Render Blueprint de pruebas (staging, #214; guía en docs/07-desarrollo/despliegue.md, «Staging»).
+# Los mismos servicios que render.yaml (producción), con la rama develop, club_staging y APP_ENV=staging.
+# Va en un fichero aparte porque el Blueprint de producción se sincroniza desde main, y este se crea
+# como un segundo Blueprint desde develop (Blueprint Path: render-staging.yaml). Los servicios no se
+# despliegan solos: lo hace deploy-staging.yml con los deploy hooks, después de las migraciones. Los
+# secretos nunca van aquí: `sync: false` los pide el panel de Render y `generateValue` los genera Render.
+services:
+  - type: web
+    name: los-chicharros-api-staging
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: develop
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: staging
+      # jdbc:mysql://<host>:4000/club_staging?sslMode=VERIFY_IDENTITY
+      - key: DB_URL
+        sync: false
+      # <prefijo de club-staging>.app
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Contraseña común de los usuarios de demo de cada rol (T18), 12 caracteres o más
+      - key: DEMO_PASSWORD
+        sync: false
+      # La misma cuenta de Cloudinary; las imágenes van a los-chicharros/staging
+      - key: CLOUDINARY_URL
+        sync: false
+      # Brevo: la clave de API los-chicharros-staging y el remitente verificado en su panel
+      - key: MAIL_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: PROXY_SECRET
+        generateValue: true
+      # Web de los enlaces de los emails (H22); no es secreta
+      - key: PUBLIC_URL
+        value: https://los-chicharros-web-staging.onrender.com
+
+  - type: web
+    name: los-chicharros-web-staging
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: develop
+    rootDir: frontend
+    buildCommand: corepack pnpm install --frozen-lockfile && corepack pnpm build
+    startCommand: node dist/frontend/server/server.mjs
+    healthCheckPath: /escudo.svg
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: COREPACK_ENABLE_DOWNLOAD_PROMPT
+        value: "0"
+      # noindex y la franja «Entorno de pruebas»
+      - key: APP_ENV
+        value: staging
+      - key: TRUST_PROXY
+        value: "3"
+      - key: API_URL
+        fromService:
+          type: web
+          name: los-chicharros-api-staging
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: NG_ALLOWED_HOSTS
+        value: los-chicharros-web-staging.onrender.com
+      - key: PROXY_SECRET
+        fromService:
+          type: web
+          name: los-chicharros-api-staging
+          envVarKey: PROXY_SECRET

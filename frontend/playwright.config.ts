@@ -1,8 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import { existsSync } from 'node:fs';
 
-// En local, ADMIN_EMAIL y ADMIN_PASSWORD salen del .env de la raíz, el mismo que usa la API.
-// En la CI llegan como variables de entorno del job.
+// En local, DEMO_PASSWORD (las cuentas de demo de cada rol) y MAILPIT_URL salen del .env de la
+// raíz, el mismo que usa la API. En la CI llegan como variables de entorno del job.
 if (existsSync('../.env')) process.loadEnvFile('../.env');
 
 /** E2E contra el SSR compilado y la API con la semilla de dev (guía de tests, «Extremo a extremo»). */

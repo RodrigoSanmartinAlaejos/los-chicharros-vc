@@ -1,0 +1,32 @@
+<h1>Avisos</h1>
+
+@switch (status()) {
+  @case ('loading') {
+    <p class="state">Cargando tus avisos…</p>
+  }
+  @case ('error') {
+    <p class="state">
+      No se han podido cargar tus avisos.
+      <button type="button" class="link-button" (click)="load()">Reintentar</button>
+    </p>
+  }
+  @default {
+    @if (announcements().length === 0) {
+      <p class="state">
+        Todavía no tienes avisos. Aquí verás los del club, los de tus equipos y los que te manden a
+        ti.
+      </p>
+    } @else {
+      <ul class="card-list">
+        @for (announcement of announcements(); track announcement.id) {
+          <li><cv-announcement-card [announcement]="announcement" /></li>
+        }
+      </ul>
+      @if (announcements().length < total()) {
+        <button type="button" class="button more" [disabled]="loadingMore()" (click)="more()">
+          {{ loadingMore() ? 'Cargando…' : 'Ver más' }}
+        </button>
+      }
+    }
+  }
+}

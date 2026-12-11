@@ -52,25 +52,41 @@ public class LoginAttempts {
         && clock.instant().isBefore(current.blockedUntil());
   }
 
-  /** Cuenta un fallo; al llegar al máximo, bloquea la combinación. */
-  public void recordFailure(String email, String ip) {
-    attempts
-        .asMap()
-        .compute(
-            key(email, ip),
-            (key, current) -> {
-              var failures = (current == null ? 0 : current.failures()) + 1;
-              var blockedUntil =
-                  failures >= properties.maxFailures()
-                      ? clock.instant().plus(properties.blockDuration())
-                      : null;
-              return new Attempts(failures, blockedUntil);
-            });
+  /**
+   * Cuenta un fallo; al llegar al máximo, bloquea la combinación.
+   *
+   * @return {@code true} si este fallo es el que la bloquea, para avisar al dueño de la cuenta
+   *     (H25)
+   */
+  public boolean recordFailure(String email, String ip) {
+    var updated =
+        attempts
+            .asMap()
+            .compute(
+                key(email, ip),
+                (key, current) -> {
+                  var failures = (current == null ? 0 : current.failures()) + 1;
+                  var blockedUntil =
+                      failures >= properties.maxFailures()
+                          ? clock.instant().plus(properties.blockDuration())
+                          : null;
+                  return new Attempts(failures, blockedUntil);
+                });
+    return updated.failures() == properties.maxFailures();
   }
 
   /** Un login correcto pone el contador a cero: los fallos tienen que ser seguidos. */
   public void recordSuccess(String email, String ip) {
     attempts.invalidate(key(email, ip));
+  }
+
+  /**
+   * Olvida los fallos de ese email desde cualquier IP: tras recuperar la contraseña, el dueño puede
+   * entrar enseguida (H24).
+   */
+  public void forgetEmail(String email) {
+    var prefix = email + "|";
+    attempts.asMap().keySet().removeIf(key -> key.startsWith(prefix));
   }
 
   /** Olvida todos los intentos (lo usan los tests para empezar de cero). */

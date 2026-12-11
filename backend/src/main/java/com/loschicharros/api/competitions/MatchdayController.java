@@ -32,7 +32,7 @@ class MatchdayController {
     this.matchdays = matchdays;
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Crear una jornada")
   @PostMapping
   ResponseEntity<MatchdayResponse> create(@Valid @RequestBody MatchdayRequest request) {
@@ -45,14 +45,14 @@ class MatchdayController {
     return ResponseEntity.created(location).body(created);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(summary = "Sustituir una jornada")
   @PutMapping("/{id}")
   MatchdayResponse update(@PathVariable Long id, @Valid @RequestBody MatchdayRequest request) {
     return matchdays.update(id, request);
   }
 
-  @PreAuthorize(Roles.ONLY_ADMIN)
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(
       summary = "Borrar una jornada",
       description = "409 si tiene registros que dependen de él.")

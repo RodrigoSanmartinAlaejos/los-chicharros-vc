@@ -34,9 +34,17 @@ services:
       # cloudinary://<api_key>:<api_secret>@<cloud_name>; las imágenes van a los-chicharros/prod
       - key: CLOUDINARY_URL
         sync: false
+      # Brevo: la clave de API los-chicharros-prod y el remitente verificado en su panel
+      - key: MAIL_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
       # Secreto compartido con el SSR para aceptar su X-Client-IP (ClientIpFilter)
       - key: PROXY_SECRET
         generateValue: true
+      # Web de los enlaces de los emails (H22); no es secreta
+      - key: PUBLIC_URL
+        value: https://los-chicharros-web.onrender.com
 
   - type: web
     name: los-chicharros-web

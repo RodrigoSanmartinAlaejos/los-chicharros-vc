@@ -1,4 +1,5 @@
-# Entorno de pruebas (TiDB Cloud Starter). Definido, pero no se despliega hasta cerrar la fase 1.
+# Entorno de pruebas (TiDB Cloud Starter, club_staging). Lo despliega deploy-staging.yml en cada push a
+# develop (#214): las migraciones y los datos de ejemplo los carga GitHub Actions antes de desplegar.
 spring:
   datasource:
     url: ${DB_URL}
@@ -6,9 +7,11 @@ spring:
     password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: 5
+  # Como en prod: el esquema lo cambia Flyway desde el workflow con el usuario migrator, y la API
+  # arranca con un usuario sin permisos de DDL
   flyway:
-    locations: classpath:db/migration,classpath:db/seed
-    clean-disabled: false
+    enabled: false
+    clean-disabled: true
 
 logging:
   level:
@@ -19,3 +22,14 @@ app:
   images:
     storage: ${IMAGE_STORAGE:cloudinary}
     cloudinary-folder: los-chicharros/staging
+  # Brevo en modo de pruebas: valida cada envío pero no entrega nada (RNF-43). Hacen falta
+  # MAIL_API_KEY (la clave los-chicharros-staging) y MAIL_FROM
+  mail:
+    sender: ${MAIL_SENDER:brevo}
+    sandbox: true
+  # Enlaces de los emails (H22)
+  web:
+    public-url: ${PUBLIC_URL:https://los-chicharros-web-staging.onrender.com}
+  # Contraseña de los usuarios de demo (DemoPasswords, T18). Vacía: no pueden entrar
+  demo:
+    password: ${DEMO_PASSWORD:}

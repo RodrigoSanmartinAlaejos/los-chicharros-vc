@@ -17,6 +17,8 @@ logging:
     root: warn
     # La línea «Memoria: …» de MemoryLog (#97) es INFO: sin esto no saldría en el log de Render
     com.loschicharros.api.common.monitoring: info
+    # La línea «Limpieza de sesiones: …» de TokenCleanup (#218), también INFO
+    com.loschicharros.api.auth.TokenCleanup: info
 
 # Swagger solo de lectura en producción: se ve la documentación, pero sin botón «Try it out»
 springdoc:
@@ -28,3 +30,9 @@ app:
   images:
     storage: ${IMAGE_STORAGE:cloudinary}
     cloudinary-folder: los-chicharros/prod
+  # Enlaces de los emails (H22)
+  web:
+    public-url: ${PUBLIC_URL:https://los-chicharros-web.onrender.com}
+  # Brevo de verdad. Hacen falta MAIL_API_KEY (la clave los-chicharros-prod) y MAIL_FROM
+  mail:
+    sender: ${MAIL_SENDER:brevo}

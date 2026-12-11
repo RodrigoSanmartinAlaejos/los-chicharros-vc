@@ -1,9 +1,13 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
-import { authGuard } from './core/auth/auth.guard';
+import { authGuard, managementGuard, sectionGuard } from './core/auth/auth.guard';
+import { AuthService } from './core/auth/auth.service';
+import { adminNavFor } from './core/layout/navigation';
 
 /**
  * Rutas de la web, todas con carga diferida (reglas técnicas, regla 7 de Angular). Hay dos zonas,
- * cada una con su layout: el panel de gestión (`/gestion`, con su `/login`) y la web pública.
+ * cada una con su layout: el panel de gestión (`/gestion`, con su `/login`) y la web pública, que
+ * también enmarca «Mi área» (`/mi-area`).
  */
 export const routes: Routes = [
   {
@@ -12,13 +16,48 @@ export const routes: Routes = [
     loadComponent: () => import('./features/login/login').then((m) => m.Login),
   },
   {
-    // Panel de gestión: solo con sesión (H09). La API vuelve a comprobar cada petición
+    path: 'recuperar-contrasena',
+    title: 'Recuperar la contraseña',
+    loadComponent: () =>
+      import('./features/password-reset/request-reset').then((m) => m.RequestReset),
+  },
+  {
+    path: 'nueva-contrasena',
+    title: 'Contraseña nueva',
+    loadComponent: () =>
+      import('./features/password-reset/new-password').then((m) => m.NewPassword),
+  },
+  {
+    path: 'invitacion',
+    title: 'Crear tu contraseña',
+    loadComponent: () => import('./features/invitation/invitation').then((m) => m.Invitation),
+  },
+  {
+    // Panel de gestión: con sesión y un rol de gestión (H09, H27). La API vuelve a comprobar cada
+    // petición
     path: 'gestion',
-    canActivate: [authGuard],
+    canActivate: [managementGuard],
+    // Cada sección, solo para sus roles (H28)
+    canActivateChild: [sectionGuard],
     loadComponent: () =>
       import('./core/layout/admin-layout/admin-layout').then((m) => m.AdminLayout),
     children: [
-      { path: '', pathMatch: 'full', redirectTo: 'noticias' },
+      {
+        // La primera sección que permiten sus roles; si aún no tiene ninguna, el inicio del panel
+        path: '',
+        pathMatch: 'full',
+        redirectTo: () => adminNavFor(inject(AuthService).roles())[0]?.path ?? '/gestion/inicio',
+      },
+      {
+        path: 'sin-acceso',
+        title: 'Sin acceso',
+        loadComponent: () => import('./features/admin/no-access/no-access').then((m) => m.NoAccess),
+      },
+      {
+        path: 'inicio',
+        title: 'Panel de gestión',
+        loadComponent: () => import('./features/admin/home/admin-home').then((m) => m.AdminHome),
+      },
       {
         path: 'noticias',
         title: 'Noticias',
@@ -30,6 +69,12 @@ export const routes: Routes = [
         title: 'Editor de noticia',
         loadComponent: () =>
           import('./features/admin/news/editor/news-editor').then((m) => m.NewsEditor),
+      },
+      {
+        path: 'avisos',
+        title: 'Avisos',
+        loadComponent: () =>
+          import('./features/admin/announcements/announcements').then((m) => m.Announcements),
       },
       {
         path: 'equipos',
@@ -57,6 +102,25 @@ export const routes: Routes = [
         path: 'partidos',
         title: 'Partidos',
         loadComponent: () => import('./features/admin/matches/matches').then((m) => m.Matches),
+      },
+      {
+        path: 'usuarios',
+        title: 'Usuarios',
+        loadComponent: () => import('./features/admin/users/users').then((m) => m.Users),
+      },
+      {
+        path: 'usuarios/peticiones',
+        title: 'Peticiones de borrado',
+        loadComponent: () =>
+          import('./features/admin/users/deletion-requests/deletion-requests').then(
+            (m) => m.DeletionRequests,
+          ),
+      },
+      {
+        path: 'usuarios/:id',
+        title: 'Cuenta',
+        loadComponent: () =>
+          import('./features/admin/users/user-detail/user-detail').then((m) => m.UserDetail),
       },
       {
         path: 'configuracion',
@@ -166,6 +230,61 @@ export const routes: Routes = [
             },
             loadComponent: () =>
               import('./features/club/club-join/club-join').then((m) => m.ClubJoin),
+          },
+        ],
+      },
+      {
+        // Área personal: solo con sesión (H27). Inicio (H30), avisos (H35), mis menores (H32), mis equipos (H33), perfil (H29)
+        path: 'mi-area',
+        canActivate: [authGuard],
+        loadComponent: () =>
+          import('./features/member-area/member-shell/member-shell').then((m) => m.MemberShell),
+        children: [
+          {
+            path: '',
+            title: 'Mi área',
+            loadComponent: () =>
+              import('./features/member-area/member-area').then((m) => m.MemberArea),
+          },
+          {
+            path: 'menores',
+            title: 'Mis menores',
+            loadComponent: () =>
+              import('./features/member-area/dependants/dependants').then((m) => m.Dependants),
+          },
+          {
+            path: 'menores/:id',
+            title: 'Mi menor',
+            loadComponent: () =>
+              import('./features/member-area/dependants/dependant-detail/dependant-detail').then(
+                (m) => m.DependantDetail,
+              ),
+          },
+          {
+            path: 'avisos',
+            title: 'Mis avisos',
+            loadComponent: () =>
+              import('./features/member-area/announcements/my-announcements').then(
+                (m) => m.MyAnnouncements,
+              ),
+          },
+          {
+            path: 'equipos',
+            title: 'Mis equipos',
+            loadComponent: () =>
+              import('./features/member-area/coach/coach-teams').then((m) => m.CoachTeams),
+          },
+          {
+            path: 'equipos/:id',
+            title: 'Plantilla de mi equipo',
+            loadComponent: () =>
+              import('./features/member-area/coach/coach-team/coach-team').then((m) => m.CoachTeam),
+          },
+          {
+            path: 'perfil',
+            title: 'Mi perfil',
+            loadComponent: () =>
+              import('./features/member-area/profile/profile').then((m) => m.Profile),
           },
         ],
       },

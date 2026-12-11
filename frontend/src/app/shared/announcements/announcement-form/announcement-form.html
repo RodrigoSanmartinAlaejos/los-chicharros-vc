@@ -1,0 +1,102 @@
+<form class="composer" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  @if (error(); as message) {
+    <p class="alert" role="alert">{{ message }}</p>
+  }
+  <div class="field">
+    <label for="announcement-target">Para</label>
+    <select
+      id="announcement-target"
+      formControlName="target"
+      [attr.aria-describedby]="hint() ? 'announcement-target-hint' : null"
+      [attr.aria-invalid]="errorOf('target') ? 'true' : null"
+    >
+      <option value="" disabled>Elige a quién</option>
+      @for (group of groups(); track group.name) {
+        @if (group.name) {
+          <optgroup [label]="group.name">
+            @for (target of group.targets; track target.key) {
+              <option [value]="target.key">{{ target.label }}</option>
+            }
+          </optgroup>
+        } @else {
+          @for (target of group.targets; track target.key) {
+            <option [value]="target.key">{{ target.label }}</option>
+          }
+        }
+      }
+      @if (searchPeople()) {
+        <option [value]="searchKey">Una persona (buscar por nombre)</option>
+      }
+    </select>
+    @if (hint()) {
+      <p id="announcement-target-hint" class="field__hint">{{ hint() }}</p>
+    }
+    @if (errorOf('target'); as message) {
+      <p class="field__error">{{ message }}</p>
+    }
+  </div>
+
+  @if (searching()) {
+    <div class="field">
+      <label for="announcement-search">Buscar persona</label>
+      <input
+        id="announcement-search"
+        type="search"
+        autocomplete="off"
+        [value]="query()"
+        (input)="onSearch($any($event.target).value)"
+        aria-describedby="announcement-search-hint"
+      />
+      <p id="announcement-search-hint" class="field__hint">
+        Escribe al menos dos letras del nombre o los apellidos.
+      </p>
+    </div>
+    @if (results(); as found) {
+      <div class="field">
+        <label for="announcement-recipient">Persona</label>
+        @if (found.length === 0) {
+          <p class="field__hint" role="status">No hay nadie con ese nombre.</p>
+        } @else {
+          <select id="announcement-recipient" formControlName="recipientId">
+            <option value="" disabled>Elige entre {{ found.length }}</option>
+            @for (person of found; track person.id) {
+              <option [value]="person.id">{{ person.fullName }}</option>
+            }
+          </select>
+        }
+      </div>
+    }
+  }
+
+  <div class="field">
+    <label for="announcement-title">Título</label>
+    <input
+      id="announcement-title"
+      formControlName="title"
+      [maxlength]="titleMax"
+      [attr.aria-invalid]="errorOf('title') ? 'true' : null"
+      aria-describedby="announcement-title-error"
+    />
+    <p id="announcement-title-error" class="field__error">{{ errorOf('title') }}</p>
+  </div>
+
+  <div class="field">
+    <label for="announcement-body">Mensaje</label>
+    <textarea
+      id="announcement-body"
+      rows="5"
+      formControlName="body"
+      [maxlength]="bodyMax"
+      [attr.aria-invalid]="errorOf('body') ? 'true' : null"
+      aria-describedby="announcement-body-count announcement-body-error"
+    ></textarea>
+    <p id="announcement-body-count" class="composer__count">
+      {{ bodyLength().length }} / {{ bodyMax }}
+    </p>
+    <p id="announcement-body-error" class="field__error">{{ errorOf('body') }}</p>
+  </div>
+
+  <button type="submit" class="button button--primary composer__submit" [disabled]="saving()">
+    {{ saving() ? 'Publicando…' : 'Publicar aviso' }}
+  </button>
+</form>

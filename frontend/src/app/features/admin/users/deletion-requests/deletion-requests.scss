@@ -1,0 +1,74 @@
+// Peticiones de borrado (H37): tabla del panel con filtro «Pendientes / Todas»; las que pasan de 25
+// días, en ámbar. El resto, en shared/admin/crud-panel.scss.
+
+.breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+}
+
+.intro {
+  max-width: 48rem;
+  margin-bottom: var(--space-5);
+  color: var(--color-text-secondary);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+// Botones de filtro con forma de píldora (wireframe 16)
+.chip {
+  padding: var(--space-1) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chip--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.who {
+  display: grid;
+  min-width: 0;
+}
+
+.email {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+  overflow-wrap: anywhere;
+}
+
+tr.late td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-warning);
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+td:last-child {
+  text-align: right;
+}
+
+.confirm {
+  justify-content: flex-end;
+}
