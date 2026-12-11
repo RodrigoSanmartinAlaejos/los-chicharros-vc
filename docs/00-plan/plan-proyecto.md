@@ -1,6 +1,6 @@
 # Plan de proyecto: Web del club de voleibol
 
-Última revisión: 2026-12-05.
+Última revisión: 2026-12-11.
 
 ## Visión general
 
@@ -227,23 +227,25 @@ Destinatario de un aviso: `CLUB` no lleva equipo ni persona, `TEAM` solo lleva `
 
 ### Tareas
 
-- [ ] Desplegar `staging` y activar el despliegue automático de `develop`
-- [ ] Email de aviso tras varios intentos de login fallidos
-- [ ] Autorización por rol con `@PreAuthorize`, siguiendo la matriz de permisos
-- [ ] Comprobar que un entrenador solo toca sus propios equipos y un tutor solo a sus menores (no basta con el rol)
-- [ ] Flujo de invitación y recuperación de contraseña con `AccountToken`
-- [ ] Envío de emails con la interfaz EmailSender (SMTP a Mailpit en local y API HTTP de Brevo en staging y prod, porque Render gratuito bloquea SMTP): plantillas Thymeleaf, envío asíncrono con un ejecutor propio, clave en `MAIL_API_KEY`, Mailpit en local y sandbox de Brevo en `staging`
-- [ ] Frontend: sesión, rutas protegidas y menú según rol
-- [ ] Frontend: área de socio y área de entrenador
-- [ ] Tests de seguridad: cada endpoint devuelve 401/403 a quien no debe
-- [ ] Gestión de usuarios y roles en el panel: crear, desactivar e invitar usuarios, asignar roles y entrenadores
-- [ ] Panel de gestión por rol: coordinador, comunicación y tesorero ven solo sus secciones
-- [ ] Tutelas: el tutor ve y edita los datos de sus menores y da o retira su consentimiento de imagen
-- [ ] Avisos privados al club, a un equipo o a una persona
-- [ ] Exportación y borrado de los datos de una persona a petición (RNF-20)
-- [ ] E2E con Playwright (ya montado en la fase 1): login de cada rol y acceso solo a su área
+- [x] Desplegar `staging` y activar el despliegue automático de `develop`
+- [x] Email de aviso tras varios intentos de login fallidos
+- [x] Autorización por rol con `@PreAuthorize`, siguiendo la matriz de permisos
+- [x] Comprobar que un entrenador solo toca sus propios equipos y un tutor solo a sus menores (no basta con el rol)
+- [x] Flujo de invitación y recuperación de contraseña con `AccountToken`
+- [x] Envío de emails con la interfaz EmailSender (SMTP a Mailpit en local y API HTTP de Brevo en staging y prod, porque Render gratuito bloquea SMTP): plantillas Thymeleaf, envío asíncrono con un ejecutor propio, clave en `MAIL_API_KEY`, Mailpit en local y sandbox de Brevo en `staging`
+- [x] Frontend: sesión, rutas protegidas y menú según rol
+- [x] Frontend: área de socio y área de entrenador
+- [x] Tests de seguridad: cada endpoint devuelve 401/403 a quien no debe
+- [x] Gestión de usuarios y roles en el panel: crear, desactivar e invitar usuarios, asignar roles y entrenadores
+- [x] Panel de gestión por rol: coordinador, comunicación y tesorero ven solo sus secciones
+- [x] Tutelas: el tutor ve y edita los datos de sus menores y da o retira su consentimiento de imagen
+- [x] Avisos privados al club, a un equipo o a una persona
+- [x] Exportación y borrado de los datos de una persona a petición (RNF-20)
+- [x] E2E con Playwright (ya montado en la fase 1): login de cada rol y acceso solo a su área
 
 **Criterio de salida:** un socio, un tutor, un entrenador y un admin de prueba entran con su cuenta y cada uno ve solo su área.
+
+**Terminada el 2026-12-11** con la versión **v0.2.0**, en 7 sprints y 82 puntos ([plan de sprints](sprints-fase-2.md)). El criterio de salida lo comprueban los E2E de cada rol, que pasaron en la CI de la release, y en producción el administrador entra en su panel con el rol que le dio la migración.
 
 ### Planificación de la fase 2
 
