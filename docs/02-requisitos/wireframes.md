@@ -1,8 +1,8 @@
 # Wireframes y guía visual
 
-Última revisión: 2026-12-05.
+Última revisión: 2026-12-12.
 
-Bocetos de las pantallas clave de las fases 1 y 2 y la tipografía de la web. Es el entregable del paso 11 de la planificación de cada fase. Los colores son los de la [paleta Atlántico y arena](paleta-colores.md) y los textos y datos son de ejemplo ([ficha del club](../01-vision/club.md)). Son bocetos de alta fidelidad hechos en HTML con los colores y las fuentes reales: muestran la estructura y la jerarquía, pero el diseño final se ajusta al programar cada pantalla.
+Bocetos de las pantallas clave de las fases 1, 2 y 3 y la tipografía de la web. Es el entregable del paso 11 de la planificación de cada fase. Los colores son los de la [paleta Atlántico y arena](paleta-colores.md) y los textos y datos son de ejemplo ([ficha del club](../01-vision/club.md)). Son bocetos de alta fidelidad hechos en HTML con los colores y las fuentes reales: muestran la estructura y la jerarquía, pero el diseño final se ajusta al programar cada pantalla.
 
 Las pantallas públicas se dibujan en móvil (390 px), porque la web se diseña de móvil a escritorio; el panel de gestión, en escritorio (1280 px), porque es donde más se trabaja con él, y también en móvil.
 
@@ -126,6 +126,72 @@ Crear la contraseña desde la invitación, pedir la recuperación (el mismo mens
 
 Las demás pantallas de la fase 2 siguen los patrones ya dibujados: los avisos de `/gestion/avisos` son un listado con filtros y un formulario, y las tutelas (H31) se añaden en la ficha de la persona de `/gestion/personas`, con el adulto, la relación (madre, padre o tutor legal) y «Quitar».
 
+## Fase 3: resultados, convocatorias y entrenamientos
+
+Lo que hace el entrenador en el pabellón (resultado, convocatoria, pase de lista) y lo que miran jugadores y familias se dibuja en móvil, con zonas táctiles de 44 px (RNF-51); la corrección de resultados y el historial, en el panel de escritorio. Las pestañas del equipo en el área del entrenador pasan a ser Plantilla, Partidos, Entrenamientos, Asistencia y Avisos. Los datos son de ejemplo.
+
+### Resultado set a set (H38, H42)
+
+El entrenador escribe los puntos de cada set de su partido; el marcador se va calculando y un set imposible da el error junto a ese set. Solo la primera vez y con el partido ya empezado.
+
+<img src="../assets/wireframes/19-resultado-sets.png" width="320" alt="Boceto: resultado set a set">
+
+### Clasificación con racha (H39, H52)
+
+Se actualiza sola. Cada fila trae la racha de los 5 últimos partidos y, si hay sanción, sus puntos; dos equipos empatados en todo comparten puesto con el aviso de la federación.
+
+<img src="../assets/wireframes/20-clasificacion-racha.png" width="320" alt="Boceto: clasificación con racha y empate">
+
+### Corregir un resultado e incomparecencia (H40, H41)
+
+En `/gestion/partidos`, la coordinación corrige un resultado finalizado (queda en el historial) o registra qué equipo no se presentó. El menú lateral es el de su rol (H28).
+
+<img src="../assets/wireframes/21-panel-resultado.png" width="720" alt="Boceto: corregir resultado e incomparecencia en el panel">
+
+### Historial de cambios (H43)
+
+Pestaña de Configuración, solo del administrador: quién cambió qué resultado, cuándo, y el valor anterior y el nuevo. Desde cada partido se abre filtrado.
+
+<img src="../assets/wireframes/22-panel-historial.png" width="720" alt="Boceto: historial de cambios">
+
+### Convocar (H44)
+
+La plantilla con casillas, la fecha límite y un buscador para añadir jugadores de otros equipos del club, que quedan marcados con su equipo.
+
+<img src="../assets/wireframes/23-convocar.png" width="320" alt="Boceto: convocar a un partido">
+
+### Respuestas de una convocatoria (H46)
+
+Recuento de asisten, no asisten y pendientes, con el comentario de cada uno y el teléfono del jugador o de su tutor para avisar a quien falta.
+
+<img src="../assets/wireframes/24-convocatoria-respuestas.png" width="320" alt="Boceto: respuestas de una convocatoria">
+
+### Mis convocatorias, entrenamientos y asistencia (H45, H51)
+
+Pestaña «Convocatorias» de Mi área: responder (o cambiar la respuesta hasta la fecha límite) por uno mismo o por un menor, los próximos entrenamientos con los cancelados tachados y el porcentaje de asistencia propio.
+
+<img src="../assets/wireframes/25-mi-convocatoria.png" width="320" alt="Boceto: responder a una convocatoria en Mi área">
+
+### Horario y entrenamientos (H47, H48)
+
+Las franjas del horario semanal, el formulario para añadir un día y la lista de próximos entrenamientos con «Pasar lista», «Mover», «Cancelar» y «Reactivar».
+
+<img src="../assets/wireframes/26-horario.png" width="320" alt="Boceto: horario semanal y entrenamientos">
+
+### Pasar lista (H49)
+
+«Vino / Faltó» por jugador, con «Todas vinieron» para empezar; el motivo de ausencia es opcional y recuerda que no lleva datos médicos (RNF-49).
+
+<img src="../assets/wireframes/27-pase-de-lista.png" width="320" alt="Boceto: pase de lista">
+
+### Asistencia del equipo (H50)
+
+Porcentaje del equipo y de cada jugador, con las convocatorias aceptadas; por debajo del 70 % se marca en ámbar, con texto además del color.
+
+<img src="../assets/wireframes/28-asistencia.png" width="320" alt="Boceto: estadísticas de asistencia">
+
+Las demás pantallas de la fase 3 siguen estos patrones: el coordinador y el administrador convocan y gestionan los entrenamientos de cualquier equipo desde el panel con los mismos componentes, y la página pública del equipo muestra la misma racha que la clasificación.
+
 ## Navegación
 
 ```mermaid
@@ -183,6 +249,8 @@ Reglas:
 - **Botón principal:** latón con texto azul tinta; **secundario:** borde azul petróleo sin relleno.
 - **Partidos:** fecha y hora a la izquierda, equipos en el centro y marcador o estado a la derecha.
 - **Estados:** aplazado en ámbar, publicado en verde y borrador en gris, siempre con texto además del color.
+- **Racha:** cuadros con G (verde pino sobre verde claro) y P (rojo teja sobre rosa claro), del más reciente al más antiguo; la letra va siempre, no solo el color.
+- **Elegir entre dos (Vino / Faltó):** botones segmentados de 44 px; el seleccionado, relleno.
 - **Cerrar sesión (panel):** abajo del menú lateral, siempre visible: con quién se ha iniciado sesión y un botón con borde e icono, no un enlace pequeño.
 - **Campos:** borde de campo de la paleta y el error en rojo teja debajo del campo.
 
