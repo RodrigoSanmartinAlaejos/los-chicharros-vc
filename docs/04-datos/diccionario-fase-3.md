@@ -130,14 +130,14 @@ Siguen la numeración de la fase 2:
 
 | Migración | Cambio |
 | --- | --- |
-| `V21__create_match_sets.sql` | `match_sets` y `matches.forfeited_team_id` con `ck_matches_forfeit` |
-| `V22__create_audit_log.sql` | `audit_log` |
-| `V23__add_calculated_columns_to_standings.sql` | Columnas nuevas de `standings` |
-| `V24__create_call_ups.sql` | `call_ups` |
-| `V25__create_training_schedules.sql` | `training_schedules` y `training_sessions` |
-| `V26__create_attendances.sql` | `attendances` |
+| `V21__add_calculated_columns_to_standings.sql` | Columnas nuevas de `standings` (H39, sprint 18) |
+| `V22__create_match_sets.sql` | `match_sets` y `matches.forfeited_team_id` con `ck_matches_forfeit` (H38, sprint 19) |
+| `V23__create_audit_log.sql` | `audit_log` (H38, sprint 19: el primer resultado ya se anota) |
+| `V24__create_call_ups.sql` | `call_ups` (H44, sprint 20) |
+| `V25__create_training_schedules.sql` | `training_schedules` y `training_sessions` (H47, sprint 21) |
+| `V26__create_attendances.sql` | `attendances` (H49, sprint 22) |
 
-Cada historia trae su migración, así que el número final puede cambiar si el orden de los sprints lo pide; lo que importa es que `V21` a `V23` van antes que las convocatorias y los entrenamientos, porque los resultados y la clasificación son la base de la fase. Las semillas de `dev` y `staging` ganan sets para los partidos del club ya jugados, convocatorias, horarios, sesiones y asistencia, generadas por `scripts/datos-ejemplo/semillas.mjs` (regla 4 de bases de datos); nunca llegan a `prod`.
+Cada historia trae su migración, así que el número final puede cambiar si el orden de los sprints lo pide; lo que importa es que `V21` a `V23` van antes que las convocatorias y los entrenamientos, porque los resultados y la clasificación son la base de la fase. El orden se ajustó al [plan de sprints](../00-plan/sprints-fase-3.md) (2026-12-12): la clasificación calculada va primero y el historial llega con el primer resultado set a set. Las semillas de `dev` y `staging` ganan sets para los partidos del club ya jugados, convocatorias, horarios, sesiones y asistencia, generadas por `scripts/datos-ejemplo/semillas.mjs` (regla 4 de bases de datos); nunca llegan a `prod`.
 
 ## Decisiones
 

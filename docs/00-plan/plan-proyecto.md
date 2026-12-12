@@ -359,7 +359,7 @@ Los 12 pasos de las pautas, ahora para la fase 3. Los pasos 1, 2, 3, 4 y 8 solo 
 - [x] 9. [Contrato OpenAPI de la fase 3](../05-api/openapi-fase-3.yaml): 20 operaciones nuevas, `PUT …/standings` retirado y roles de cada operación; decisiones en el [README de la API](../05-api/README.md)
 - [x] 10. Flujos de la fase 3: [resultado set a set con recálculo](../06-diagramas/secuencia-resultado.md) y [estados del partido](../06-diagramas/estados-partido.md) al día, [convocatoria y respuesta](../06-diagramas/secuencia-convocatoria.md) y [horario, entrenamientos y pase de lista](../06-diagramas/secuencia-entrenamientos.md), con sus estados
 - [x] 11. [Wireframes de la fase 3](../02-requisitos/wireframes.md#fase-3-resultados-convocatorias-y-entrenamientos): resultado set a set, clasificación con racha, corrección e incomparecencia, historial, convocatoria y respuestas, mi área, horario, pase de lista y asistencia (10 bocetos)
-- [ ] 12. Plan de sprints de la fase 3 y revisión completa (cada historia con su pantalla, su endpoint, sus tablas y su fila en la matriz)
+- [x] 12. [Plan de sprints de la fase 3](sprints-fase-3.md): 6 sprints (18 a 23) y 62 puntos con las tareas técnicas; revisión completa, con el orden de las migraciones ajustado al de los sprints
 
 ## Fase 4: Extras e integraciones
 
