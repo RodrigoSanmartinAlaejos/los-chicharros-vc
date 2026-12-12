@@ -349,7 +349,7 @@ Los 12 pasos de las pautas, ahora para la fase 3. Los pasos 1, 2, 3, 4 y 8 solo 
 - [x] 2. Club ficticio y glosario: revisados el 2026-12-12 (horario de entrenamientos, pase de lista, fecha límite, racha, historial de cambios)
 - [x] 3. Roles y permisos: matriz revisada el 2026-12-12 (convocar a jugadores de otros equipos, sesiones sueltas, racha pública y fin de la clasificación a mano)
 - [x] 4. Casos de uso por rol: revisados el 2026-12-12
-- [ ] 5. Historias de usuario de la fase 3 con criterios de aceptación y prioridad MoSCoW
+- [x] 5. Historias de usuario de la fase 3 con criterios de aceptación y prioridad MoSCoW: [15 historias, 56 puntos](../02-requisitos/historias-fase-3.md)
 - [ ] 6. Requisitos no funcionales: revisar los de la fase 3 (cálculo de la clasificación, historial de cambios) y añadir los que falten
 - [ ] 7. Diccionario de datos de la fase 3 y diagrama ER al día (horario de entrenamientos)
 - [x] 8. Arquitectura: revisada el 2026-12-12 (recálculo de la clasificación e historial de cambios dentro de la transacción del resultado)
