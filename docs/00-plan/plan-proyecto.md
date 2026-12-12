@@ -288,7 +288,7 @@ Sistema habitual en ligas de voleibol:
 | 3-2             | 2                                 | 1                                       |
 | Incomparecencia | 3 (cuenta como 3-0, 25-0 por set) | 0, y se le restan los puntos de sanción |
 
-Orden de desempate: puntos, partidos ganados, cociente de sets (ganados / perdidos), cociente de puntos.
+Orden de desempate, el de las Normas Generales de Competición y el Reglamento de Encuentros y Competiciones de la RFEVB, que la Federación Canaria aplica en lo que su normativa no prevé: puntos, partidos ganados, cociente de sets (ganados / perdidos), cociente de puntos y, si persiste el empate, los dos cocientes calculados solo con los partidos entre los equipos empatados. Si aun así siguen empatados, las federaciones lo resuelven con un partido único: la web los muestra en la misma posición, con el aviso «Empate pendiente de resolver por la federación», ordenados por nombre solo para enseñarlos.
 
 Reglas:
 
@@ -496,6 +496,7 @@ Anoto aquí cada decisión importante, la más reciente arriba.
 
 | Fecha      | Decisión                                                                                                                         | Motivo                                                                                                                                                  |
 |------------|----------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 2026-12-12 | Desempate final de la RFEVB: cocientes entre los empatados y, si persiste, misma posición con aviso                              | Seguir la normativa que aplica la Federación Canaria; el partido único de desempate lo decide la federación, no la web                                  |
 | 2026-12-12 | Racha del equipo pública; asistencia por jugador privada                                                                         | La racha sale de resultados que ya son públicos; la asistencia es un dato personal                                                                      |
 | 2026-12-12 | Convocatoria con fecha límite que pone el entrenador; se puede cambiar la respuesta hasta esa fecha                              | El entrenador necesita saber con tiempo con quién cuenta                                                                                                |
 | 2026-12-12 | El entrenador puede convocar a jugadores de otros equipos del club y ve sus datos de contacto mientras están convocados          | En la cantera es habitual subir jugadores de una categoría inferior                                                                                     |

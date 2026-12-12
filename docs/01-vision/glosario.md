@@ -48,6 +48,7 @@ Términos del dominio del club y su nombre en el código. Cada palabra tiene un 
 | Puntos de sanción | Puntos que se restan a un equipo por incomparecencia | `penaltyPoints` |
 | Cociente de sets | Sets ganados entre sets perdidos; tercer criterio de desempate | Calculado |
 | Cociente de puntos | Puntos ganados entre puntos perdidos, solo con los partidos que tienen puntos por set; cuarto criterio de desempate | Calculado |
+| Enfrentamientos directos | Partidos entre los equipos empatados; sus cocientes de sets y de puntos son el último criterio de desempate. Si aún empatan, comparten posición hasta que la federación lo resuelva | Calculado |
 | Racha | Resultados de los últimos partidos de un equipo (ganado o perdido); es pública | Calculada |
 | Historial de cambios | Registro de quién cambió un resultado, cuándo, y el valor anterior y el nuevo; solo lo consulta el administrador | `AuditLog` |
 

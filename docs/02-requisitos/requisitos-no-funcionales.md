@@ -45,7 +45,7 @@ Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. E
 | Id | Requisito | Medida | Cómo se comprueba | Desde |
 | --- | --- | --- | --- | --- |
 | RNF-45 | Resultado, clasificación e historial a la vez | Guardar, corregir o anular un resultado, recalcular la clasificación y anotar el historial ocurren en una sola transacción: si algo falla, no cambia nada | Test de integración con un fallo provocado en el recálculo (H40) | F3 |
-| RNF-46 | Clasificación reproducible | Recalcular una competición desde cero da exactamente la tabla guardada; con todo empatado, el orden final es por nombre del equipo, para que el resultado no dependa del orden de la base de datos | Tests unitarios de `StandingService` con cada caso del plan y test de integración que regenera y compara (H39) | F3 |
+| RNF-46 | Clasificación reproducible | Recalcular una competición desde cero da exactamente la tabla guardada; los equipos empatados en todos los criterios comparten posición, se muestran por nombre y el resultado nunca depende del orden de la base de datos | Tests unitarios de `StandingService` con cada caso del plan y test de integración que regenera y compara (H39) | F3 |
 | RNF-47 | Historial inalterable | El historial de cambios solo se añade: no hay ruta ni pantalla para editarlo o borrarlo, y se conserva aunque se anonimice a quien hizo el cambio (aparece como «Persona eliminada») | Revisión del contrato y test de integración (H40, H43) | F3 |
 | RNF-48 | Resultados válidos siempre | Ningún resultado guardado incumple las reglas del set (25 o 15 puntos con 2 de diferencia) ni del partido (gana quien llega a 3); la base de datos lo refuerza con `CHECK` donde se puede | Tests unitarios de la validación y de integración con resultados imposibles (H38) | F3 |
 
@@ -127,6 +127,6 @@ Revisada con la primera prueba de k6 (2026-12-06, #125):
 Revisadas al planificar la fase 3 (2026-12-12):
 
 - **RNF-44 a RNF-52:** nuevos, para los resultados, la clasificación calculada, el historial de cambios, la privacidad de la asistencia y las convocatorias, el uso en el pabellón y el horario semanal.
-- **RNF-46:** el plan no decía qué pasa si dos equipos empatan en todos los criterios; se ordenan por nombre para que la tabla sea siempre la misma.
+- **RNF-46:** el plan no decía qué pasa si dos equipos empatan en todos los criterios. Se sigue la RFEVB, que la Federación Canaria aplica en lo que no regula: tras los cuatro criterios, los cocientes de sets y de puntos solo con los partidos entre los empatados; si aún empatan, comparten posición con el aviso «Empate pendiente de resolver por la federación» (el partido único lo organiza la federación) y se muestran por nombre.
 - **RNF-01 y RNF-04:** la clasificación pública con la racha sigue dentro de las mismas medidas; la prueba de k6 de la release ya la incluye.
 - **RNF-12:** cubre también las filas nuevas de la matriz de la fase 3 (`ContractRolesIT` las comprueba desde el contrato).
