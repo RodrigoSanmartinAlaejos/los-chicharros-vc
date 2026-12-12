@@ -1,8 +1,8 @@
 # API REST
 
-Última revisión: 2026-12-08.
+Última revisión: 2026-12-12.
 
-Convenciones de la API y contrato de cada fase. Es el entregable del paso 9 de la planificación. El contrato vigente, con cada ruta, sus parámetros, sus DTOs, sus errores y los roles que pueden usarla, está en [`openapi-fase-2.yaml`](openapi-fase-2.yaml) (OpenAPI 3.1): las rutas de la fase 1 y las de la fase 2. [`openapi-fase-1.yaml`](openapi-fase-1.yaml) se queda como estaba al cerrar la fase 1; `OpenApiIT` lo usa hasta que la primera historia de la fase 2 que añade una ruta lo cambie por el de la fase 2. Se puede abrir en [Swagger Editor](https://editor.swagger.io) pegando el fichero, o con la extensión *OpenAPI (Swagger) Editor* de VS Code. Desde el #90 (T08), la API genera la misma documentación a partir del código con springdoc, en `/swagger-ui` (JSON en `/v3/api-docs`), con solo las rutas que ya existen; `OpenApiIT` comprueba que coinciden con este contrato en etiquetas, resúmenes, seguridad y códigos de respuesta. En `prod` es solo de lectura.
+Convenciones de la API y contrato de cada fase. Es el entregable del paso 9 de la planificación. El contrato vigente, con cada ruta, sus parámetros, sus DTOs, sus errores y los roles que pueden usarla, está en [`openapi-fase-3.yaml`](openapi-fase-3.yaml) (OpenAPI 3.1): las rutas de las fases 1 y 2 y las de la fase 3. [`openapi-fase-1.yaml`](openapi-fase-1.yaml) y [`openapi-fase-2.yaml`](openapi-fase-2.yaml) se quedan como estaban al cerrar su fase; `OpenApiIT` y `ContractRolesIT` usan el de la fase 2 hasta que la primera historia de la fase 3 que añade o cambia una ruta los pase al de la fase 3. Se puede abrir en [Swagger Editor](https://editor.swagger.io) pegando el fichero, o con la extensión *OpenAPI (Swagger) Editor* de VS Code. Desde el #90 (T08), la API genera la misma documentación a partir del código con springdoc, en `/swagger-ui` (JSON en `/v3/api-docs`), con solo las rutas que ya existen; `OpenApiIT` comprueba que coinciden con este contrato en etiquetas, resúmenes, seguridad y códigos de respuesta. En `prod` es solo de lectura.
 
 ## Convenciones
 
@@ -74,6 +74,18 @@ Fuera de `/api/v1` queda `/actuator/health`, que solo devuelve el estado.
 
 Las rutas de la fase 1 no cambian, salvo quién puede usarlas (`x-roles`, según la matriz) y el teléfono, que se añade a las personas (`phone`).
 
+## Rutas de la fase 3
+
+| Área | Rutas |
+| --- | --- |
+| Partidos | `PUT /matches/{id}/result` · `POST /matches/{id}/forfeit` |
+| Convocatorias | `GET, PUT /matches/{id}/call-ups` · `GET /matches/{id}/call-ups/candidates` · `PUT /call-ups/{id}` |
+| Entrenamientos | `GET, POST /teams/{id}/training-schedules` · `PUT, DELETE /training-schedules/{id}` · `GET, POST /teams/{id}/trainings` · `PATCH /trainings/{id}` · `GET, PUT /trainings/{id}/attendance` · `GET /teams/{id}/stats` |
+| Mi cuenta | `GET /me/call-ups`, `/me/trainings`, `/me/attendance` |
+| Historial | `GET /admin/audit-log` |
+
+Cambian: `PATCH /matches/{id}` ya no registra el marcador (solo el estado); `GET /competitions/{id}/standings` se calcula sola y trae puntos de juego, empate sin resolver y racha, y `GET /teams/{id}` también la racha; `MatchResponse` trae los sets y el equipo que no se presentó; `GET /me/export` añade convocatorias y asistencia. Desaparece `PUT /competitions/{id}/standings`. Son 20 operaciones nuevas, 1 retirada y 107 en total.
+
 ## Decisiones
 
 Decisiones tomadas al escribir el contrato que cambian o completan el [plan](../00-plan/plan-proyecto.md); confirmadas el 2026-11-23 y ya llevadas al plan:
@@ -111,3 +123,15 @@ Decisiones del contrato de la fase 2, tomadas al escribirlo (2026-12-05):
 - **Gestionar cuentas** (#190, 2026-12-08): `GET /admin/users` busca con `search` en el email y en el nombre, los apellidos y el nombre completo de la persona (sin distinguir mayúsculas ni tildes) y filtra con `role`; un valor que no se puede convertir, como un rol que no existe, da 400 con `errors` en ese parámetro (vale para toda la API). `PATCH /admin/users/{id}` cambia `email` o `active` (al menos uno); desactivar revoca todas sus sesiones y reactivar no las devuelve. `PUT /admin/users/{id}/roles` sustituye los roles: `GUARDIAN` en la petición da 400 y, si la cuenta ya lo tenía, se conserva; sin ningún rol, 400. Desactivar o quitar el rol al último `ADMIN` activo da 409 (`active` o `roles`); las cuentas de administrador se bloquean mientras se comprueba, para que dos cambios a la vez no dejen el club sin ninguno. Los roles nuevos valen desde el siguiente access token.
 - **Mi perfil** (#193, 2026-12-08): `GET /me` devuelve la cuenta, sus roles y su persona con todos sus datos; `PUT /me` cambia el teléfono y el consentimiento de imagen (el email solo lo cambia el administrador; una cuenta sin persona da 400). `people.phone` (V17) es opcional, vacío se guarda como `null`, sale en `/people` y nunca en las respuestas públicas. `PUT /me/password` pide la actual: equivocada da 400 en `currentPassword` y cuenta como un fallo de login (5 seguidos bloquean también el perfil y envían el aviso de H25). Como la cookie de refresco solo viaja a `/api/v1/auth`, no se puede saber cuál es «esta» sesión: se **borran** todas las de la cuenta (no se revocan, para que el token de otro dispositivo dé un 401 sin disparar la detección de reutilización) y el 204 trae la cookie de una sesión nueva para este navegador. El access token que ya tiene sigue valiendo hasta que caduca.
 - **Panel por rol** (#192, 2026-12-08): cada operación de la fase 1 pide los roles de sus `x-roles` en el contrato (constantes de `security/Roles`): noticias, `COMMUNICATIONS` y `ADMIN` (también para ver borradores con `GET /news?status=draft|all`); personas, equipos, plantillas, competiciones, jornadas y partidos, `COORDINATOR` y `ADMIN`; foto de una persona y escudo de un equipo, además `COMMUNICATIONS`; temporadas, categorías, instalaciones, clasificación a mano y usuarios, solo `ADMIN`. El tesorero no tiene ninguna todavía y el entrenador tendrá «lo suyo» en H33. **El permiso se comprueba antes que el cuerpo**: `security/AuthorizeBeforeBindingInterceptor` evalúa el `@PreAuthorize` antes de leer y validar la petición, así que una cuenta sin permiso recibe siempre 403, nunca los errores de validación de una operación que no puede hacer.
+
+Decisiones del contrato de la fase 3, tomadas al escribirlo (2026-12-12):
+
+- **Un solo `PUT /matches/{id}/result` para registrar y corregir**, en lugar del `POST` del plan: guardar el mismo resultado dos veces deja lo mismo, y quién puede usarlo depende de si el partido ya tenía resultado (el entrenador solo la primera vez, en partidos de sus equipos ya empezados; corregir, solo coordinador y administrador). El marcador sale de `sets`, obligatorios si juega un equipo del club; entre rivales basta `homeSets` y `awaySets`. Los errores de un set llegan en `sets[n]`.
+- **La incomparecencia, aparte** (`POST /matches/{id}/forfeit`), porque solo la registran el coordinador y el administrador y no lleva sets: los pone el servicio (25-0).
+- **La convocatoria se sustituye entera** (`PUT /matches/{id}/call-ups`) con el equipo, la fecha límite y la lista de personas; así añadir y quitar convocados es una sola operación. Quien sigue en la lista conserva su respuesta.
+- **Responder es `PUT /call-ups/{id}`** con solo `x-own-roles` (socio y tutor): no hay nadie que pueda responder por otro, ni el administrador. Lo ajeno da 404 y responder después de la fecha límite, 409 con la fecha.
+- **Candidatos a la convocatoria en su propia ruta** (`GET /matches/{id}/call-ups/candidates`), porque el entrenador no puede usar `GET /people` (da teléfonos de todo el club) y solo necesita a los jugadores de la temporada.
+- **El teléfono de un convocado de otro equipo llega a `null`** en cuanto empieza el partido (RNF-50), en lugar de quitar la fila: la respuesta sigue contando.
+- **Horario y sesiones separados:** el horario se edita en `/teams/{id}/training-schedules` y `/training-schedules/{id}`, y las sesiones que genera en `/teams/{id}/trainings` y `/trainings/{id}`. La hora del horario es un texto `HH:mm` en hora de Canarias; el inicio de una sesión, un instante en UTC (RNF-52).
+- **Pasar lista sustituye la lista entera** (`PUT /trainings/{id}/attendance`): el formulario siempre envía toda la plantilla. Antes del día del entrenamiento o en uno cancelado da 409; una sesión con lista pasada no se mueve (409).
+- **El historial devuelve el resultado anterior y el nuevo como objetos** (`MatchResultSnapshot`) y el nombre de quien lo cambió ya resuelto, para no exponer ids de cuentas.

@@ -29,7 +29,7 @@ Toda la documentación del club vive aquí, en Markdown, y se cambia con un PR c
 | [Diccionario de datos de la fase 3](04-datos/diccionario-fase-3.md) | Tablas nuevas y cambiadas de la fase 3 (sets, historial de cambios, convocatorias, horario, entrenamientos y asistencia; clasificación calculada) |
 | [Datos de ejemplo](04-datos/datos-ejemplo.md) | Temporada 2026-27 ficticia en CSV (equipos, personas, partidos, clasificación y noticias), su generador y sus reglas |
 | [Imágenes de ejemplo](assets/imagenes/README.md) | Ilustraciones propias para portada, equipos, personas y noticias, con su licencia |
-| [API REST](05-api/README.md) | Convenciones, errores y contrato OpenAPI de la fase 1 |
+| [API REST](05-api/README.md) | Convenciones, errores y contrato OpenAPI vigente (hasta la fase 3) |
 | [Reglas técnicas](07-desarrollo/reglas-tecnicas.md) | Cómo se escribe el código, entornos, ramas y bases de datos |
 | [Decisiones de arquitectura (ADR)](adr/README.md) | Por qué se tomó cada decisión técnica importante |
 | [Guía de tests](07-desarrollo/guia-tests.md) | Cómo se escriben y se ejecutan los tests: unitarios, integración, seguridad, frontend, E2E, smoke y rendimiento |

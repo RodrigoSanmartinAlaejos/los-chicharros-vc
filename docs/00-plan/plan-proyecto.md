@@ -314,11 +314,14 @@ La clasificación deja de ser una tabla que se edita: pasa a calcularse en un `S
 
 | Método | Ruta                                            | Acceso                                     |
 |--------|-------------------------------------------------|--------------------------------------------|
-| POST   | `/api/v1/matches/{id}/call-ups`                 | Entrenador del equipo, coordinador o admin |
+| PUT    | `/api/v1/matches/{id}/call-ups`                 | Entrenador del equipo, coordinador o admin |
 | PUT    | `/api/v1/call-ups/{id}`                         | El jugador convocado o su tutor            |
-| POST   | `/api/v1/matches/{id}/result`                   | Entrenador del equipo, coordinador o admin |
-| CRUD   | `/api/v1/teams/{id}/trainings`                  | Entrenador del equipo, coordinador o admin |
-| PUT    | `/api/v1/trainings/{id}/attendance`             | Entrenador del equipo, coordinador o admin |
+| PUT    | `/api/v1/matches/{id}/result`                   | Entrenador del equipo (solo la primera vez), coordinador o admin |
+| POST   | `/api/v1/matches/{id}/forfeit`                  | Coordinador o admin |
+| CRUD   | `/api/v1/teams/{id}/training-schedules`         | Entrenador del equipo, coordinador o admin |
+| GET, POST, PATCH | `/api/v1/teams/{id}/trainings`, `/api/v1/trainings/{id}` | Entrenador del equipo, coordinador o admin |
+| GET, PUT | `/api/v1/trainings/{id}/attendance`           | Entrenador del equipo, coordinador o admin |
+| GET    | `/api/v1/me/call-ups`, `/api/v1/me/trainings`, `/api/v1/me/attendance` | Autenticado (lo suyo y lo de sus menores) |
 | GET    | `/api/v1/teams/{id}/stats`                      | Entrenador del equipo, coordinador o admin (la racha es pública y va también en el equipo y la clasificación) |
 | GET    | `/api/v1/admin/audit-log?entityType=&entityId=` | Admin                                      |
 
@@ -353,7 +356,7 @@ Los 12 pasos de las pautas, ahora para la fase 3. Los pasos 1, 2, 3, 4 y 8 solo 
 - [x] 6. Requisitos no funcionales: revisados el 2026-12-12 (RNF-44 a RNF-52 nuevos: resultados, clasificación reproducible, historial inalterable, privacidad de la asistencia, uso en el pabellón y cambio de hora)
 - [x] 7. [Diccionario de datos de la fase 3](../04-datos/diccionario-fase-3.md): 6 tablas nuevas y 2 cambiadas; diagrama ER al día (horario, equipo de la convocatoria e incomparecencia)
 - [x] 8. Arquitectura: revisada el 2026-12-12 (recálculo de la clasificación e historial de cambios dentro de la transacción del resultado)
-- [ ] 9. Contrato OpenAPI de la fase 3
+- [x] 9. [Contrato OpenAPI de la fase 3](../05-api/openapi-fase-3.yaml): 20 operaciones nuevas, `PUT …/standings` retirado y roles de cada operación; decisiones en el [README de la API](../05-api/README.md)
 - [ ] 10. Flujos de la fase 3: resultado set a set con recálculo, convocatoria y respuesta, y estados de una convocatoria
 - [ ] 11. Wireframes: resultado set a set, convocatoria, respuesta del socio o tutor, horario y pase de lista, estadísticas e historial
 - [ ] 12. Plan de sprints de la fase 3 y revisión completa (cada historia con su pantalla, su endpoint, sus tablas y su fila en la matriz)
