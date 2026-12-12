@@ -1,6 +1,6 @@
 # Matriz de permisos: rol × acción
 
-Última revisión: 2026-12-05 (primera versión: 2026-11-10). Es el entregable del paso 3 de la fase de planificación.
+Última revisión: 2026-12-12 (primera versión: 2026-11-10). Es el entregable del paso 3 de la fase de planificación.
 
 Esta matriz es la referencia de autorización del proyecto: cada fila acaba siendo una regla `@PreAuthorize`, una comprobación de propiedad en el servicio y un test de seguridad (401/403). Si una tabla de endpoints del [plan](../00-plan/plan-proyecto.md) dice otra cosa, manda esta matriz.
 
@@ -27,6 +27,7 @@ Reglas generales:
 | Acción | Fase | Vis | Soc | Tut | Ent | Coo | Com | Tes | Adm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ver noticias, equipos, calendario, clasificación y páginas del club | 1 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Ver la racha de un equipo (en su página y en la clasificación) | 3 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Suscribirse al calendario iCal de un equipo | 4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 
 ## Noticias y avisos
@@ -59,23 +60,26 @@ Reglas generales:
 | Crear y editar competiciones y jornadas | 1 | — | — | — | — | ✔ | — | — | ✔ |
 | Crear, editar y borrar partidos | 1 | — | — | — | — | ✔ | — | — | ✔ |
 | Aplazar o cancelar un partido | 1 | — | — | — | — | ✔ | — | — | ✔ |
-| Introducir el marcador de sets de un partido (3-1), sin puntos por set | 1 | — | — | — | — | ✔ | — | — | ✔ |
+| Introducir el marcador de sets de un partido (3-1), sin puntos por set (desde la fase 3, solo en partidos entre rivales) | 1 | — | — | — | — | ✔ | — | — | ✔ |
 | Introducir el resultado set a set, con validación y recálculo de la clasificación | 3 | — | — | — | ● | ✔ | — | — | ✔ |
 | Corregir un resultado ya finalizado | 3 | — | — | — | — | ✔ | — | — | ✔ |
 | Registrar una incomparecencia | 3 | — | — | — | — | ✔ | — | — | ✔ |
 | Introducir resultados de partidos entre rivales | 3 | — | — | — | — | ✔ | — | — | ✔ |
-| Editar la clasificación a mano (solo hasta la fase 3) | 1 | — | — | — | — | — | — | — | ✔ |
+| Editar la clasificación a mano (se retira en la fase 3: se calcula sola) | 1 | — | — | — | — | — | — | — | ✔ |
 
 ## Convocatorias y entrenamientos
 
 | Acción | Fase | Vis | Soc | Tut | Ent | Coo | Com | Tes | Adm |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Convocar jugadores a un partido | 3 | — | — | — | ● | ✔ | — | — | ✔ |
-| Responder a una convocatoria | 3 | — | ● | ● | — | — | — | — | — |
+| Convocar jugadores a un partido, con fecha límite para responder | 3 | — | — | — | ● | ✔ | — | — | ✔ |
+| Convocar a jugadores de otros equipos del club para un partido de su equipo | 3 | — | — | — | ● | ✔ | — | — | ✔ |
+| Ver los datos de contacto de un jugador de otro equipo mientras está convocado con el suyo | 3 | — | — | — | ● | ✔ | — | — | ✔ |
+| Responder a una convocatoria o cambiar la respuesta hasta la fecha límite | 3 | — | ● | ● | — | — | — | — | — |
 | Ver las respuestas de una convocatoria | 3 | — | — | — | ● | ✔ | — | — | ✔ |
-| Gestionar el horario de entrenamientos | 3 | — | — | — | ● | ✔ | — | — | ✔ |
+| Gestionar el horario semanal de entrenamientos | 3 | — | — | — | ● | ✔ | — | — | ✔ |
+| Mover o cancelar un entrenamiento suelto | 3 | — | — | — | ● | ✔ | — | — | ✔ |
 | Pasar lista en un entrenamiento | 3 | — | — | — | ● | ✔ | — | — | ✔ |
-| Ver estadísticas de asistencia del equipo | 3 | — | — | — | ● | ✔ | — | — | ✔ |
+| Ver estadísticas de asistencia del equipo y de cada jugador | 3 | — | — | — | ● | ✔ | — | — | ✔ |
 | Ver su propia asistencia y convocatorias | 3 | — | ● | ● | — | — | — | — | — |
 
 ## Perfil y menores
@@ -134,3 +138,11 @@ Revisadas al planificar la fase 2 (2026-12-05):
 - **Aceptar una invitación y recuperar la contraseña** se hacen sin sesión, con el enlace del email; por eso las rutas son públicas, pero solo sirven a quien tiene el token.
 - **El aviso de intentos fallidos** llega al email de la cuenta atacada, no al administrador.
 - **`staging` usa la misma matriz** que `prod`, con sus propios usuarios de prueba.
+
+Revisadas al planificar la fase 3 (2026-12-12):
+
+- **El entrenador puede convocar a jugadores de otros equipos del club** para un partido de su equipo (habitual en la cantera). Mientras están convocados, los ve en la convocatoria con sus datos de contacto (y los de sus tutores, si son menores); no los ve en su plantilla ni puede editar sus datos deportivos.
+- **La fecha límite de una convocatoria la pone el entrenador**; hasta entonces el jugador o su tutor puede responder y cambiar la respuesta. El entrenador no responde por ellos.
+- **La racha del equipo es pública**, porque sale de resultados públicos; **la asistencia es privada** (entrenador del equipo, coordinador y admin; cada jugador o su tutor ve la suya).
+- **El entrenador gestiona el horario y las sesiones** de sus equipos; el coordinador y el admin, de todos.
+- **La clasificación deja de editarse a mano**: se calcula a partir de los partidos y nadie la cambia directamente.

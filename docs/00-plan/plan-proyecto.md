@@ -270,12 +270,13 @@ Los 12 pasos de las pautas, ahora para la fase 2. Los pasos 1, 2, 3, 4 y 8 se hi
 
 ### Qué incluye
 
-- **Convocatorias:** el entrenador convoca jugadores para un partido y cada uno (o su tutor) responde «asisto» o «no asisto»
-- **Entrenamientos:** horario semanal por equipo y pase de lista con estadísticas de asistencia
+- **Convocatorias:** el entrenador convoca para un partido a jugadores de su plantilla o de otros equipos del club, con una fecha límite; cada uno (o su tutor) responde «asisto» o «no asisto» y puede cambiar su respuesta hasta esa fecha
+- **Entrenamientos:** horario semanal por equipo (días, hora, duración e instalación) que genera las sesiones de la temporada; una sesión suelta se puede mover o cancelar. Pase de lista con estadísticas de asistencia
 - **Resultados set a set:** el entrenador, el coordinador o el admin introduce los puntos de cada set
 - **Clasificación automática:** se recalcula al guardar o corregir un resultado
 - **Historial de cambios:** queda registrado quién cambió un resultado, con el valor anterior y el nuevo
-- **Estadísticas básicas:** racha del equipo, porcentaje de asistencia por jugador
+- **Estadísticas básicas:** racha del equipo (pública, en su página y en la clasificación) y porcentaje de asistencia por jugador (privado: entrenador del equipo, coordinador y admin)
+- **Fin de la clasificación a mano:** el administrador deja de editarla; se calcula siempre a partir de los partidos
 
 ### Cálculo de la clasificación
 
@@ -300,13 +301,14 @@ La clasificación deja de ser una tabla que se edita: pasa a calcularse en un `S
 
 ### Modelo de datos
 
-| Entidad                           | Campos principales                                          | Relaciones                      |
-|-----------------------------------|-------------------------------------------------------------|---------------------------------|
-| `MatchSet` (set)                  | number, homePoints, awayPoints                              | N:1 Match                       |
-| `CallUp` (convocatoria)           | response (PENDING, ATTENDING, NOT_ATTENDING), comment       | N:1 Match, N:1 Person           |
-| `TrainingSession` (entrenamiento) | startsAt, durationMinutes                                   | N:1 Team, N:1 Venue             |
-| `Attendance` (asistencia)         | present, absenceReason                                      | N:1 TrainingSession, N:1 Person |
-| `AuditLog` (historial)            | entityType, entityId, action, oldValue, newValue, changedAt | N:1 changedBy (User)            |
+| Entidad                           | Campos principales                                               | Relaciones                                           |
+|-----------------------------------|------------------------------------------------------------------|------------------------------------------------------|
+| `MatchSet` (set)                  | number, homePoints, awayPoints                                   | N:1 Match                                            |
+| `CallUp` (convocatoria)           | response (PENDING, ATTENDING, NOT_ATTENDING), comment, respondBy | N:1 Match, N:1 Person                                |
+| `TrainingSchedule` (horario)      | dayOfWeek, startTime, durationMinutes                            | N:1 Team, N:1 Venue                                  |
+| `TrainingSession` (entrenamiento) | startsAt, durationMinutes, cancelled                             | N:1 Team, N:1 Venue, N:1 TrainingSchedule (opcional) |
+| `Attendance` (asistencia)         | present, absenceReason                                           | N:1 TrainingSession, N:1 Person                      |
+| `AuditLog` (historial)            | entityType, entityId, action, oldValue, newValue, changedAt      | N:1 changedBy (User)                                 |
 
 ### Endpoints REST
 
@@ -317,7 +319,7 @@ La clasificación deja de ser una tabla que se edita: pasa a calcularse en un `S
 | POST   | `/api/v1/matches/{id}/result`                   | Entrenador del equipo, coordinador o admin |
 | CRUD   | `/api/v1/teams/{id}/trainings`                  | Entrenador del equipo, coordinador o admin |
 | PUT    | `/api/v1/trainings/{id}/attendance`             | Entrenador del equipo, coordinador o admin |
-| GET    | `/api/v1/teams/{id}/stats`                      | Entrenador del equipo, coordinador o admin |
+| GET    | `/api/v1/teams/{id}/stats`                      | Entrenador del equipo, coordinador o admin (la racha es pública y va también en el equipo y la clasificación) |
 | GET    | `/api/v1/admin/audit-log?entityType=&entityId=` | Admin                                      |
 
 ### Tareas
@@ -328,13 +330,33 @@ La clasificación deja de ser una tabla que se edita: pasa a calcularse en un `S
 - [ ] `StandingService` con tests unitarios para cada caso (3-0, 3-2, empates, incomparecencia, partidos sin puntos por set)
 - [ ] Recalcular la clasificación al corregir un resultado
 - [ ] `AuditLog` en resultados
-- [ ] Convocatorias y respuestas, también por el tutor de un menor
+- [ ] Retirar la edición a mano de la clasificación y recalcular la de los datos ya guardados
+- [ ] Convocatorias con fecha límite, también de jugadores de otros equipos del club, y respuestas, también por el tutor de un menor
+- [ ] Horario semanal de entrenamientos que genera las sesiones; mover o cancelar una sesión suelta
 - [ ] Pase de lista y estadísticas de asistencia
+- [ ] Racha del equipo en su página pública y en la clasificación
 - [ ] Frontend: formulario de resultado set a set
 - [ ] Frontend: convocatoria en el área del entrenador y respuesta en el área del socio
 - [ ] E2E con Playwright: introducir un resultado y ver la clasificación; responder una convocatoria
 
 **Criterio de salida:** al introducir un resultado, la clasificación pública cambia sola y los tests del cálculo pasan.
+
+### Planificación de la fase 3
+
+Los 12 pasos de las pautas, ahora para la fase 3. Los pasos 1, 2, 3, 4 y 8 solo se revisan.
+
+- [x] 1. Visión y alcance: revisada el 2026-12-12 (historial de cambios y estadísticas en el alcance de la v0.3.0)
+- [x] 2. Club ficticio y glosario: revisados el 2026-12-12 (horario de entrenamientos, pase de lista, fecha límite, racha, historial de cambios)
+- [x] 3. Roles y permisos: matriz revisada el 2026-12-12 (convocar a jugadores de otros equipos, sesiones sueltas, racha pública y fin de la clasificación a mano)
+- [x] 4. Casos de uso por rol: revisados el 2026-12-12
+- [ ] 5. Historias de usuario de la fase 3 con criterios de aceptación y prioridad MoSCoW
+- [ ] 6. Requisitos no funcionales: revisar los de la fase 3 (cálculo de la clasificación, historial de cambios) y añadir los que falten
+- [ ] 7. Diccionario de datos de la fase 3 y diagrama ER al día (horario de entrenamientos)
+- [x] 8. Arquitectura: revisada el 2026-12-12 (recálculo de la clasificación e historial de cambios dentro de la transacción del resultado)
+- [ ] 9. Contrato OpenAPI de la fase 3
+- [ ] 10. Flujos de la fase 3: resultado set a set con recálculo, convocatoria y respuesta, y estados de una convocatoria
+- [ ] 11. Wireframes: resultado set a set, convocatoria, respuesta del socio o tutor, horario y pase de lista, estadísticas e historial
+- [ ] 12. Plan de sprints de la fase 3 y revisión completa (cada historia con su pantalla, su endpoint, sus tablas y su fila en la matriz)
 
 ## Fase 4: Extras e integraciones
 
@@ -474,6 +496,10 @@ Anoto aquí cada decisión importante, la más reciente arriba.
 
 | Fecha      | Decisión                                                                                                                         | Motivo                                                                                                                                                  |
 |------------|----------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 2026-12-12 | Racha del equipo pública; asistencia por jugador privada                                                                         | La racha sale de resultados que ya son públicos; la asistencia es un dato personal                                                                      |
+| 2026-12-12 | Convocatoria con fecha límite que pone el entrenador; se puede cambiar la respuesta hasta esa fecha                              | El entrenador necesita saber con tiempo con quién cuenta                                                                                                |
+| 2026-12-12 | El entrenador puede convocar a jugadores de otros equipos del club y ve sus datos de contacto mientras están convocados          | En la cantera es habitual subir jugadores de una categoría inferior                                                                                     |
+| 2026-12-12 | Entrenamientos con horario semanal que genera las sesiones; una sesión suelta se mueve o se cancela                              | Evita crear cada entrenamiento a mano y permite pasar lista en cada sesión                                                                              |
 | 2026-11-22 | Smoke tras cada despliegue y rendimiento con k6 contra `staging` antes de cada release                                           | Comprobar que cada despliegue está vivo y detectar regresiones de rendimiento sin cargar `prod` ni gastar la cuota gratuita                             |
 | 2026-11-23 | Spring Boot 4.2 (desde 4.1.2) | La 4.2.0 ya es estable; mejor subir antes de escribir código de negocio |
 | 2026-11-23 | Contrato OpenAPI de la fase 1: `GET /news/by-slug/{slug}`, `GET /news/{id}`, `GET /competitions`, `GET /matches/{id}`, `/matches` paginado, 20 por página e imágenes de 5 MB | OpenAPI no admite `/news/{slug}` y `/news/{id}` a la vez, y editar por slug es frágil; detalle en `docs/05-api/README.md` |

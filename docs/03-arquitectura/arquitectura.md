@@ -1,6 +1,6 @@
 # Arquitectura
 
-Última revisión: 2026-12-05.
+Última revisión: 2026-12-12.
 
 Cómo está montada la web: con quién se relaciona, de qué piezas se compone y cómo se organiza el backend por dentro. Es el entregable del paso 8 de la planificación, con diagramas C4 de contexto y de contenedores. Las decisiones de fondo están en los [ADR](../adr/README.md) y las reglas de cada pieza en las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md).
 
@@ -101,6 +101,7 @@ Reglas que se ven en el diagrama:
 - El controlador no tiene lógica ni toca repositorios.
 - Los servicios externos se usan siempre a través de una interfaz (`ImageStorage`, `EmailSender`) cuya implementación elige el perfil de Spring.
 - Los errores se convierten en `ProblemDetail` en un único sitio.
+- Desde la fase 3, guardar o corregir un resultado recalcula la clasificación de su competición (`StandingService`) y anota el cambio en el historial (`AuditLog`, en `common/audit`) dentro de la misma transacción: o se guarda todo o nada. La tabla `standings` pasa a ser una caché que se puede regenerar a partir de los partidos.
 
 ## Estructura del frontend
 
