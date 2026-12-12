@@ -1,6 +1,6 @@
 # Requisitos no funcionales
 
-Última revisión: 2026-12-06.
+Última revisión: 2026-12-12.
 
 Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. Es el entregable del paso 6 de la planificación y vale para todo el proyecto; la columna «Desde» indica la fase en la que empieza a exigirse. El detalle técnico de cada regla está en las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md) y el de las pruebas en la [guía de tests](../07-desarrollo/guia-tests.md).
 
@@ -13,6 +13,7 @@ Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. E
 | RNF-03 | Arranque en frío aceptable | La primera visita tras estar dormida carga en menos de 2 minutos | Monitor de caídas (`monitor-prod.yml`, 120 s de espera) | F1 |
 | RNF-04 | Páginas ligeras en móvil | Puntuación de rendimiento de Lighthouse (móvil) de al menos 80 en portada, noticias y clasificación | Lighthouse en Chrome, antes de cada release | F1 |
 | RNF-05 | API dentro de la memoria del plan gratuito | Menos del 80 % de 512 MB (unos 410 MB) en uso normal | Línea `Memoria:` del log de la API tras cada despliegue (el panel gratuito de Render no enseña la gráfica) | F1 |
+| RNF-44 | Guardar un resultado es rápido | Guardar o corregir un resultado responde en menos de 1 s en `staging`, con el recálculo de la clasificación incluido, en una liga de 8 equipos con todas sus jornadas jugadas | Prueba en `staging` antes de la release (tiempo de la petición en las herramientas del navegador) | F3 |
 
 ## Disponibilidad y copias
 
@@ -39,6 +40,15 @@ Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. E
 | RNF-39 | Contraseñas de todas las cuentas | 12 caracteres o más; cambiarla o recuperarla cierra las demás sesiones | Tests de integración (H23, H24, H29) | F2 |
 | RNF-40 | Lo propio se comprueba en el servicio | Un entrenador o un tutor que pide un equipo o un menor que no es suyo recibe 403 o 404, aunque tenga el rol | Tests de integración (H32, H33, H34) | F2 |
 
+## Resultados y clasificación
+
+| Id | Requisito | Medida | Cómo se comprueba | Desde |
+| --- | --- | --- | --- | --- |
+| RNF-45 | Resultado, clasificación e historial a la vez | Guardar, corregir o anular un resultado, recalcular la clasificación y anotar el historial ocurren en una sola transacción: si algo falla, no cambia nada | Test de integración con un fallo provocado en el recálculo (H40) | F3 |
+| RNF-46 | Clasificación reproducible | Recalcular una competición desde cero da exactamente la tabla guardada; con todo empatado, el orden final es por nombre del equipo, para que el resultado no dependa del orden de la base de datos | Tests unitarios de `StandingService` con cada caso del plan y test de integración que regenera y compara (H39) | F3 |
+| RNF-47 | Historial inalterable | El historial de cambios solo se añade: no hay ruta ni pantalla para editarlo o borrarlo, y se conserva aunque se anonimice a quien hizo el cambio (aparece como «Persona eliminada») | Revisión del contrato y test de integración (H40, H43) | F3 |
+| RNF-48 | Resultados válidos siempre | Ningún resultado guardado incumple las reglas del set (25 o 15 puntos con 2 de diferencia) ni del partido (gana quien llega a 3); la base de datos lo refuerza con `CHECK` donde se puede | Tests unitarios de la validación y de integración con resultados imposibles (H38) | F3 |
+
 ## Emails
 
 | Id | Requisito | Medida | Cómo se comprueba | Desde |
@@ -56,6 +66,8 @@ Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. E
 | RNF-19 | Menores sin cuenta | Un menor nunca tiene `User`; lo gestiona su tutor | Restricción en el modelo ([ADR-003](../adr/003-person-user-split.md)) | F2 |
 | RNF-20 | Derecho de acceso y supresión | Exportar los datos de una persona y anonimizarla en menos de 30 días desde la petición | Funcionalidad de la fase 2 y su test | F2 |
 | RNF-21 | Logs sin datos personales | Ni contraseñas, ni tokens, ni datos de personas en logs ni en Sentry | Revisión de código | F1 |
+| RNF-49 | Asistencia y convocatorias privadas | La asistencia, el motivo de una ausencia y la respuesta a una convocatoria solo los ven el entrenador del equipo, el coordinador, el administrador y la propia persona o su tutor; nunca la parte pública, el tesorero ni los compañeros. El motivo de ausencia es opcional, de 100 caracteres como mucho, y el formulario pide no escribir datos médicos | Tests de los DTOs y de integración por rol (H46, H49, H50, H51) | F3 |
+| RNF-50 | Contacto de convocados de otros equipos solo mientras dura | El entrenador ve el teléfono de un jugador de otro equipo (o de sus tutores) solo desde que lo convoca hasta que se juega el partido | Test de integración (H46) | F3 |
 | RNF-22 | Información legal | Páginas de privacidad, aviso legal y cookies enlazadas en el pie | H08 | F1 |
 
 ## Accesibilidad
@@ -65,6 +77,7 @@ Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. E
 | RNF-23 | Nivel WCAG 2.1 AA | Contraste de al menos 4,5:1 en texto y 3:1 en elementos de interfaz ([paleta](paleta-colores.md)) | Paleta comprobada y Lighthouse | F1 |
 | RNF-24 | Uso con teclado | Todo se puede usar con teclado, con el foco siempre visible | Prueba manual en cada pantalla nueva | F1 |
 | RNF-25 | Puntuación de accesibilidad | Lighthouse (accesibilidad) de al menos 95 en las páginas públicas | Lighthouse antes de cada release | F1 |
+| RNF-51 | Pase de lista y resultado en el pabellón | El pase de lista, la convocatoria y el formulario de sets se completan desde un móvil de 360 px, con zonas táctiles de al menos 44 × 44 px y sin teclear más que los puntos de cada set | Prueba manual en móvil y E2E a 390 px | F3 |
 | RNF-26 | Plantillas accesibles | Sin errores de `templateAccessibility` de angular-eslint | `frontend-lint` en la CI | F0 |
 
 ## Compatibilidad
@@ -74,6 +87,7 @@ Cómo de bien tiene que funcionar la web, con medidas que se puedan comprobar. E
 | RNF-27 | Navegadores | Las dos últimas versiones de Chrome, Edge, Firefox y Safari, y Chrome y Safari en móvil | Prueba manual antes de cada release | F1 |
 | RNF-28 | Móvil primero | Todo se ve y se usa bien desde 360 px de ancho, sin desplazamiento horizontal | Herramientas de desarrollo y E2E | F1 |
 | RNF-29 | Hora local | Las fechas se guardan en UTC y se muestran en la hora local, también en las páginas renderizadas en el servidor | Test de componentes | F1 |
+| RNF-52 | Horario estable con el cambio de hora | El horario semanal se guarda en hora de Canarias (`Atlantic/Canary`): un entrenamiento de las 18:00 sigue a las 18:00 después del cambio de hora; la fecha límite de una convocatoria se cumple a la hora que puso el entrenador | Tests unitarios de la generación de sesiones con fechas a los dos lados del cambio de hora (H47) y de la fecha límite (H45) | F3 |
 
 ## SEO
 
@@ -109,3 +123,10 @@ Revisadas al planificar la fase 2 (2026-12-05):
 Revisada con la primera prueba de k6 (2026-12-06, #125):
 
 - **RNF-01:** 5 usuarios simultáneos en lugar de 20. Con 20, los servicios gratuitos de Render (0,1 CPU cada uno) se saturaban: sin errores, pero con un p95 de 1,7 s en la API y de 4 s en las páginas. Con 5, la prueba sigue midiendo la rapidez con una carga propia de un club pequeño, y gasta menos horas de Render y cuota de TiDB.
+
+Revisadas al planificar la fase 3 (2026-12-12):
+
+- **RNF-44 a RNF-52:** nuevos, para los resultados, la clasificación calculada, el historial de cambios, la privacidad de la asistencia y las convocatorias, el uso en el pabellón y el horario semanal.
+- **RNF-46:** el plan no decía qué pasa si dos equipos empatan en todos los criterios; se ordenan por nombre para que la tabla sea siempre la misma.
+- **RNF-01 y RNF-04:** la clasificación pública con la racha sigue dentro de las mismas medidas; la prueba de k6 de la release ya la incluye.
+- **RNF-12:** cubre también las filas nuevas de la matriz de la fase 3 (`ContractRolesIT` las comprueba desde el contrato).
