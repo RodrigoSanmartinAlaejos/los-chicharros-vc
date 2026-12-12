@@ -304,7 +304,7 @@ La clasificación deja de ser una tabla que se edita: pasa a calcularse en un `S
 | Entidad                           | Campos principales                                               | Relaciones                                           |
 |-----------------------------------|------------------------------------------------------------------|------------------------------------------------------|
 | `MatchSet` (set)                  | number, homePoints, awayPoints                                   | N:1 Match                                            |
-| `CallUp` (convocatoria)           | response (PENDING, ATTENDING, NOT_ATTENDING), comment, respondBy | N:1 Match, N:1 Person                                |
+| `CallUp` (convocatoria)           | response (PENDING, ATTENDING, NOT_ATTENDING), comment, respondBy | N:1 Match, N:1 Team, N:1 Person                      |
 | `TrainingSchedule` (horario)      | dayOfWeek, startTime, durationMinutes                            | N:1 Team, N:1 Venue                                  |
 | `TrainingSession` (entrenamiento) | startsAt, durationMinutes, cancelled                             | N:1 Team, N:1 Venue, N:1 TrainingSchedule (opcional) |
 | `Attendance` (asistencia)         | present, absenceReason                                           | N:1 TrainingSession, N:1 Person                      |
@@ -351,7 +351,7 @@ Los 12 pasos de las pautas, ahora para la fase 3. Los pasos 1, 2, 3, 4 y 8 solo 
 - [x] 4. Casos de uso por rol: revisados el 2026-12-12
 - [x] 5. Historias de usuario de la fase 3 con criterios de aceptación y prioridad MoSCoW: [15 historias, 56 puntos](../02-requisitos/historias-fase-3.md)
 - [x] 6. Requisitos no funcionales: revisados el 2026-12-12 (RNF-44 a RNF-52 nuevos: resultados, clasificación reproducible, historial inalterable, privacidad de la asistencia, uso en el pabellón y cambio de hora)
-- [ ] 7. Diccionario de datos de la fase 3 y diagrama ER al día (horario de entrenamientos)
+- [x] 7. [Diccionario de datos de la fase 3](../04-datos/diccionario-fase-3.md): 6 tablas nuevas y 2 cambiadas; diagrama ER al día (horario, equipo de la convocatoria e incomparecencia)
 - [x] 8. Arquitectura: revisada el 2026-12-12 (recálculo de la clasificación e historial de cambios dentro de la transacción del resultado)
 - [ ] 9. Contrato OpenAPI de la fase 3
 - [ ] 10. Flujos de la fase 3: resultado set a set con recálculo, convocatoria y respuesta, y estados de una convocatoria
