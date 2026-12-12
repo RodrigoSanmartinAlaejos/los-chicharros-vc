@@ -81,6 +81,7 @@ Reglas generales:
 | Pasar lista en un entrenamiento | 3 | — | — | — | ● | ✔ | — | — | ✔ |
 | Ver estadísticas de asistencia del equipo y de cada jugador | 3 | — | — | — | ● | ✔ | — | — | ✔ |
 | Ver su propia asistencia y convocatorias | 3 | — | ● | ● | — | — | — | — | — |
+| Ver los próximos entrenamientos de sus equipos o los de sus menores | 3 | — | ● | ● | ● | ✔ | — | — | ✔ |
 
 ## Perfil y menores
 
