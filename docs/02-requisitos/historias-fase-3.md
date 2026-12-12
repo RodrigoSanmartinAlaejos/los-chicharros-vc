@@ -198,7 +198,7 @@ Como **entrenador** quiero **marcar quién vino a cada entrenamiento y por qué 
 
 **Criterios de aceptación**
 
-- **Dado** que hoy hay entrenamiento, **cuando** marco a 11 presentes y a 1 ausente con el motivo «lesión», **entonces** queda guardado y la sesión aparece como «lista pasada».
+- **Dado** que hoy hay entrenamiento, **cuando** marco a 11 presentes y a 1 ausente con el motivo «viaje familiar», **entonces** queda guardado y la sesión aparece como «lista pasada».
 - **Dado** que me equivoqué ayer, **cuando** corrijo una ausencia, **entonces** se guarda la corrección.
 - **Dado** que el entrenamiento es de la semana que viene o está cancelado, **cuando** intento pasar lista, **entonces** veo que no se puede.
 
