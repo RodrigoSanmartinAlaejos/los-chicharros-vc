@@ -10,6 +10,7 @@ Toda la documentación del club vive aquí, en Markdown, y se cambia con un PR c
 | [Pautas del proyecto](00-plan/pautas-proyecto.md) | Cómo se trabaja: issues, ramas, PRs, documentación y Definition of Done |
 | [Plan de sprints de la fase 1](00-plan/sprints-fase-1.md) | Capacidad, sprints con su objetivo y puntos, y tareas técnicas |
 | [Plan de sprints de la fase 2](00-plan/sprints-fase-2.md) | Sprints 11 a 17, tareas técnicas T16-T21 y revisión completa de la fase 2 |
+| [Plan de sprints de la fase 3](00-plan/sprints-fase-3.md) | Sprints 18 a 23, tareas técnicas T22-T23 y revisión completa de la fase 3 |
 | [Visión y alcance](01-vision/vision.md) | Problema, objetivos, usuarios, alcance por fases y criterios de éxito |
 | [Ficha del club](01-vision/club.md) | Datos del club ficticio, escudo, pabellones, categorías, competiciones y rivales de ejemplo |
 | [Glosario](01-vision/glosario.md) | Términos del dominio y su nombre en el código |
