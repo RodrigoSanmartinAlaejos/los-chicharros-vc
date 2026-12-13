@@ -7,7 +7,6 @@ import {
   Matchday,
   MatchdayRequest,
   Standing,
-  StandingRequest,
 } from '../../competitions/competitions.models';
 
 const COMPETITIONS = '/api/v1/competitions';
@@ -43,11 +42,6 @@ export class CompetitionsApi {
 
   standings(competitionId: number): Observable<Standing[]> {
     return this.http.get<Standing[]>(`${COMPETITIONS}/${competitionId}/standings`);
-  }
-
-  /** Sustituye la clasificación entera (solo en la fase 1). */
-  replaceStandings(competitionId: number, rows: StandingRequest[]): Observable<Standing[]> {
-    return this.http.put<Standing[]>(`${COMPETITIONS}/${competitionId}/standings`, rows);
   }
 
   matchdays(competitionId: number): Observable<Matchday[]> {

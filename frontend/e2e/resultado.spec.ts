@@ -16,7 +16,7 @@ function clubToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Atlantic/Canary' }).format(new Date());
 }
 
-test('el resultado puesto en el panel sale en su jornada de la clasificación', async ({
+test('el resultado puesto en el panel sale en su jornada y en la clasificación', async ({
   admin: page,
   api,
 }) => {
@@ -62,4 +62,9 @@ test('el resultado puesto en el panel sale en su jornada de la clasificación', 
   const result = page.getByRole('listitem').filter({ hasText: home.name });
   await expect(result).toContainText(away!.name);
   await expect(result).toContainText('Resultado: 3 1');
+
+  // La tabla se ha calculado sola con el resultado (H39): el local, primero con 3 puntos
+  const first = page.locator('cv-standings-table tbody tr').first();
+  await expect(first.locator('.name')).toHaveText(home.name);
+  await expect(first.locator('.standings__points')).toHaveText('3');
 });

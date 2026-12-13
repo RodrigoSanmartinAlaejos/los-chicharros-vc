@@ -1,0 +1,101 @@
+<div class="table-card">
+  <table class="standings">
+    <caption class="visually-hidden">
+      Clasificación de
+      {{
+        competition()
+      }}
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col"><abbr title="Puesto">#</abbr></th>
+        <th scope="col" class="standings__team">Equipo</th>
+        <th scope="col"><abbr title="Puntos">Pts</abbr></th>
+        <th scope="col"><abbr title="Partidos jugados">PJ</abbr></th>
+        <th scope="col"><abbr title="Partidos ganados">PG</abbr></th>
+        <th scope="col" class="wide"><abbr title="Partidos perdidos">PP</abbr></th>
+        <th scope="col" class="wide">Sets</th>
+        @if (withGamePoints()) {
+          <th scope="col" class="wide">
+            <abbr title="Puntos de juego a favor y en contra">Puntos</abbr>
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of standings(); track row.team.id) {
+        <tr [class.own]="row.team.ownClub">
+          <td>{{ row.position }}</td>
+          <th scope="row" class="standings__team">
+            <button
+              type="button"
+              class="toggle"
+              [attr.aria-expanded]="expanded() === row.team.id"
+              [attr.aria-controls]="'standing-detail-' + row.team.id"
+              (click)="toggle(row.team.id)"
+            >
+              {{ row.team.name
+              }}<span class="chevron" aria-hidden="true">{{
+                expanded() === row.team.id ? '▴' : '▾'
+              }}</span>
+            </button>
+            <span class="name">{{ row.team.name }}</span>
+            @if (row.tieUnresolved) {
+              <span class="badge badge--warning">Empate</span>
+            }
+            @if (row.penaltyPoints > 0) {
+              <span
+                class="badge badge--error"
+                [attr.title]="'Puntos de sanción por incomparecencia'"
+                ><span class="visually-hidden">Sanción: </span>{{ penalty(row) }}</span
+              >
+            }
+          </th>
+          <td class="standings__points">{{ row.points }}</td>
+          <td>{{ row.played }}</td>
+          <td>{{ row.won }}</td>
+          <td class="wide">{{ row.lost }}</td>
+          <td class="wide">{{ row.setsWon }}-{{ row.setsLost }}</td>
+          @if (withGamePoints()) {
+            <td class="wide">{{ row.gamePointsWon }}-{{ row.gamePointsLost }}</td>
+          }
+        </tr>
+        @if (expanded() === row.team.id) {
+          <tr class="detail" [id]="'standing-detail-' + row.team.id">
+            <td colspan="5">
+              <dl>
+                <div>
+                  <dt>Sets</dt>
+                  <dd>{{ row.setsWon }} a favor, {{ row.setsLost }} en contra</dd>
+                </div>
+                @if (withGamePoints()) {
+                  <div>
+                    <dt>Puntos</dt>
+                    <dd>{{ row.gamePointsWon }} a favor, {{ row.gamePointsLost }} en contra</dd>
+                  </div>
+                }
+                <div>
+                  <dt>Perdidos</dt>
+                  <dd>{{ row.lost }}</dd>
+                </div>
+              </dl>
+            </td>
+          </tr>
+        }
+      }
+    </tbody>
+  </table>
+</div>
+
+@for (names of ties(); track names) {
+  <p class="tie" role="note">
+    {{ names }} empatan en todos los criterios:
+    <strong>empate pendiente de resolver por la federación.</strong>
+  </p>
+}
+
+<p class="note">
+  Se actualiza sola con cada resultado. Orden: puntos, partidos ganados, cociente de sets, cociente
+  de puntos y, si siguen empatados, esos cocientes solo entre ellos.
+  <span class="mobile-only">Toca un equipo para ver su detalle.</span>
+</p>

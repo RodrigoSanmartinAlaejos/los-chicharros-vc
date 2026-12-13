@@ -16,8 +16,9 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 /**
- * Fila de la clasificación de una competición: un equipo con sus puntos, partidos y sets. Las
- * columnas son SMALLINT (los puntos pueden ser negativos por sanciones).
+ * Fila de la clasificación de una competición: un equipo con sus puntos, partidos y sets. Desde H39
+ * es una caché que {@link StandingService} regenera entera con los partidos; nadie la edita. Las
+ * columnas de recuentos son SMALLINT (los puntos pueden ser negativos por sanciones).
  */
 @Entity
 @Table(name = "standings")
@@ -59,31 +60,43 @@ public class Standing extends Auditable {
   @Column(name = "sets_lost", nullable = false)
   private int setsLost;
 
+  @Column(name = "game_points_won", nullable = false)
+  private int gamePointsWon;
+
+  @Column(name = "game_points_lost", nullable = false)
+  private int gamePointsLost;
+
   @JdbcTypeCode(SqlTypes.SMALLINT)
   @Column(name = "penalty_points", nullable = false)
   private int penaltyPoints;
 
+  /** Puesto tras los desempates; los empatados sin resolver comparten puesto. */
+  @JdbcTypeCode(SqlTypes.SMALLINT)
+  @Column(nullable = false)
+  private int position;
+
+  @Column(name = "tie_unresolved", nullable = false)
+  private boolean tieUnresolved;
+
+  /** Racha de los últimos 5 partidos ({@code W} y {@code L}, el primero el más reciente): H52. */
+  @Column(length = 5)
+  private String form;
+
   protected Standing() {}
 
-  public Standing(
-      Competition competition,
-      Team team,
-      int points,
-      int played,
-      int won,
-      int lost,
-      int setsWon,
-      int setsLost,
-      int penaltyPoints) {
+  Standing(Competition competition, Team team, StandingCalculator.Row row) {
     this.competition = competition;
     this.team = team;
-    this.points = points;
-    this.played = played;
-    this.won = won;
-    this.lost = lost;
-    this.setsWon = setsWon;
-    this.setsLost = setsLost;
-    this.penaltyPoints = penaltyPoints;
+    this.points = row.points();
+    this.played = row.played();
+    this.won = row.won();
+    this.lost = row.lost();
+    this.setsWon = row.setsWon();
+    this.setsLost = row.setsLost();
+    this.gamePointsWon = row.gamePointsWon();
+    this.gamePointsLost = row.gamePointsLost();
+    this.position = row.position();
+    this.tieUnresolved = row.tieUnresolved();
   }
 
   public Long getId() {
@@ -124,5 +137,25 @@ public class Standing extends Auditable {
 
   public int getPenaltyPoints() {
     return penaltyPoints;
+  }
+
+  public int getGamePointsWon() {
+    return gamePointsWon;
+  }
+
+  public int getGamePointsLost() {
+    return gamePointsLost;
+  }
+
+  public int getPosition() {
+    return position;
+  }
+
+  public boolean isTieUnresolved() {
+    return tieUnresolved;
+  }
+
+  public String getForm() {
+    return form;
   }
 }

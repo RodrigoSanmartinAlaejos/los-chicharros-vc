@@ -1,0 +1,173 @@
+@use '../../../../../styles/tokens' as *;
+
+.table-card {
+  overflow-x: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+
+  @include from($breakpoint-md) {
+    max-width: 44rem;
+  }
+}
+
+.standings {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: var(--space-2) var(--space-2);
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  thead th {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-label);
+    font-weight: 600;
+    text-transform: uppercase;
+  }
+
+  tbody tr + tr {
+    border-top: 1px solid var(--color-border);
+  }
+
+  tbody th {
+    font-weight: 400;
+  }
+
+  abbr {
+    text-decoration: none;
+  }
+
+  // La fila del club, como en el wireframe 06
+  tr.own {
+    background: var(--color-muted);
+
+    th,
+    td {
+      font-weight: 600;
+    }
+  }
+}
+
+.standings__team {
+  width: 100%;
+  text-align: left !important;
+  white-space: normal !important;
+
+  .badge {
+    margin: var(--space-1) var(--space-1) 0 0;
+  }
+}
+
+.standings__points {
+  font-weight: 700;
+}
+
+.badge--error {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+// En el móvil el nombre es un botón que despliega el detalle; en escritorio, texto y columnas
+.toggle {
+  display: block;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  @include from($breakpoint-md) {
+    display: none;
+  }
+}
+
+.chevron {
+  margin-left: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.name {
+  display: none;
+
+  @include from($breakpoint-md) {
+    display: inline;
+    margin-right: var(--space-2);
+  }
+}
+
+.wide {
+  display: none;
+
+  @include from($breakpoint-md) {
+    display: table-cell;
+  }
+}
+
+.detail {
+  background: var(--color-background);
+
+  td {
+    text-align: left;
+  }
+
+  dl {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+  }
+
+  div {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  dt {
+    min-width: 5rem;
+    color: var(--color-text-secondary);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  @include from($breakpoint-md) {
+    display: none;
+  }
+}
+
+.tie {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--color-warning);
+  border-radius: var(--radius-control);
+  background: #faf1e3;
+
+  @include from($breakpoint-md) {
+    max-width: 44rem;
+  }
+}
+
+.note {
+  margin: var(--space-2) 0 var(--space-6);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+
+  @include from($breakpoint-md) {
+    max-width: 44rem;
+  }
+}
+
+.mobile-only {
+  @include from($breakpoint-md) {
+    display: none;
+  }
+}

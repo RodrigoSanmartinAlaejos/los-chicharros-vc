@@ -100,10 +100,11 @@ class MatchController {
   // PATCH no sigue la tabla de la convención: cambiar el estado nunca da 409
   @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(
-      summary = "Cambiar estado o marcador de sets",
+      summary = "Cambiar el estado de un partido",
       description =
-          "Para aplazar, cancelar o registrar el resultado (pasa a `FINISHED`). Uno de los dos"
-              + " tiene que llegar a 3 sets y el otro a menos de 3.")
+          "Aplazar, cancelar o volver a programar; recalcula la clasificación. Hasta H38, que lo"
+              + " pasa a PUT /matches/{id}/result, también registra el marcador en sets (pasa a"
+              + " `FINISHED`): uno de los dos llega a 3 sets y el otro se queda en menos de 3.")
   @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
   @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
