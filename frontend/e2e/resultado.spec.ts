@@ -16,7 +16,7 @@ function clubToday(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Atlantic/Canary' }).format(new Date());
 }
 
-test('el resultado puesto en el panel sale en su jornada y en la clasificación', async ({
+test('el resultado set a set puesto en el panel sale en su jornada y en la clasificación', async ({
   admin: page,
   api,
 }) => {
@@ -52,10 +52,21 @@ test('el resultado puesto en el panel sale en su jornada y en la clasificación'
   await page.goto('/gestion/partidos');
   await page.getByLabel('Competición').selectOption({ label: name });
   await page.getByRole('button', { name: /^Resultado/ }).click();
-  await page.getByLabel(`Sets de ${home.name}`, { exact: true }).fill('3');
-  await page.getByLabel(`Sets de ${away!.name}`, { exact: true }).fill('1');
+  // Set a set (H38): 25-20, 23-25, 25-18 y 25-22
+  const sets = [
+    [25, 20],
+    [23, 25],
+    [25, 18],
+    [25, 22],
+  ];
+  for (const [i, [homePoints, awayPoints]] of sets.entries()) {
+    await page.getByLabel(`Set ${i + 1}, puntos de ${home.name}`).fill(String(homePoints));
+    await page.getByLabel(`Set ${i + 1}, puntos de ${away!.name}`).fill(String(awayPoints));
+  }
+  await expect(page.getByText('Resultado: 3-1.')).toBeVisible();
   await page.getByRole('button', { name: 'Guardar resultado' }).click();
   await expect(page.getByText('Finalizado 3-1')).toBeVisible();
+  await expect(page.getByText('25-20, 23-25, 25-18, 25-22')).toBeVisible();
 
   await page.goto(`/clasificacion/${competition.id}`);
   await expect(page.getByRole('heading', { level: 2, name: 'Jornada 1' })).toBeVisible();

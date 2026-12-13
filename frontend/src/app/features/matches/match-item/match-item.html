@@ -30,4 +30,12 @@
       }
     }
   }
+  @if (finished() && sets().length > 0) {
+    <p class="fixture__sets">
+      <span class="visually-hidden">Sets: </span>
+      @for (set of sets(); track $index; let last = $last) {
+        <span class="fixture__set">{{ set }}</span>{{ last ? '' : ',' }}
+      }
+    </p>
+  }
 </div>

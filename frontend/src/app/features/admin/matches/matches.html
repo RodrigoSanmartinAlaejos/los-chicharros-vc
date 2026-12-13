@@ -182,6 +182,16 @@
                             {{ match.homeSets }}-{{ match.awaySets }}
                           }
                         </span>
+                        @if (match.status === 'FINISHED' && match.sets.length > 0) {
+                          <span class="sets-detail"
+                            ><span class="visually-hidden">Sets: </span>
+                            @for (set of match.sets; track set.number; let last = $last) {
+                              <span class="sets-detail__set"
+                                >{{ set.homePoints }}-{{ set.awayPoints }}</span
+                              >{{ last ? '' : ',' }}
+                            }
+                          </span>
+                        }
                       </td>
                       <td>
                         @if (confirming()?.id === match.id) {
@@ -206,47 +216,6 @@
                               No
                             </button>
                           </div>
-                        } @else if (scoringId() === match.id) {
-                          <form
-                            class="inline-form"
-                            [formGroup]="scoreForm"
-                            (ngSubmit)="saveScore(match)"
-                            novalidate
-                          >
-                            <div class="field field--sets">
-                              <label [for]="'home-sets-' + match.id"
-                                >Sets de {{ match.homeTeam.name }}</label
-                              >
-                              <input
-                                [id]="'home-sets-' + match.id"
-                                type="number"
-                                min="0"
-                                max="3"
-                                formControlName="homeSets"
-                              />
-                            </div>
-                            <div class="field field--sets">
-                              <label [for]="'away-sets-' + match.id"
-                                >Sets de {{ match.awayTeam.name }}</label
-                              >
-                              <input
-                                [id]="'away-sets-' + match.id"
-                                type="number"
-                                min="0"
-                                max="3"
-                                formControlName="awaySets"
-                              />
-                            </div>
-                            <button type="submit" class="button button--primary">
-                              Guardar resultado
-                            </button>
-                            <button type="button" class="button" (click)="scoringId.set(null)">
-                              Cancelar
-                            </button>
-                            @if (scoreError(); as message) {
-                              <p class="field__error" role="alert">{{ message }}</p>
-                            }
-                          </form>
                         } @else if (reschedulingId() === match.id) {
                           <form
                             class="inline-form"
@@ -274,8 +243,7 @@
                           <div class="panel__actions">
                             @if (canScore(match)) {
                               <button type="button" class="link-button" (click)="startScore(match)">
-                                {{ match.status === 'FINISHED' ? 'Corregir resultado' : 'Resultado'
-                                }}<span class="visually-hidden"> {{ title(match) }}</span>
+                                Resultado<span class="visually-hidden"> {{ title(match) }}</span>
                               </button>
                             }
                             <button type="button" class="link-button" (click)="startEdit(match)">
@@ -312,6 +280,25 @@
                         }
                       </td>
                     </tr>
+                    @if (scoringId() === match.id) {
+                      <tr class="result-row">
+                        <td colspan="5">
+                          <div
+                            class="result-card"
+                            role="group"
+                            [attr.aria-label]="'Resultado set a set: ' + title(match)"
+                          >
+                            <h3 class="result-card__title">Resultado set a set</h3>
+                            <p class="result-card__match">{{ title(match) }}</p>
+                            <cv-set-result-form
+                              [match]="match"
+                              (saved)="onResultSaved($event)"
+                              (cancelled)="scoringId.set(null)"
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    }
                   }
                 </tbody>
               </table>

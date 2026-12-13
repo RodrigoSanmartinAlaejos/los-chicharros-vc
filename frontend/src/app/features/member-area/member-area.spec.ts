@@ -68,6 +68,8 @@ function match(id: number, home: TeamSummary, away: TeamSummary, startsAt: strin
     status: 'SCHEDULED',
     homeSets: null,
     awaySets: null,
+    sets: [],
+    forfeitedTeamId: null,
   };
 }
 

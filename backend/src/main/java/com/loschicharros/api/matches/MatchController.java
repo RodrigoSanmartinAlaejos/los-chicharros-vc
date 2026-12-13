@@ -4,6 +4,7 @@ import com.loschicharros.api.common.web.PageResponse;
 import com.loschicharros.api.matches.dto.MatchPatchRequest;
 import com.loschicharros.api.matches.dto.MatchRequest;
 import com.loschicharros.api.matches.dto.MatchResponse;
+import com.loschicharros.api.matches.dto.MatchResultRequest;
 import com.loschicharros.api.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -31,7 +32,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
  * Partidos (contrato OpenAPI, etiqueta «Partidos»). Leer es público: es el calendario de la web.
- * Escribir es solo del administrador (matriz de permisos).
+ * Escribir es del coordinador y del administrador; el resultado, también del entrenador de uno de
+ * los dos equipos (matriz de permisos, H38).
  */
 @Tag(name = "Partidos")
 @RestController
@@ -102,9 +104,9 @@ class MatchController {
   @Operation(
       summary = "Cambiar el estado de un partido",
       description =
-          "Aplazar, cancelar o volver a programar; recalcula la clasificación. Hasta H38, que lo"
-              + " pasa a PUT /matches/{id}/result, también registra el marcador en sets (pasa a"
-              + " `FINISHED`): uno de los dos llega a 3 sets y el otro se queda en menos de 3.")
+          "Aplazar (`POSTPONED`), cancelar (`CANCELLED`) o volver a programar (`SCHEDULED`). Si el"
+              + " partido tenía resultado, lo pierde, se recalcula la clasificación y queda en el"
+              + " historial (RNF-45).")
   @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
   @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
@@ -113,6 +115,20 @@ class MatchController {
   @PatchMapping("/{id}")
   MatchResponse change(@PathVariable Long id, @Valid @RequestBody MatchPatchRequest request) {
     return matches.change(id, request);
+  }
+
+  // El entrenador pasa el @PreAuthorize; el servicio comprueba que entrena a uno de los equipos
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
+  @Operation(
+      summary = "Registrar o corregir el resultado",
+      description =
+          "Primera vez: el entrenador de uno de los equipos (solo partidos ya empezados), el"
+              + " coordinador o el administrador. Recalcula la clasificación y anota el historial"
+              + " en la misma transacción (RNF-45). Un set imposible da 400 en `sets[n]`. Hasta"
+              + " H40, un partido que ya tiene resultado da 409 (403 al entrenador).")
+  @PutMapping("/{id}/result")
+  MatchResponse enterResult(@PathVariable Long id, @Valid @RequestBody MatchResultRequest request) {
+    return matches.enterResult(id, request);
   }
 
   @PreAuthorize(Roles.SPORTS_MANAGERS)

@@ -3,6 +3,7 @@ package com.loschicharros.api.standings;
 import com.loschicharros.api.common.error.ResourceNotFoundException;
 import com.loschicharros.api.competitions.Competition;
 import com.loschicharros.api.matches.Match;
+import com.loschicharros.api.matches.MatchSet;
 import com.loschicharros.api.matches.MatchStatus;
 import com.loschicharros.api.standings.dto.StandingResponse;
 import com.loschicharros.api.teams.Team;
@@ -76,14 +77,7 @@ public class StandingService {
         matches.stream()
             .filter(match -> match.getStatus() == MatchStatus.FINISHED)
             .filter(match -> match.getHomeSets() != null && match.getAwaySets() != null)
-            .map(match ->
-                StandingCalculator.Result.sets(
-                    match.getId(),
-                    match.getStartsAt(),
-                    match.getHomeTeam().getId(),
-                    match.getAwayTeam().getId(),
-                    match.getHomeSets(),
-                    match.getAwaySets()))
+            .map(StandingService::result)
             .toList();
     var rows =
         StandingCalculator.calculate(
@@ -97,6 +91,24 @@ public class StandingService {
         rows.stream()
             .map(row -> new Standing(competition, teams.get(row.team().id()), row))
             .toList());
+  }
+
+  /**
+   * Un partido finalizado para el cálculo: con los puntos de juego de sus sets si los tiene (H38);
+   * los partidos sin puntos por set solo cuentan con su marcador.
+   */
+  private static StandingCalculator.Result result(Match match) {
+    var sets = match.getSets();
+    return new StandingCalculator.Result(
+        match.getId(),
+        match.getStartsAt(),
+        match.getHomeTeam().getId(),
+        match.getAwayTeam().getId(),
+        match.getHomeSets(),
+        match.getAwaySets(),
+        !sets.isEmpty(),
+        sets.stream().mapToInt(MatchSet::getHomePoints).sum(),
+        sets.stream().mapToInt(MatchSet::getAwayPoints).sum());
   }
 
   /** Ids de todas las competiciones, para recalcularlas al arrancar. */

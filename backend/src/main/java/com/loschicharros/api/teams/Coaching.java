@@ -5,6 +5,7 @@ import com.loschicharros.api.security.Roles;
 import com.loschicharros.api.users.User;
 import com.loschicharros.api.users.UserRepository;
 import java.util.Arrays;
+import java.util.Collection;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -48,6 +49,27 @@ public class Coaching {
     if (coach == null
         || !memberships.existsByTeamIdAndPersonIdAndType(teamId, coach, MembershipType.COACH)) {
       throw new AccessDeniedException("No entrenas este equipo");
+    }
+  }
+
+  /**
+   * Comprueba que la cuenta entrena alguno de esos equipos (los dos de un partido, H38), salvo que
+   * tenga uno de los roles de gestión.
+   *
+   * @param teamIds equipos (el local y el visitante)
+   * @param managerRoles roles que pueden sobre cualquier equipo (sin {@code ROLE_})
+   * @throws AccessDeniedException si solo es entrenador y no entrena ninguno
+   */
+  public void requireAnyTeam(Collection<Long> teamIds, String... managerRoles) {
+    if (hasAny(managerRoles)) {
+      return;
+    }
+    var coach = coachPersonId();
+    if (coach == null
+        || teamIds.stream()
+            .noneMatch(team ->
+                memberships.existsByTeamIdAndPersonIdAndType(team, coach, MembershipType.COACH))) {
+      throw new AccessDeniedException("No entrenas a ninguno de los dos equipos");
     }
   }
 

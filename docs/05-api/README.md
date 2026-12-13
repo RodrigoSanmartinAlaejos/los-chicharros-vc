@@ -1,6 +1,6 @@
 # API REST
 
-Última revisión: 2026-12-12.
+Última revisión: 2026-12-13.
 
 Convenciones de la API y contrato de cada fase. Es el entregable del paso 9 de la planificación. El contrato vigente, con cada ruta, sus parámetros, sus DTOs, sus errores y los roles que pueden usarla, está en [`openapi-fase-3.yaml`](openapi-fase-3.yaml) (OpenAPI 3.1): las rutas de las fases 1 y 2 y las de la fase 3. [`openapi-fase-1.yaml`](openapi-fase-1.yaml) y [`openapi-fase-2.yaml`](openapi-fase-2.yaml) se quedan como estaban al cerrar su fase; `OpenApiIT` y `ContractRolesIT` usan el de la fase 2 hasta que la primera historia de la fase 3 que añade o cambia una ruta los pase al de la fase 3. Se puede abrir en [Swagger Editor](https://editor.swagger.io) pegando el fichero, o con la extensión *OpenAPI (Swagger) Editor* de VS Code. Desde el #90 (T08), la API genera la misma documentación a partir del código con springdoc, en `/swagger-ui` (JSON en `/v3/api-docs`), con solo las rutas que ya existen; `OpenApiIT` comprueba que coinciden con este contrato en etiquetas, resúmenes, seguridad y códigos de respuesta. En `prod` es solo de lectura.
 

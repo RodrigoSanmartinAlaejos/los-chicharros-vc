@@ -70,6 +70,8 @@ function match(id: number, overrides: Partial<Match> = {}): Match {
     status: 'FINISHED',
     homeSets: 3,
     awaySets: 2,
+    sets: [],
+    forfeitedTeamId: null,
     ...overrides,
   };
 }

@@ -33,8 +33,8 @@ final class StandingCalculator {
 
   /**
    * Un partido finalizado. Los puntos de juego cuentan solo si el partido los tiene ({@code
-   * withGamePoints}); hasta que se guarden los sets (H38), ninguno los tiene. El id y la hora
-   * ordenan la racha (H52).
+   * withGamePoints}): los que tienen los puntos de cada set (H38). El id y la hora ordenan la racha
+   * (H52).
    */
   record Result(
       long matchId,

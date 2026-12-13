@@ -1,0 +1,67 @@
+<form class="sets" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div formArrayName="sets" class="sets__rows">
+    <div class="sets__head" aria-hidden="true">
+      <span></span>
+      <span class="sets__team">{{ homeName() }}</span>
+      <span></span>
+      <span class="sets__team">{{ awayName() }}</span>
+    </div>
+    @for (number of numbers; track number; let i = $index) {
+      <fieldset
+        class="sets__row"
+        [class.sets__row--error]="rowErrors()[i]"
+        [formGroupName]="i"
+        [attr.aria-describedby]="rowErrors()[i] ? 'set-error-' + match().id + '-' + i : null"
+      >
+        <legend class="sets__label">
+          {{ label(number) }}
+          @if (number === 5) {
+            <span class="sets__note">(a 15)</span>
+          }
+        </legend>
+        <input
+          type="number"
+          inputmode="numeric"
+          min="0"
+          max="99"
+          class="sets__input"
+          formControlName="home"
+          [attr.aria-label]="label(number) + ', puntos de ' + match().homeTeam.name"
+          [attr.aria-invalid]="rowErrors()[i] ? true : null"
+        />
+        <span class="sets__dash" aria-hidden="true">–</span>
+        <input
+          type="number"
+          inputmode="numeric"
+          min="0"
+          max="99"
+          class="sets__input"
+          formControlName="away"
+          [attr.aria-label]="label(number) + ', puntos de ' + match().awayTeam.name"
+          [attr.aria-invalid]="rowErrors()[i] ? true : null"
+        />
+        @if (rowErrors()[i]; as message) {
+          <p class="sets__error" [id]="'set-error-' + match().id + '-' + i">{{ message }}</p>
+        }
+      </fieldset>
+    }
+  </div>
+  <p class="sets__score" aria-live="polite">
+    @if (decided()) {
+      Resultado: <strong>{{ score().home }}-{{ score().away }}</strong
+      >.
+    } @else {
+      Marcador hasta ahora: <strong>{{ score().home }}-{{ score().away }}</strong
+      >. Gana quien llegue a 3 sets; el 5.º solo se juega con 2-2.
+    }
+  </p>
+  @if (generalError(); as message) {
+    <p class="field__error" role="alert">{{ message }}</p>
+  }
+  <div class="sets__actions">
+    <button type="submit" class="button button--primary" [disabled]="saving()">
+      {{ saving() ? 'Guardando…' : 'Guardar resultado' }}
+    </button>
+    <button type="button" class="button" (click)="cancelled.emit()">Cancelar</button>
+  </div>
+</form>
