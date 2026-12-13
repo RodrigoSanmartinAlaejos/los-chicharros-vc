@@ -10,6 +10,7 @@ import com.loschicharros.api.common.time.ClubTime;
 import com.loschicharros.api.common.web.PageResponse;
 import com.loschicharros.api.competitions.CompetitionService;
 import com.loschicharros.api.competitions.Matchday;
+import com.loschicharros.api.matches.dto.ForfeitRequest;
 import com.loschicharros.api.matches.dto.MatchPatchRequest;
 import com.loschicharros.api.matches.dto.MatchRequest;
 import com.loschicharros.api.matches.dto.MatchResponse;
@@ -81,8 +82,9 @@ public class MatchService {
 
   /**
    * Página de partidos con los filtros que lleguen: equipo (de local o de visitante), pabellón,
-   * días del club de {@code from} a {@code to} (incluidos), estado y si juega algún equipo del club
-   * ({@code ownClub}). Por defecto, por fecha y hora.
+   * días del club de {@code from} a {@code to} (incluidos), estados (cualquiera de ellos; sin
+   * ninguno, todos) y si juega algún equipo del club ({@code ownClub}). Por defecto, por fecha y
+   * hora.
    *
    * @throws InvalidFieldException si {@code to} es anterior a {@code from} o se pide ordenar por un
    *     campo que no es ordenable
@@ -92,7 +94,7 @@ public class MatchService {
       Long venueId,
       LocalDate from,
       LocalDate to,
-      MatchStatus status,
+      List<MatchStatus> statuses,
       Boolean ownClub,
       Pageable pageable) {
     if (from != null && to != null && to.isBefore(from)) {
@@ -104,7 +106,9 @@ public class MatchService {
             venueId,
             from == null ? null : ClubTime.startOf(from),
             to == null ? null : ClubTime.startOf(to.plusDays(1)),
-            status,
+            statuses == null || statuses.isEmpty()
+                ? EnumSet.allOf(MatchStatus.class)
+                : EnumSet.copyOf(statuses),
             ownClub,
             withDefaultSort(pageable));
     return PageResponse.from(page, MatchResponse::from);
@@ -287,6 +291,47 @@ public class MatchService {
         match.getId(),
         AuditAction.RESULT_ENTERED,
         null,
+        MatchResultSnapshot.of(match));
+    return MatchResponse.from(match);
+  }
+
+  /**
+   * Registra una incomparecencia (H41): el partido queda {@code FORFEITED}, 3-0 y 25-0 en cada set
+   * para el equipo que se presentó, y la clasificación resta la sanción de la competición al otro.
+   * Sustituye el resultado que hubiera, que queda en el historial; todo en la misma transacción
+   * (RNF-45).
+   *
+   * @throws ResourceNotFoundException si no existe
+   * @throws InvalidFieldException si el equipo no juega el partido o el partido no ha empezado
+   * @throws ConflictException si el partido está aplazado o cancelado
+   */
+  @Transactional
+  public MatchResponse forfeit(Long id, ForfeitRequest request) {
+    var match = get(id);
+    var forfeited =
+        Stream.of(match.getHomeTeam(), match.getAwayTeam())
+            .filter(team -> team.getId().equals(request.forfeitedTeamId()))
+            .findFirst()
+            .orElseThrow(() ->
+                new InvalidFieldException(
+                    "forfeitedTeamId", "Elige el equipo local o el visitante de este partido"));
+    if (match.getStatus() == MatchStatus.POSTPONED || match.getStatus() == MatchStatus.CANCELLED) {
+      throw new ConflictException(
+          "Un partido aplazado o cancelado no tiene resultado: vuelve a programarlo antes");
+    }
+    if (match.getStartsAt().isAfter(Instant.now())) {
+      throw new InvalidFieldException(
+          "forfeitedTeamId", "El partido todavía no ha empezado: no puede tener resultado");
+    }
+    var before = match.hasResult() ? MatchResultSnapshot.of(match) : null;
+    match.forfeit(forfeited);
+    matches.flush();
+    standings.recalculate(competitionOf(match));
+    auditLog.record(
+        AuditEntityType.MATCH,
+        match.getId(),
+        AuditAction.FORFEIT_RECORDED,
+        before,
         MatchResultSnapshot.of(match));
     return MatchResponse.from(match);
   }

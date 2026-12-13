@@ -178,10 +178,15 @@
                           [class.status--postponed]="match.status === 'POSTPONED'"
                           [class.status--cancelled]="match.status === 'CANCELLED'"
                           >{{ statusLabels[match.status] }}
-                          @if (match.status === 'FINISHED') {
+                          @if (hasResult(match)) {
                             {{ match.homeSets }}-{{ match.awaySets }}
                           }
                         </span>
+                        @if (match.status === 'FORFEITED') {
+                          <span class="sets-detail"
+                            >No se presentó: {{ forfeitedName(match) }}</span
+                          >
+                        }
                         @if (match.status === 'FINISHED' && match.sets.length > 0) {
                           <span class="sets-detail"
                             ><span class="visually-hidden">Sets: </span>
@@ -246,6 +251,17 @@
                                 Resultado<span class="visually-hidden"> {{ title(match) }}</span>
                               </button>
                             }
+                            @if (canForfeit(match)) {
+                              <button
+                                type="button"
+                                class="link-button"
+                                (click)="startForfeit(match)"
+                              >
+                                Incomparecencia<span class="visually-hidden">
+                                  {{ title(match) }}</span
+                                >
+                              </button>
+                            }
                             <button type="button" class="link-button" (click)="startEdit(match)">
                               Editar<span class="visually-hidden"> {{ title(match) }}</span>
                             </button>
@@ -280,6 +296,81 @@
                         }
                       </td>
                     </tr>
+                    @if (forfeitingId() === match.id) {
+                      <tr class="result-row">
+                        <td colspan="5">
+                          <form
+                            class="result-card forfeit"
+                            [formGroup]="forfeitForm"
+                            [attr.aria-label]="'Incomparecencia: ' + title(match)"
+                            (ngSubmit)="forfeit(match)"
+                            novalidate
+                          >
+                            <h3 class="result-card__title">Incomparecencia</h3>
+                            <p class="result-card__match">{{ title(match) }}</p>
+                            <fieldset
+                              class="forfeit__teams"
+                              [attr.aria-describedby]="
+                                forfeitError() ? 'forfeit-error-' + match.id : null
+                              "
+                            >
+                              <legend class="forfeit__legend">¿Qué equipo no se presentó?</legend>
+                              @for (team of [match.homeTeam, match.awayTeam]; track team.id) {
+                                <label class="forfeit__option">
+                                  <input
+                                    type="radio"
+                                    name="team"
+                                    [value]="team.id"
+                                    formControlName="team"
+                                  />
+                                  {{ team.name }}
+                                </label>
+                              }
+                            </fieldset>
+                            <p class="forfeit__hint">
+                              El partido queda 3-0 (25-0 en cada set) para el otro equipo y al que
+                              no se presentó se le resta {{ penaltyText() }} de sanción, la de la
+                              competición.
+                            </p>
+                            @if (forfeitError(); as message) {
+                              <p
+                                class="field__error"
+                                role="alert"
+                                [id]="'forfeit-error-' + match.id"
+                              >
+                                {{ message }}
+                              </p>
+                            }
+                            @if (forfeitConfirming()) {
+                              <p class="forfeit__confirm" role="alert">
+                                Se sustituye el resultado {{ match.homeSets }}-{{ match.awaySets }}
+                                (queda en el historial). ¿Seguro?
+                              </p>
+                            }
+                            <div class="forfeit__actions">
+                              <button
+                                type="submit"
+                                class="button"
+                                [class.button--danger]="forfeitConfirming()"
+                                [class.button--primary]="!forfeitConfirming()"
+                                [disabled]="forfeitSaving()"
+                              >
+                                {{
+                                  forfeitSaving()
+                                    ? 'Guardando…'
+                                    : forfeitConfirming()
+                                      ? 'Sí, sustituir el resultado'
+                                      : 'Registrar incomparecencia'
+                                }}
+                              </button>
+                              <button type="button" class="button" (click)="cancelForfeit()">
+                                Cancelar
+                              </button>
+                            </div>
+                          </form>
+                        </td>
+                      </tr>
+                    }
                     @if (scoringId() === match.id) {
                       <tr class="result-row">
                         <td colspan="5">

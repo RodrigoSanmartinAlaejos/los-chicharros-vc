@@ -24,7 +24,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Resultado set a set (issue #281, H38): validación, permisos, clasificación e historial. */
+/**
+ * Resultado set a set (issue #281, H38), entre rivales (H42) e incomparecencias (H41): validación,
+ * permisos, clasificación e historial.
+ */
 class MatchResultIT extends AbstractIntegrationTest {
 
   private static final String MATCHES = "/api/v1/matches";
@@ -295,6 +298,126 @@ class MatchResultIT extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.errors[0].field").value("sets"))
         .andExpect(jsonPath("$.errors[0].message").value("Faltan los puntos de cada set"));
     countRows(0, 0);
+  }
+
+  @Test
+  void shouldGiveTheMatch3to0AndPenalizeTheTeamThatDidNotShowUp() throws Exception {
+    // Dado: la competición resta 2 puntos por incomparecencia y Roque no se presentó
+    jdbc.update("UPDATE competitions SET forfeit_penalty_points = 2 WHERE id = ?", liga);
+    var match = create(jornada1, chicharros, roque, PLAYED);
+
+    // Cuando: la coordinación registra la incomparecencia
+    forfeit(authTokens.admin(), match, roque)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("FORFEITED"))
+        .andExpect(jsonPath("$.forfeitedTeamId").value(roque))
+        .andExpect(jsonPath("$.homeSets").value(3))
+        .andExpect(jsonPath("$.awaySets").value(0))
+        .andExpect(jsonPath("$.sets[*].homePoints", contains(25, 25, 25)))
+        .andExpect(jsonPath("$.sets[*].awayPoints", contains(0, 0, 0)));
+
+    // Sale con los resultados: los finalizados y las incomparecencias
+    mockMvc
+        .perform(get(MATCHES).param("status", "FINISHED", "FORFEITED"))
+        .andExpect(jsonPath("$.content[*].id", contains((int) match)));
+    mockMvc
+        .perform(get(MATCHES).param("status", "FINISHED"))
+        .andExpect(jsonPath("$.content", hasSize(0)));
+
+    // Entonces: 3 puntos para el club; a Roque se le restan los 2 de sanción
+    mockMvc
+        .perform(get("/api/v1/competitions/" + liga + "/standings"))
+        .andExpect(jsonPath("$[0].team.name").value("Los Chicharros V.C."))
+        .andExpect(jsonPath("$[0].points").value(3))
+        .andExpect(jsonPath("$[0].gamePointsWon").value(75))
+        .andExpect(jsonPath("$[0].form", contains("W")))
+        .andExpect(jsonPath("$[1].team.name").value("Roque Vóley"))
+        .andExpect(jsonPath("$[1].played").value(1))
+        .andExpect(jsonPath("$[1].penaltyPoints").value(2))
+        .andExpect(jsonPath("$[1].points").value(-2))
+        .andExpect(jsonPath("$[1].form", contains("L")));
+    var row =
+        jdbc.queryForMap(
+            "SELECT action, old_value, CAST(new_value AS CHAR) AS new_value FROM audit_log");
+    assertThat(row).containsEntry("action", "FORFEIT_RECORDED").containsEntry("old_value", null);
+    assertThat((Integer) JsonPath.read((String) row.get("new_value"), "$.forfeitedTeamId"))
+        .isEqualTo((int) roque);
+  }
+
+  @Test
+  void shouldReplaceTheResultWithTheForfeitAndKeepTheOldOneInTheHistory() throws Exception {
+    // Dado: el partido ya tenía un 3-1 para el club
+    var match = create(jornada1, roque, chicharros, PLAYED);
+    result(authTokens.admin(), match, THREE_ONE).andExpect(status().isOk());
+
+    // Cuando: resulta que el club no se presentó
+    forfeit(authTokens.admin(), match, chicharros)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.homeSets").value(3))
+        .andExpect(jsonPath("$.awaySets").value(0))
+        .andExpect(jsonPath("$.sets", hasSize(3)))
+        .andExpect(jsonPath("$.sets[*].homePoints", contains(25, 25, 25)));
+
+    // Entonces: el historial guarda el 3-1 anterior y la tabla resta 1 punto (por defecto)
+    var row =
+        jdbc.queryForMap(
+            "SELECT CAST(old_value AS CHAR) AS old_value FROM audit_log"
+                + " WHERE action = 'FORFEIT_RECORDED'");
+    assertThat((Integer) JsonPath.read((String) row.get("old_value"), "$.homeSets")).isEqualTo(3);
+    assertThat((List<Integer>) JsonPath.read((String) row.get("old_value"), "$.sets[*].awayPoints"))
+        .containsExactly(20, 25, 18, 22);
+    mockMvc
+        .perform(get("/api/v1/competitions/" + liga + "/standings"))
+        .andExpect(jsonPath("$[1].team.name").value("Los Chicharros V.C."))
+        .andExpect(jsonPath("$[1].points").value(-1))
+        .andExpect(jsonPath("$[1].penaltyPoints").value(1));
+    countRows(3, 2);
+  }
+
+  @Test
+  void shouldOnlyLetManagersForfeitStartedMatchesOfTheirTeams() throws Exception {
+    var match = create(jornada1, chicharros, roque, PLAYED);
+
+    // Un equipo que no juega el partido, 400; el entrenador, 403; sin cuerpo, 400
+    forfeit(authTokens.admin(), match, anaga)
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("forfeitedTeamId"));
+    forfeit(coach, match, roque).andExpect(status().isForbidden());
+    mockMvc
+        .perform(
+            admin(post(MATCHES + "/" + match + "/forfeit"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}"))
+        .andExpect(status().isBadRequest());
+
+    // Un partido que no ha empezado, 400; cancelado, 409; que no existe, 404
+    var future = create(jornada2, chicharros, roque, "2027-05-15T10:00:00Z");
+    forfeit(authTokens.admin(), future, roque).andExpect(status().isBadRequest());
+    mockMvc
+        .perform(
+            admin(patch(MATCHES + "/" + match))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"CANCELLED\"}"))
+        .andExpect(status().isOk());
+    forfeit(authTokens.admin(), match, roque).andExpect(status().isConflict());
+    forfeit(authTokens.admin(), 999999, roque).andExpect(status().isNotFound());
+    countRows(0, 0);
+  }
+
+  @Test
+  void shouldNotAcceptAResultOverAForfeitUntilH40() throws Exception {
+    var match = create(jornada1, chicharros, roque, PLAYED);
+    forfeit(authTokens.admin(), match, roque).andExpect(status().isOk());
+
+    result(authTokens.admin(), match, THREE_ONE).andExpect(status().isConflict());
+  }
+
+  private ResultActions forfeit(String token, long match, long team) throws Exception {
+    return mockMvc.perform(
+        post(MATCHES + "/" + match + "/forfeit")
+            .header(HttpHeaders.AUTHORIZATION, token)
+            .contentType(MediaType.APPLICATION_JSON)
+            .content("{\"forfeitedTeamId\":%d}".formatted(team)));
   }
 
   private void countRows(int sets, int auditRows) {

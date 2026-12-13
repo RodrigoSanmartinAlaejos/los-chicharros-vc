@@ -65,6 +65,11 @@ export class Home {
   }
 
   /** `home`, `away` o `null` si aún no hay marcador. */
+  /** El equipo que no se presentó a un partido con incomparecencia (H41). */
+  protected forfeitedName(match: Match): string {
+    return match.forfeitedTeamId === match.homeTeam.id ? match.homeTeam.name : match.awayTeam.name;
+  }
+
   protected winner(match: Match): 'home' | 'away' | null {
     if (match.homeSets === null || match.awaySets === null) {
       return null;

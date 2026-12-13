@@ -95,6 +95,7 @@ public class Standing extends Auditable {
     this.setsLost = row.setsLost();
     this.gamePointsWon = row.gamePointsWon();
     this.gamePointsLost = row.gamePointsLost();
+    this.penaltyPoints = row.penaltyPoints();
     this.position = row.position();
     this.tieUnresolved = row.tieUnresolved();
     this.form = row.form();

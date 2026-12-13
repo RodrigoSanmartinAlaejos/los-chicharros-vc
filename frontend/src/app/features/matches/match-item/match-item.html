@@ -20,6 +20,13 @@
     @case ('CANCELLED') {
       <span class="badge badge--muted">Cancelado</span>
     }
+    @case ('FORFEITED') {
+      <span class="fixture__result"
+        ><span class="visually-hidden">Resultado: </span>{{ match().homeSets }}-{{
+          match().awaySets
+        }}</span
+      >
+    }
     @case ('FINISHED') {
       @if (finished()) {
         <span class="fixture__result"
@@ -30,7 +37,9 @@
       }
     }
   }
-  @if (finished() && sets().length > 0) {
+  @if (forfeited(); as team) {
+    <p class="fixture__sets">Incomparecencia: {{ team.name }} no se presentó</p>
+  } @else if (finished() && sets().length > 0) {
     <p class="fixture__sets">
       <span class="visually-hidden">Sets: </span>
       @for (set of sets(); track $index; let last = $last) {

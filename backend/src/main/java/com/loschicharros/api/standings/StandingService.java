@@ -4,7 +4,6 @@ import com.loschicharros.api.common.error.ResourceNotFoundException;
 import com.loschicharros.api.competitions.Competition;
 import com.loschicharros.api.matches.Match;
 import com.loschicharros.api.matches.MatchSet;
-import com.loschicharros.api.matches.MatchStatus;
 import com.loschicharros.api.standings.dto.StandingResponse;
 import com.loschicharros.api.teams.Team;
 import jakarta.persistence.EntityManager;
@@ -52,8 +51,9 @@ public class StandingService {
 
   /**
    * Regenera la clasificación de una competición con sus partidos: juegan los equipos que tienen
-   * algún partido en ella (en cualquier estado) y suman los finalizados con marcador. Recalcular
-   * dos veces da la misma tabla (RNF-46). Se llama dentro de la transacción que cambia el partido.
+   * algún partido en ella (en cualquier estado) y suman los finalizados con marcador y las
+   * incomparecencias, que restan la sanción de la competición (H41). Recalcular dos veces da la
+   * misma tabla (RNF-46). Se llama dentro de la transacción que cambia el partido.
    *
    * @throws ResourceNotFoundException si la competición no existe
    */
@@ -75,7 +75,7 @@ public class StandingService {
         .forEach(team -> teams.putIfAbsent(team.getId(), team));
     var results =
         matches.stream()
-            .filter(match -> match.getStatus() == MatchStatus.FINISHED)
+            .filter(Match::hasResult)
             .filter(match -> match.getHomeSets() != null && match.getAwaySets() != null)
             .map(StandingService::result)
             .toList();
@@ -84,7 +84,8 @@ public class StandingService {
             teams.values().stream()
                 .map(team -> new StandingCalculator.Team(team.getId(), team.getName()))
                 .toList(),
-            results);
+            results,
+            competition.getForfeitPenaltyPoints());
 
     standings.deleteByCompetition(competitionId);
     standings.saveAll(
@@ -108,7 +109,8 @@ public class StandingService {
         match.getAwaySets(),
         !sets.isEmpty(),
         sets.stream().mapToInt(MatchSet::getHomePoints).sum(),
-        sets.stream().mapToInt(MatchSet::getAwayPoints).sum());
+        sets.stream().mapToInt(MatchSet::getAwayPoints).sum(),
+        match.getForfeitedTeam() == null ? null : match.getForfeitedTeam().getId());
   }
 
   /** Ids de todas las competiciones, para recalcularlas al arrancar. */

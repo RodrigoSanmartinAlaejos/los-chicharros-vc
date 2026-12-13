@@ -1,6 +1,7 @@
 package com.loschicharros.api.matches;
 
 import com.loschicharros.api.common.web.PageResponse;
+import com.loschicharros.api.matches.dto.ForfeitRequest;
 import com.loschicharros.api.matches.dto.MatchPatchRequest;
 import com.loschicharros.api.matches.dto.MatchRequest;
 import com.loschicharros.api.matches.dto.MatchResponse;
@@ -12,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
+import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -64,13 +66,15 @@ class MatchController {
           @RequestParam(required = false)
           @DateTimeFormat(iso = ISO.DATE)
           LocalDate to,
-      @RequestParam(required = false) MatchStatus status,
+      @Parameter(description = "Uno o varios estados (`status=FINISHED&status=FORFEITED`)")
+          @RequestParam(name = "status", required = false)
+          List<MatchStatus> statuses,
       @Parameter(
               description = "true: solo partidos con un equipo del club; false: solo sin ninguno")
           @RequestParam(required = false)
           Boolean ownClub,
       @ParameterObject Pageable pageable) {
-    return matches.search(teamId, venueId, from, to, status, ownClub, pageable);
+    return matches.search(teamId, venueId, from, to, statuses, ownClub, pageable);
   }
 
   @Operation(summary = "Obtener un partido")
@@ -129,6 +133,26 @@ class MatchController {
   @PutMapping("/{id}/result")
   MatchResponse enterResult(@PathVariable Long id, @Valid @RequestBody MatchResultRequest request) {
     return matches.enterResult(id, request);
+  }
+
+  // Acción sobre el partido, no un alta: 200 con el partido, no 201
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
+  @Operation(
+      summary = "Registrar una incomparecencia",
+      description =
+          "El partido queda `FORFEITED`, 3-0 y 25-0 en cada set para el otro equipo, y la"
+              + " clasificación resta la sanción de la competición al que no se presentó (H41)."
+              + " Sustituye el resultado que hubiera. 409 si el partido está aplazado o"
+              + " cancelado.")
+  @ApiResponse(responseCode = "200", description = "OK")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @ApiResponse(responseCode = "404", ref = NOT_FOUND)
+  @ApiResponse(responseCode = "409", ref = "#/components/responses/Conflict")
+  @PostMapping("/{id}/forfeit")
+  MatchResponse forfeit(@PathVariable Long id, @Valid @RequestBody ForfeitRequest request) {
+    return matches.forfeit(id, request);
   }
 
   @PreAuthorize(Roles.SPORTS_MANAGERS)

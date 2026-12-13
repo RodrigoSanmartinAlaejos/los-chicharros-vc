@@ -2197,8 +2197,13 @@ paths:
           format: date
       - name: status
         in: query
+        description: Uno o varios estados (`status=FINISHED&status=FORFEITED`); sin ninguno, todos
+        style: form
+        explode: true
         schema:
-          $ref: '#/components/schemas/MatchStatus'
+          type: array
+          items:
+            $ref: '#/components/schemas/MatchStatus'
       - name: ownClub
         in: query
         description: 'true: solo partidos con un equipo del club; false: solo sin ninguno'
@@ -2405,6 +2410,7 @@ paths:
       summary: Registrar una incomparecencia
       description: El partido queda `FORFEITED`, 3-0 y 25-0 en cada set para el otro equipo, y la clasificación
         resta la sanción de la competición al que no se presentó (H41). Sustituye el resultado que hubiera.
+        409 si el partido está aplazado o cancelado.
       security:
       - bearerAuth: []
       x-roles:
@@ -2431,6 +2437,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /matches/{id}/call-ups:
     parameters:
     - $ref: '#/components/parameters/Id'

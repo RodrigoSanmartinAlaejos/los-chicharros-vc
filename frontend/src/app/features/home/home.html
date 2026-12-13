@@ -117,6 +117,11 @@
                         >{{ match.awaySets }}<span class="visually-hidden"> sets</span></span
                       >
                     </span>
+                    @if (match.status === 'FORFEITED') {
+                      <span class="meta result__forfeit"
+                        >Incomparecencia: {{ forfeitedName(match) }} no se presentó</span
+                      >
+                    }
                   </li>
                 }
               </ul>

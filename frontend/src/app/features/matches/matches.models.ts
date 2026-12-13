@@ -47,6 +47,11 @@ export interface MatchResultRequest {
   awaySets?: number | null;
 }
 
+/** Incomparecencia (contrato, `ForfeitRequest`, H41): el local o el visitante. */
+export interface ForfeitRequest {
+  forfeitedTeamId: number;
+}
+
 export interface Match {
   id: number;
   matchdayId: number;
