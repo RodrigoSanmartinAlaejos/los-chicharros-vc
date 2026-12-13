@@ -69,6 +69,11 @@ public class Match extends Auditable {
   @Column(name = "away_sets")
   private Integer awaySets;
 
+  /** Sets y puntos de cada set que gana el equipo que se presentó (H41). */
+  private static final int FORFEIT_SETS = 3;
+
+  private static final int FORFEIT_SET_POINTS = 25;
+
   /** Equipo que no se presentó, solo si el estado es {@code FORFEITED} (H41). */
   @ManyToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "forfeited_team_id")
@@ -120,6 +125,27 @@ public class Match extends Auditable {
     this.forfeitedTeam = null;
     this.sets.clear();
     this.sets.addAll(sets);
+  }
+
+  /**
+   * Registra una incomparecencia (H41): el partido queda {@code FORFEITED}, 3-0 para el otro equipo
+   * y tres sets de 25-0. Sustituye el resultado que hubiera.
+   *
+   * @param forfeited el local o el visitante: el que no se presentó
+   */
+  public void forfeit(Team forfeited) {
+    var homeForfeited = forfeited.getId().equals(homeTeam.getId());
+    this.status = MatchStatus.FORFEITED;
+    this.homeSets = homeForfeited ? 0 : FORFEIT_SETS;
+    this.awaySets = homeForfeited ? FORFEIT_SETS : 0;
+    this.forfeitedTeam = forfeited;
+    this.sets.clear();
+    for (var number = 1; number <= FORFEIT_SETS; number++) {
+      this.sets.add(
+          homeForfeited
+              ? new MatchSet(number, 0, FORFEIT_SET_POINTS)
+              : new MatchSet(number, FORFEIT_SET_POINTS, 0));
+    }
   }
 
   /** Si tiene resultado: finalizado o con incomparecencia. */

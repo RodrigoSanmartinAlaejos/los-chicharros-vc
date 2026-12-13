@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormControl,
+  FormGroup,
   NonNullableFormBuilder,
   ReactiveFormsModule,
   ValidationErrors,
@@ -90,6 +91,14 @@ export class Matches implements OnInit {
   protected readonly rescheduleError = signal<string | null>(null);
   /** Partido al que se le está poniendo el resultado. */
   protected readonly scoringId = signal<number | null>(null);
+  /** Partido con la tarjeta «Incomparecencia» abierta (H41). */
+  protected readonly forfeitingId = signal<number | null>(null);
+  protected readonly forfeitTeam = new FormControl<number | null>(null);
+  protected readonly forfeitForm = new FormGroup({ team: this.forfeitTeam });
+  protected readonly forfeitError = signal<string | null>(null);
+  /** Pidiendo confirmación para sustituir el resultado que ya tenía. */
+  protected readonly forfeitConfirming = signal(false);
+  protected readonly forfeitSaving = signal(false);
   /** Aviso para lectores de pantalla tras cada cambio. */
   protected readonly notice = signal('');
 
@@ -197,7 +206,79 @@ export class Matches implements OnInit {
   protected startScore(match: Match): void {
     this.confirming.set(null);
     this.reschedulingId.set(null);
+    this.forfeitingId.set(null);
     this.scoringId.set(match.id);
+  }
+
+  /** Incomparecencia (H41): un partido ya empezado que no está aplazado ni cancelado. */
+  protected canForfeit(match: Match): boolean {
+    return !this.isPending(match) && Date.parse(match.startsAt) <= Date.now();
+  }
+
+  protected hasResult(match: Match): boolean {
+    return match.status === 'FINISHED' || match.status === 'FORFEITED';
+  }
+
+  /** Puntos que resta la competición por incomparecencia, con su texto. */
+  protected penaltyText(): string {
+    const points = this.competition()?.forfeitPenaltyPoints ?? 1;
+    return points === 1 ? '1 punto' : `${points} puntos`;
+  }
+
+  /** El equipo que no se presentó en un partido con incomparecencia. */
+  protected forfeitedName(match: Match): string {
+    return match.forfeitedTeamId === match.homeTeam.id ? match.homeTeam.name : match.awayTeam.name;
+  }
+
+  protected startForfeit(match: Match): void {
+    this.confirming.set(null);
+    this.reschedulingId.set(null);
+    this.scoringId.set(null);
+    this.forfeitTeam.reset(null);
+    this.forfeitError.set(null);
+    this.forfeitConfirming.set(false);
+    this.forfeitingId.set(match.id);
+  }
+
+  protected cancelForfeit(): void {
+    this.forfeitingId.set(null);
+    this.forfeitConfirming.set(false);
+  }
+
+  protected forfeit(match: Match): void {
+    const teamId = this.forfeitTeam.value;
+    if (teamId === null) {
+      this.forfeitError.set('Elige el equipo que no se presentó.');
+      return;
+    }
+    this.forfeitError.set(null);
+    // Si ya tenía resultado, primero se confirma que se sustituye
+    if (this.hasResult(match) && !this.forfeitConfirming()) {
+      this.forfeitConfirming.set(true);
+      return;
+    }
+    this.forfeitSaving.set(true);
+    this.api.forfeit(match.id, { forfeitedTeamId: teamId }).subscribe({
+      next: (saved) => {
+        this.forfeitSaving.set(false);
+        this.cancelForfeit();
+        this.notice.set(
+          `Incomparecencia registrada: ${this.forfeitedName(saved)} no se presentó;` +
+            ` ${this.title(saved)}, ${saved.homeSets}-${saved.awaySets}.`,
+        );
+        this.loadSchedule();
+      },
+      error: (error: unknown) => {
+        this.forfeitSaving.set(false);
+        this.forfeitConfirming.set(false);
+        const problem = error instanceof HttpErrorResponse ? error.error : null;
+        this.forfeitError.set(
+          problem?.errors?.[0]?.message ??
+            problem?.detail ??
+            'No se ha podido registrar la incomparecencia.',
+        );
+      },
+    });
   }
 
   protected onResultSaved(match: Match): void {
@@ -299,6 +380,7 @@ export class Matches implements OnInit {
   protected startReschedule(match: Match): void {
     this.confirming.set(null);
     this.scoringId.set(null);
+    this.forfeitingId.set(null);
     this.rescheduleError.set(null);
     this.rescheduleForm.reset({ startsAt: toClubInput(match.startsAt) });
     this.reschedulingId.set(match.id);
@@ -366,6 +448,7 @@ export class Matches implements OnInit {
     this.confirming.set(null);
     this.reschedulingId.set(null);
     this.scoringId.set(null);
+    this.forfeitingId.set(null);
     this.editingId.set(id);
     this.formOpen.set(true);
   }

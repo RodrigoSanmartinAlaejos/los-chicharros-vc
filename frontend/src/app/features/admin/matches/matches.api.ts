@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  ForfeitRequest,
   Match,
   MatchPatchRequest,
   MatchRequest,
@@ -30,6 +31,11 @@ export class MatchesApi {
 
   change(id: number, request: MatchPatchRequest): Observable<Match> {
     return this.http.patch<Match>(`${URL}/${id}`, request);
+  }
+
+  /** Incomparecencia (H41): el partido queda 3-0 para el otro equipo. */
+  forfeit(id: number, request: ForfeitRequest): Observable<Match> {
+    return this.http.post<Match>(`${URL}/${id}/forfeit`, request);
   }
 
   remove(id: number): Observable<void> {

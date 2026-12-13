@@ -23,6 +23,9 @@ import java.util.Set;
  * resolver por la federación y se ordenan por nombre. Cada fila lleva su racha en la competición
  * ({@link MatchForm}). Los equipos que aún no han jugado no empatan con nadie: van detrás, por
  * nombre, cada uno con su puesto.
+ *
+ * <p>Una incomparecencia (H41) cuenta como un 3-0: 3 puntos al que se presentó y, al que no, la
+ * sanción de la competición, que se le resta (sus puntos pueden quedar en negativo).
  */
 final class StandingCalculator {
 
@@ -34,7 +37,7 @@ final class StandingCalculator {
   /**
    * Un partido finalizado. Los puntos de juego cuentan solo si el partido los tiene ({@code
    * withGamePoints}): los que tienen los puntos de cada set (H38). El id y la hora ordenan la racha
-   * (H52).
+   * (H52). {@code forfeitedTeamId}: el equipo que no se presentó, o {@code null} (H41).
    */
   record Result(
       long matchId,
@@ -45,7 +48,32 @@ final class StandingCalculator {
       int awaySets,
       boolean withGamePoints,
       int homeGamePoints,
-      int awayGamePoints) {
+      int awayGamePoints,
+      Long forfeitedTeamId) {
+
+    /** Partido sin incomparecencia. */
+    Result(
+        long matchId,
+        Instant startsAt,
+        long homeTeamId,
+        long awayTeamId,
+        int homeSets,
+        int awaySets,
+        boolean withGamePoints,
+        int homeGamePoints,
+        int awayGamePoints) {
+      this(
+          matchId,
+          startsAt,
+          homeTeamId,
+          awayTeamId,
+          homeSets,
+          awaySets,
+          withGamePoints,
+          homeGamePoints,
+          awayGamePoints,
+          null);
+    }
 
     /** Partido sin puntos de juego: solo el marcador en sets. */
     static Result sets(
@@ -70,25 +98,32 @@ final class StandingCalculator {
       int setsLost,
       int gamePointsWon,
       int gamePointsLost,
+      int penaltyPoints,
       int position,
       boolean tieUnresolved,
       String form) {}
 
+  /** Clasificación sin sanción por incomparecencia. */
+  static List<Row> calculate(List<Team> teams, List<Result> results) {
+    return calculate(teams, results, 0);
+  }
+
   /**
    * Clasificación de los equipos con los resultados. Un equipo sin partidos sale con ceros.
    *
+   * @param forfeitPenalty puntos que se restan por cada incomparecencia (los de la competición)
    * @throws IllegalArgumentException si un resultado es de un equipo que no está en {@code teams} o
    *     no tiene un ganador a 3 sets
    */
-  static List<Row> calculate(List<Team> teams, List<Result> results) {
+  static List<Row> calculate(List<Team> teams, List<Result> results, int forfeitPenalty) {
     var totals = new LinkedHashMap<Long, Totals>();
     teams.stream()
         .sorted(Comparator.comparing(Team::name).thenComparingLong(Team::id))
         .forEach(team -> totals.put(team.id(), new Totals(team)));
     for (var result : results) {
       check(result, totals);
-      totals.get(result.homeTeamId()).add(result, true);
-      totals.get(result.awayTeamId()).add(result, false);
+      totals.get(result.homeTeamId()).add(result, true, forfeitPenalty);
+      totals.get(result.awayTeamId()).add(result, false, forfeitPenalty);
     }
 
     var ordered = new ArrayList<Totals>(totals.values());
@@ -238,13 +273,14 @@ final class StandingCalculator {
     private int setsLost;
     private int gamePointsWon;
     private int gamePointsLost;
+    private int penaltyPoints;
     private final List<MatchForm.Played> results = new ArrayList<>();
 
     Totals(Team team) {
       this.team = team;
     }
 
-    void add(Result result, boolean home) {
+    void add(Result result, boolean home, int forfeitPenalty) {
       var favor = home ? result.homeSets() : result.awaySets();
       var against = home ? result.awaySets() : result.homeSets();
       played++;
@@ -257,6 +293,10 @@ final class StandingCalculator {
       } else {
         lost++;
         points += favor == 2 ? 1 : 0;
+      }
+      if (Long.valueOf(team.id()).equals(result.forfeitedTeamId())) {
+        penaltyPoints += forfeitPenalty;
+        points -= forfeitPenalty;
       }
       if (result.withGamePoints()) {
         gamePointsWon += home ? result.homeGamePoints() : result.awayGamePoints();
@@ -275,6 +315,7 @@ final class StandingCalculator {
           setsLost,
           gamePointsWon,
           gamePointsLost,
+          penaltyPoints,
           position,
           tieUnresolved,
           MatchForm.of(results));

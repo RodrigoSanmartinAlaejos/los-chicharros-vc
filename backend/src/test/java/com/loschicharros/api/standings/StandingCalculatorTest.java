@@ -238,6 +238,59 @@ class StandingCalculatorTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
+  @Test
+  void shouldGiveThreePointsToTheTeamThatShowedUpAndSubtractThePenaltyFromTheOther() {
+    // Una incomparecencia de Roque con sanción de 1 y otra con sanción de 2 (H41)
+    for (var penalty : new int[] {1, 2}) {
+      var rows =
+          StandingCalculator.calculate(
+              List.of(ANAGA, ROQUE), List.of(forfeit(ANAGA, ROQUE, ROQUE)), penalty);
+
+      assertThat(row(rows, ANAGA))
+          .extracting(Row::points, Row::won, Row::setsWon, Row::gamePointsWon, Row::penaltyPoints)
+          .containsExactly(3, 1, 3, 75, 0);
+      assertThat(row(rows, ROQUE))
+          .extracting(Row::points, Row::played, Row::lost, Row::gamePointsLost, Row::penaltyPoints)
+          .containsExactly(-penalty, 1, 1, 75, penalty);
+      assertThat(row(rows, ROQUE).form()).isEqualTo("L");
+    }
+  }
+
+  @Test
+  void shouldAddThePenaltyOfEachForfeitOfTheSameTeam() {
+    var rows =
+        StandingCalculator.calculate(
+            List.of(ANAGA, ROQUE, TABAIBA),
+            List.of(
+                forfeit(ANAGA, ROQUE, ROQUE),
+                forfeit(ROQUE, TABAIBA, ROQUE),
+                win(ROQUE, ANAGA, 3, 2)),
+            1);
+
+    // 2 puntos del 3-2 menos 2 de sanción
+    assertThat(row(rows, ROQUE))
+        .extracting(Row::points, Row::penaltyPoints, Row::played)
+        .containsExactly(0, 2, 3);
+    assertThat(names(rows)).containsExactly("Anaga Vóley", "Club Voleibol Tabaiba", "Roque Vóley");
+  }
+
+  /** Incomparecencia: 3-0 y 25-0 en cada set para el que se presentó (H41). */
+  private static Result forfeit(Team home, Team away, Team forfeited) {
+    var id = NEXT_ID.incrementAndGet();
+    var homeWins = forfeited.equals(away);
+    return new Result(
+        id,
+        day(id),
+        home.id(),
+        away.id(),
+        homeWins ? 3 : 0,
+        homeWins ? 0 : 3,
+        true,
+        homeWins ? 75 : 0,
+        homeWins ? 0 : 75,
+        forfeited.id());
+  }
+
   /** Cada partido nuevo, una semana después del anterior (la racha va por fecha). */
   private static Result win(Team home, Team away, int homeSets, int awaySets) {
     var id = NEXT_ID.incrementAndGet();

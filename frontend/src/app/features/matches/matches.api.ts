@@ -25,11 +25,15 @@ export class PublicMatchesApi {
     );
   }
 
-  /** Últimos resultados del club, hasta hoy y del más reciente al más antiguo. */
+  /**
+   * Últimos resultados del club, hasta hoy y del más reciente al más antiguo; también las
+   * incomparecencias (H41).
+   */
   results(size: number): Observable<Match[]> {
     return this.list(
       new HttpParams()
         .set('status', 'FINISHED')
+        .append('status', 'FORFEITED')
         .set('to', clubToday())
         .set('sort', 'startsAt,desc')
         .set('size', size),
@@ -62,17 +66,17 @@ export class PublicMatchesApi {
 
   /**
    * Partidos de un equipo con un estado, hasta hoy (día del club) y del más reciente al más
-   * antiguo: los últimos resultados o los que esperan el suyo (H38).
+   * antiguo: los últimos resultados (con las incomparecencias, H41) o los que esperan el suyo
+   * (H38).
    */
   pastOfTeam(teamId: number, status: 'SCHEDULED' | 'FINISHED', size: number): Observable<Match[]> {
+    let params = new HttpParams().set('teamId', teamId).set('status', status);
+    if (status === 'FINISHED') {
+      params = params.append('status', 'FORFEITED');
+    }
     return this.http
       .get<Page<Match>>('/api/v1/matches', {
-        params: new HttpParams()
-          .set('teamId', teamId)
-          .set('status', status)
-          .set('to', clubToday())
-          .set('sort', 'startsAt,desc')
-          .set('size', size),
+        params: params.set('to', clubToday()).set('sort', 'startsAt,desc').set('size', size),
       })
       .pipe(map((page) => page.content));
   }

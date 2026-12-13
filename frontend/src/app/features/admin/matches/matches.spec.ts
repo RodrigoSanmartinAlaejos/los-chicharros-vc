@@ -360,6 +360,85 @@ describe('Matches', () => {
     expect(page.querySelectorAll('.sets__input')).toHaveLength(10);
   });
 
+  function forfeitForm(page: HTMLElement): HTMLFormElement {
+    return page.querySelector('form.forfeit') as HTMLFormElement;
+  }
+
+  it('registra una incomparecencia con la sanción de la competición (H41)', async () => {
+    const { fixture, page } = await render([J1]);
+
+    button(page, 'Incomparecencia').click();
+    await fixture.whenStable();
+    expect(forfeitForm(page).textContent).toContain('se le resta 1 punto de sanción');
+    // Sin elegir equipo no se envía
+    forfeitForm(page).dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(forfeitForm(page).textContent).toContain('Elige el equipo que no se presentó.');
+    http.expectNone({ method: 'POST' });
+
+    const radios = forfeitForm(page).querySelectorAll<HTMLInputElement>('input[type=radio]');
+    expect(radios).toHaveLength(2);
+    radios[1].click();
+    forfeitForm(page).dispatchEvent(new Event('submit'));
+
+    const save = http.expectOne({ method: 'POST', url: '/api/v1/matches/20/forfeit' });
+    expect(save.request.body).toEqual({ forfeitedTeamId: RIVAL.id });
+    const forfeited: Match = {
+      ...MATCH,
+      status: 'FORFEITED',
+      homeSets: 3,
+      awaySets: 0,
+      forfeitedTeamId: RIVAL.id,
+      sets: [1, 2, 3].map((number) => ({ number, homePoints: 25, awayPoints: 0 })),
+    };
+    save.flush(forfeited);
+    flushSchedule([{ ...J1, matches: [forfeited] }]);
+    await fixture.whenStable();
+
+    expect(page.textContent).toContain('Incomparecencia registrada: Roque Vóley no se presentó');
+    expect(page.querySelector('tbody .badge')?.textContent).toContain('Incomparecencia');
+    expect(page.querySelector('tbody .badge')?.textContent).toContain('3-0');
+    expect(page.querySelector('.sets-detail')?.textContent).toContain(
+      'No se presentó: Roque Vóley',
+    );
+  });
+
+  it('pide confirmar antes de sustituir un resultado por una incomparecencia', async () => {
+    const finished: Match = {
+      ...MATCH,
+      status: 'FINISHED',
+      homeSets: 3,
+      awaySets: 1,
+      sets: [],
+    };
+    const { fixture, page } = await render([{ ...J1, matches: [finished] }]);
+
+    button(page, 'Incomparecencia').click();
+    await fixture.whenStable();
+    forfeitForm(page).querySelectorAll<HTMLInputElement>('input[type=radio]')[0].click();
+    forfeitForm(page).dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+
+    expect(forfeitForm(page).textContent).toContain('Se sustituye el resultado 3-1');
+    http.expectNone({ method: 'POST' });
+    forfeitForm(page).dispatchEvent(new Event('submit'));
+    http
+      .expectOne({ method: 'POST', url: '/api/v1/matches/20/forfeit' })
+      .flush(
+        { status: 409, detail: 'Un partido aplazado o cancelado no tiene resultado' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await fixture.whenStable();
+    expect(forfeitForm(page).textContent).toContain('Un partido aplazado o cancelado');
+  });
+
+  it('no ofrece incomparecencia a un partido que no se ha jugado', async () => {
+    const future: Match = { ...MATCH, id: 22, startsAt: '2099-05-15T10:00:00Z' };
+    const { page } = await render([{ ...J1, matches: [future] }]);
+
+    expect(button(page, 'Incomparecencia')).toBeUndefined();
+  });
+
   it('no ofrece poner resultado a un partido que no se ha jugado', async () => {
     const future: Match = { ...MATCH, startsAt: '2099-05-15T10:00:00Z' };
     const { page } = await render([{ ...J1, matches: [future] }]);

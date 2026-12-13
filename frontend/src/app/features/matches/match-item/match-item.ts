@@ -36,4 +36,13 @@ export class MatchItem {
   protected readonly finished = computed(
     () => this.match().status === 'FINISHED' && this.match().homeSets !== null,
   );
+
+  /** El equipo que no se presentó, si el partido acabó por incomparecencia (H41). */
+  protected readonly forfeited = computed(() => {
+    const match = this.match();
+    if (match.status !== 'FORFEITED') {
+      return null;
+    }
+    return match.forfeitedTeamId === match.homeTeam.id ? match.homeTeam : match.awayTeam;
+  });
 }
