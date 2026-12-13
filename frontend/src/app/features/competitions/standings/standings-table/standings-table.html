@@ -15,6 +15,7 @@
         <th scope="col"><abbr title="Partidos ganados">PG</abbr></th>
         <th scope="col" class="wide"><abbr title="Partidos perdidos">PP</abbr></th>
         <th scope="col" class="wide">Sets</th>
+        <th scope="col" class="streak-col">Racha</th>
         @if (withGamePoints()) {
           <th scope="col" class="wide">
             <abbr title="Puntos de juego a favor y en contra">Puntos</abbr>
@@ -56,13 +57,14 @@
           <td>{{ row.won }}</td>
           <td class="wide">{{ row.lost }}</td>
           <td class="wide">{{ row.setsWon }}-{{ row.setsLost }}</td>
+          <td class="streak-col"><cv-form-streak [form]="row.form" [compact]="true" /></td>
           @if (withGamePoints()) {
             <td class="wide">{{ row.gamePointsWon }}-{{ row.gamePointsLost }}</td>
           }
         </tr>
         @if (expanded() === row.team.id) {
           <tr class="detail" [id]="'standing-detail-' + row.team.id">
-            <td colspan="5">
+            <td colspan="6">
               <dl>
                 <div>
                   <dt>Sets</dt>
@@ -96,6 +98,7 @@
 
 <p class="note">
   Se actualiza sola con cada resultado. Orden: puntos, partidos ganados, cociente de sets, cociente
-  de puntos y, si siguen empatados, esos cocientes solo entre ellos.
+  de puntos y, si siguen empatados, esos cocientes solo entre ellos. La racha son los 5 últimos
+  partidos, el primero el más reciente (G ganado, P perdido).
   <span class="mobile-only">Toca un equipo para ver su detalle.</span>
 </p>

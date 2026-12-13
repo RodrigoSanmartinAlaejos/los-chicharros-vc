@@ -106,6 +106,20 @@ describe('StandingsTable', () => {
     expect(table.querySelector('.detail')).toBeNull();
   });
 
+  it('enseña la racha de cada equipo en su columna (H52)', () => {
+    const { table } = render([
+      standing(1, team(1, 'Vóley Barlovento'), { form: ['W', 'W', 'W', 'W', 'L'] }),
+      standing(2, team(2, 'Roque Vóley'), { form: [] }),
+    ]);
+
+    expect(table.querySelector('thead')?.textContent).toContain('Racha');
+    const rows = table.querySelectorAll('tbody tr');
+    expect(
+      Array.from(rows[0].querySelectorAll('.streak-col .result')).map((chip) => chip.textContent),
+    ).toEqual(['G', 'G', 'G', 'G', 'P']);
+    expect(rows[1].querySelector('.streak-col .streak')).toBeNull();
+  });
+
   it('enseña los puntos de juego solo cuando hay (desde H38)', () => {
     const { fixture, table } = render([standing(1, team(1, 'Roque Vóley'))]);
     expect(table.querySelector('abbr[title="Puntos de juego a favor y en contra"]')).toBeNull();

@@ -119,6 +119,26 @@ describe('TeamDetail', () => {
     expect(page.textContent).not.toContain('Entrenadores');
   });
 
+  it('enseña la racha del equipo, y nada si aún no ha jugado (H52)', async () => {
+    const { harness, page } = await open('7');
+    respond({ ...TEAM, form: ['W', 'W', 'L'] });
+    harness.detectChanges();
+
+    const form = page.querySelector('.header__form');
+    expect(form?.querySelector('.header__form-label')?.textContent).toBe('Racha');
+    expect(form?.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
+      'Racha, del más reciente al más antiguo: ganado, ganado, perdido',
+    );
+  });
+
+  it('sin partidos jugados no enseña la racha', async () => {
+    const { harness, page } = await open('7');
+    respond({ ...TEAM, form: [] });
+    harness.detectChanges();
+
+    expect(page.querySelector('.header__form')).toBeNull();
+  });
+
   it('responde 404 a un rival o a un equipo que no existe', async () => {
     const { harness, page } = await open('7');
     http.expectOne('/api/v1/teams/7').flush({ ...TEAM, ownClub: false });

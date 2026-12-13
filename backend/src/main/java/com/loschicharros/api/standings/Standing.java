@@ -97,6 +97,7 @@ public class Standing extends Auditable {
     this.gamePointsLost = row.gamePointsLost();
     this.position = row.position();
     this.tieUnresolved = row.tieUnresolved();
+    this.form = row.form();
   }
 
   public Long getId() {

@@ -6,10 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.loschicharros.api.standings.StandingCalculator.Result;
 import com.loschicharros.api.standings.StandingCalculator.Row;
 import com.loschicharros.api.standings.StandingCalculator.Team;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 
 /** Cálculo de la clasificación con cada caso del plan (H39, RNF-46). */
@@ -21,6 +24,7 @@ class StandingCalculatorTest {
   private static final Team ROQUE = new Team(4, "Roque Vóley");
   private static final Team TABAIBA = new Team(5, "Club Voleibol Tabaiba");
   private static final List<Team> ALL = List.of(ANAGA, BARLOVENTO, CHICHARROS, ROQUE, TABAIBA);
+  private static final AtomicLong NEXT_ID = new AtomicLong();
 
   @Test
   void shouldGiveThreePointsToWinnerAndNoneToLoserWhen3to0Or3to1() {
@@ -165,6 +169,33 @@ class StandingCalculatorTest {
   }
 
   @Test
+  void shouldGiveEachTeamItsLastFiveResultsMostRecentFirst() {
+    // Dado: Anaga juega seis partidos, uno por semana: gana, pierde, gana, gana, gana y pierde
+    var results =
+        List.of(
+            win(ANAGA, ROQUE, 3, 0),
+            win(ANAGA, TABAIBA, 2, 3),
+            win(BARLOVENTO, ANAGA, 1, 3),
+            win(ANAGA, CHICHARROS, 3, 2),
+            win(ROQUE, ANAGA, 0, 3),
+            win(TABAIBA, ANAGA, 3, 1));
+
+    var rows = StandingCalculator.calculate(ALL, results);
+
+    // Entonces: los cinco últimos, el más reciente primero; el primer partido ya no cuenta
+    assertThat(row(rows, ANAGA).form()).isEqualTo("LWWWL");
+    assertThat(row(rows, TABAIBA).form()).isEqualTo("WW");
+    assertThat(row(rows, BARLOVENTO).form()).isEqualTo("L");
+  }
+
+  @Test
+  void shouldLeaveTheFormEmptyWhenTheTeamHasNotPlayed() {
+    var rows = StandingCalculator.calculate(ALL, List.of(win(ANAGA, ROQUE, 3, 0)));
+
+    assertThat(row(rows, CHICHARROS).form()).isNull();
+  }
+
+  @Test
   void shouldNotMarkTeamsWithoutMatchesAsTiedAtTheStartOfTheSeason() {
     // Dado: nadie ha jugado todavía
     var rows = StandingCalculator.calculate(ALL, List.of());
@@ -207,13 +238,21 @@ class StandingCalculatorTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
+  /** Cada partido nuevo, una semana después del anterior (la racha va por fecha). */
   private static Result win(Team home, Team away, int homeSets, int awaySets) {
-    return Result.sets(home.id(), away.id(), homeSets, awaySets);
+    var id = NEXT_ID.incrementAndGet();
+    return Result.sets(id, day(id), home.id(), away.id(), homeSets, awaySets);
   }
 
   private static Result withPoints(
       Team home, Team away, int homeSets, int awaySets, int homePoints, int awayPoints) {
-    return new Result(home.id(), away.id(), homeSets, awaySets, true, homePoints, awayPoints);
+    var id = NEXT_ID.incrementAndGet();
+    return new Result(
+        id, day(id), home.id(), away.id(), homeSets, awaySets, true, homePoints, awayPoints);
+  }
+
+  private static Instant day(long id) {
+    return Instant.parse("2026-09-05T09:00:00Z").plus(Duration.ofDays(7 * id));
   }
 
   private static Row row(List<Row> rows, Team team) {

@@ -1,0 +1,12 @@
+@if (form().length > 0) {
+  <span class="streak" [class.streak--compact]="compact()" role="img" [attr.aria-label]="label()">
+    @for (result of form(); track $index) {
+      <span
+        class="result"
+        [class.result--won]="result === 'W'"
+        [class.result--lost]="result === 'L'"
+        >{{ result === 'W' ? 'G' : 'P' }}</span
+      >
+    }
+  </span>
+}
