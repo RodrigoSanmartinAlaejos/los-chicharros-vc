@@ -1,6 +1,6 @@
 # Plan de sprints de la fase 3
 
-Última revisión: 2026-12-12.
+Última revisión: 2026-12-13.
 
 Cómo se reparte el trabajo de la fase 3 (funciones de equipo) en sprints de dos semanas, sin fechas. Es el entregable del paso 12 de la planificación de la fase 3. Las historias están en [historias de la fase 3](../02-requisitos/historias-fase-3.md); las tareas técnicas, que no son historias, se describen [más abajo](#tareas-técnicas) y se crean como issues con la plantilla de tarea técnica. La numeración de los sprints sigue la de la [fase 2](sprints-fase-2.md).
 
@@ -93,7 +93,7 @@ Cada historia con su pantalla, sus rutas de la API, sus tablas y su fila en la [
 | H49 Pasar lista | Pase de lista (27) | `GET`, `PUT /trainings/{id}/attendance` | `attendances`, `training_sessions`, `team_memberships` | Pasar lista en un entrenamiento |
 | H50 Asistencia del equipo | `/mi-area/equipos/{id}`, Asistencia (28) | `GET /teams/{id}/stats` | `attendances`, `training_sessions`, `call_ups` | Ver estadísticas de asistencia del equipo y de cada jugador |
 | H51 Mi área | `/mi-area/convocatorias` (25) | `GET /me/call-ups`, `GET /me/trainings`, `GET /me/attendance` | `call_ups`, `training_sessions`, `attendances`, `guardianships` | Ver su propia asistencia y convocatorias; Ver los próximos entrenamientos de sus equipos o los de sus menores |
-| H52 Racha | `/clasificacion/{id}` (20), `/equipos/{id}` | `GET /competitions/{id}/standings`, `GET /teams/{id}` | `standings` | Ver la racha de un equipo |
+| H52 Racha | `/clasificacion/{id}` (20), `/equipos/{id}` | `GET /competitions/{id}/standings`, `GET /teams/{id}` | `standings`, `matches` | Ver la racha de un equipo |
 
 Las 20 operaciones nuevas del contrato tienen historia, y todas las filas de la fase 3 de la matriz tienen historia o tarea, salvo «Exportar listados de asistencia», que es de la fase 4.
 
@@ -108,3 +108,42 @@ Las 20 operaciones nuevas del contrato tienen historia, y todas las filas de la 
 ## Cierre de cada sprint
 
 Demo y qué mejorar de cada sprint terminado, como en las fases anteriores. Las capturas de la demo van en `docs/assets/demos/`.
+
+### Sprint 18: clasificación automática
+
+Terminado el 2026-12-13 con 11 de 11 puntos. Objetivo cumplido: la clasificación se calcula sola con los resultados, con la racha de cada equipo, y nadie la edita a mano. Con él se cumple ya el criterio de salida de la fase: al introducir un resultado, la clasificación pública cambia sola.
+
+- **Demo** (en `staging`, con los datos de ejemplo):
+  - **Clasificación automática (H39):** `/clasificacion/{id}` sale de los partidos jugados y se recalcula en la misma operación que crea, cambia, aplaza o borra un partido, y también al arrancar la API.
+    - Ordena por puntos, partidos ganados, cociente de sets, cociente de puntos y, si siguen empatados, los dos cocientes solo entre ellos.
+    - Si aún empatan, comparten puesto y la tabla lo avisa.
+    - En el móvil salen Pts, PJ, PG y la racha; al tocar un equipo se despliegan sus sets y sus perdidos.
+  - **Panel en solo lectura (H39):** la clasificación de `/gestion/competiciones/{id}/clasificacion` ya no se edita: explica que se cambia corrigiendo el resultado en Partidos. Como no edita nada, la ve también la coordinación.
+  - **Racha (H52):** cada equipo lleva sus 5 últimos partidos, el más reciente primero, en cuadros G (verde) y P (rojo) con la letra siempre visible.
+    - En la clasificación cuenta solo esa competición.
+    - En `/equipos/{id}` cuentan todas las competiciones del equipo.
+    - Si el equipo aún no ha jugado, no sale nada.
+  - **Descargas de Maven en la CI (#271):** la CI reintenta las descargas hasta 6 veces, con 15 segundos entre intentos, y la caché la guarda el job que baja todo lo que usa `verify`. En el PR #314 `backend-test` no bajó nada de Maven Central.
+
+  <img src="../assets/demos/sprint-18-clasificacion-escritorio.png" width="640" alt="Demo del sprint 18: clasificación de la Liga Insular Cadete femenina en escritorio, con la columna Racha">
+  <img src="../assets/demos/sprint-18-clasificacion-movil.png" width="320" alt="Demo del sprint 18: la misma clasificación en el móvil, con la racha y Los Chicharros desplegado con sus sets y perdidos">
+  <img src="../assets/demos/sprint-18-panel-clasificacion-escritorio.png" width="640" alt="Demo del sprint 18: clasificación del panel en solo lectura, vista por la coordinación">
+  <img src="../assets/demos/sprint-18-racha-equipo-movil.png" width="320" alt="Demo del sprint 18: página del equipo Cadete femenina en el móvil, con su racha en la cabecera">
+
+- **Qué mejorar:**
+  - **La V21 falló en TiDB y solo se vio al desplegar en `staging`.** Un `ALTER TABLE` con un `AFTER` que nombra una columna añadida en el mismo `ALTER` funciona en MySQL, que usan los tests y la CI, pero TiDB lo rechaza. Flyway dejó la migración marcada como fallida y hubo que hacer `flyway:repair` en `club_staging` antes del arreglo (#315). La regla está ya en el ADR-005 y en las reglas técnicas: una columna por `ALTER`. Antes de cada PR con migraciones, se repasan las diferencias de TiDB.
+  - **Se borraron sin querer las opciones del campo Sprint del tablero** al ir a añadir «Sprint 18», y GitHub vació el sprint de todos los issues. Se recreó el campo con un script y se volvieron a asignar todos (también 20 issues que no estaban en los planes). Nunca se borran opciones de ese campo.
+  - **Los bloques copiados desde la consola fallaban** porque se colaban los `PS C:\...>` y la salida. Desde este sprint, cada bloque es un `.ps1` en `.git/sprint18/` que se ejecuta con un solo comando.
+  - **Render se colgó una vez al arrancar la API** (#316): no pasó de las primeras líneas del log y el despliegue acabó en `update_failed` a los 18 minutos. Relanzar el despliegue bastó; no era un fallo del código.
+  - **Lo que salió bien:**
+    - Las 68 filas de las 10 clasificaciones calculadas coinciden con `standings.csv`, y las 68 rachas con las sacadas a mano de `matches.csv`.
+    - La CI pasó a la primera en los cuatro PR y no volvió el 429 de Maven Central.
+    - Las capturas se revisaron antes de cada PR: la racha no cabía en el móvil y se arregló antes de subirla.
+
+## Decisiones
+
+- **La clasificación se recalcula al arrancar la API** (el usuario, 2026-12-12), además de con cada cambio de un partido. Rellena las tablas de `dev` y `staging` con los datos de ejemplo y sustituye en `prod` las que se escribieron a mano, en el primer arranque de la v0.3.0.
+- **La racha de `/equipos/{id}` cuenta todas las competiciones del equipo** (el usuario, 2026-12-12); la de cada fila de la clasificación, solo esa competición.
+- **Los equipos que aún no han jugado no cuentan como empatados**, **la coordinación ve la clasificación del panel** y **los puntos de juego no se muestran mientras no haya** (propuestas de Claude en H39, confirmadas por el usuario el 2026-12-13).
+- **Los partidos `FORFEITED` no cuentan todavía** ni en la clasificación ni en la racha: entran con H41, que guarda quién no se presentó.
+- **La velocidad sigue en 13**: el sprint 18 terminó todo lo planificado.
