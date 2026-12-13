@@ -9,7 +9,8 @@ import java.util.List;
 /**
  * Resultado de un partido (contrato OpenAPI, {@code MatchResultRequest}): los puntos de cada set,
  * de los que sale el marcador. {@code homeSets} y {@code awaySets} son opcionales y, si llegan,
- * tienen que coincidir con los sets.
+ * tienen que coincidir con los sets. En un partido entre dos rivales los sets son opcionales y
+ * basta el marcador (H42).
  */
 public record MatchResultRequest(
     @Valid @Size(max = 5) List<SetScore> sets,

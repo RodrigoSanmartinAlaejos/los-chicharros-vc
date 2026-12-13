@@ -37,9 +37,12 @@ export interface SetScore {
   awayPoints: number;
 }
 
-/** Resultado de un partido (contrato, `MatchResultRequest`): el marcador sale de los sets. */
+/**
+ * Resultado de un partido (contrato, `MatchResultRequest`): el marcador sale de los sets. Entre
+ * dos rivales basta el marcador, sin sets (H42).
+ */
 export interface MatchResultRequest {
-  sets: SetScore[];
+  sets?: SetScore[];
   homeSets?: number | null;
   awaySets?: number | null;
 }
