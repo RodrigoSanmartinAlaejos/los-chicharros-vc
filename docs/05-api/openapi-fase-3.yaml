@@ -3196,6 +3196,11 @@ paths:
           type: integer
           format: int64
         description: Solo los cambios de ese registro
+      - name: action
+        in: query
+        schema:
+          $ref: '#/components/schemas/AuditAction'
+        description: Solo los cambios de esa acción
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/Size'
       responses:
