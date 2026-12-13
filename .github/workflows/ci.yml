@@ -27,7 +27,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "25" # la misma que java.version en backend/pom.xml
-          cache: maven
+      # Solo lee la caché de Maven: la guarda backend-test, que es el job que baja todo (#271)
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-${{ runner.os }}-
       - run: ./mvnw -B -ntp -DskipTests package
 
   backend-test:
@@ -41,7 +48,16 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+      # Caché de Maven (#271): la guarda este job y no backend-build, porque verify también baja los
+      # plugins de esa fase y los proveedores de Surefire y Failsafe (antes la guardaba el job que
+      # terminaba antes, sin ellos, y cada backend-test los volvía a pedir a Maven Central: 429)
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-${{ runner.os }}-
       # Tests unitarios (Surefire) e integración con Testcontainers (Failsafe); el runner trae Docker
       - run: ./mvnw -B -ntp verify
       # Cobertura (RNF-33): tabla en el resumen del job e informe HTML como artifact, aunque fallen los tests
@@ -126,7 +142,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-          cache: maven
+      # Solo lee la caché de Maven: la guarda backend-test, que es el job que baja todo (#271)
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: maven-${{ runner.os }}-
       - name: API
         working-directory: backend
         run: |
