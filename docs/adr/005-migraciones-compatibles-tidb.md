@@ -1,6 +1,6 @@
 # ADR-005: Migraciones y carga de datos compatibles con MySQL y TiDB
 
-Última revisión: 2026-12-01.
+Última revisión: 2026-12-13.
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-12-01
@@ -12,11 +12,16 @@ En local y en los tests la base es MySQL 8.4; en `staging` y `prod`, TiDB Cloud 
 - `V11__create_matches.sql` falló en TiDB con el error 3823: una columna usada en un `CHECK` (`home_team_id` y `away_team_id` en `ck_matches_teams`) no puede estar en una clave ajena con acción referencial declarada, y las dos tenían `ON DELETE RESTRICT`. MySQL solo lo prohíbe para `CASCADE`, `SET NULL` y `SET DEFAULT`.
 - Flyway con `baselineOnMigrate` crea su tabla de historial con `CREATE TABLE ... SELECT`, que TiDB no admite. Era la forma prevista de cargar una sola vez los datos de ejemplo en `prod` con su propia tabla de historial.
 
+En la fase 3 apareció otra (2026-12-13, #314):
+
+- `V21__add_calculated_columns_to_standings.sql` añadía cinco columnas en un solo `ALTER TABLE` y cada una iba `AFTER` la anterior. TiDB falló con el error 1054 («Unknown column 'game_points_won'»): en un mismo `ALTER`, un `AFTER` no puede nombrar una columna que se añade en ese `ALTER`. MySQL sí lo admite, por eso la CI no lo vio.
+
 ## Decisión
 
 - Las claves ajenas de columnas que usa un `CHECK` no declaran `ON DELETE` ni `ON UPDATE`: el valor por defecto (`NO ACTION`) impide igualmente borrar la fila referenciada, en MySQL y en TiDB. `V11` se corrige así antes de llegar a ninguna base desplegada; las bases locales que ya la tenían alinean su checksum con `flyway:repair` (guía de despliegue).
 - Los datos de ejemplo de `prod` se cargan una sola vez con el cliente `mysql` (imagen `mysql:8.4` de Docker), ejecutando los ficheros de `db/seed` en orden, sin Flyway ni tabla de historial.
 - Los `CHECK` se mantienen: `tidb_enable_check_constraint` se puede activar en TiDB Cloud Starter (comprobado el 2026-12-01).
+- Para añadir varias columnas en un orden concreto se usa un `ALTER TABLE` por columna, cada uno con su `AFTER` (`V21`, arreglado tras el #314). `V21` falló en `staging` antes de llegar a `prod`: se corrige, se hace `flyway:repair` en `club_staging` y se vuelve a migrar.
 
 ## Alternativas descartadas
 
@@ -26,6 +31,6 @@ En local y en los tests la base es MySQL 8.4; en `staging` y `prod`, TiDB Cloud 
 
 ## Consecuencias
 
-- Las migraciones nuevas se escriben para los dos motores: nada de acciones referenciales en columnas con `CHECK` y nada de `CREATE TABLE ... SELECT`. Antes de cada release, las migraciones nuevas se ejecutan contra TiDB.
+- Las migraciones nuevas se escriben para los dos motores: nada de acciones referenciales en columnas con `CHECK`, nada de `CREATE TABLE ... SELECT` y ningún `AFTER` que nombre una columna añadida en el mismo `ALTER`. Antes de cada release, las migraciones nuevas se ejecutan contra TiDB.
 - TiDB no deshace el DDL que falla a medias: si una migración falla, se arregla, se ejecuta `flyway:repair` (quita la fila fallida del historial) y se vuelve a migrar.
 - La carga única de la semilla en `prod` no queda en ningún historial: si hubiera que repetirla, sus sentencias son idempotentes (`INSERT IGNORE` y `NOT EXISTS`).
