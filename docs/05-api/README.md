@@ -55,7 +55,7 @@ El login fallido devuelve siempre el mismo 401, exista o no el email y esté o n
 | Noticias | `GET, POST /news` · `POST /news/preview` · `GET /news/by-slug/{slug}` · `GET, PUT, PATCH, DELETE /news/{id}` · `PUT, DELETE /news/{id}/image` |
 | Equipos | `GET, POST /teams` · `GET, PUT, DELETE /teams/{id}` · `PUT, DELETE /teams/{id}/crest` · `POST /teams/{id}/roster` · `PATCH, DELETE /teams/{id}/roster/{membershipId}` |
 | Personas | `GET, POST /people` · `GET, PUT, DELETE /people/{id}` · `PUT, DELETE /people/{id}/photo` |
-| Competiciones | `GET, POST /competitions` · `GET, PUT, DELETE /competitions/{id}` · `GET, PUT /competitions/{id}/standings` · `GET /competitions/{id}/matchdays` · `POST /matchdays` · `PUT, DELETE /matchdays/{id}` |
+| Competiciones | `GET, POST /competitions` · `GET, PUT, DELETE /competitions/{id}` · `GET /competitions/{id}/standings` (calculada desde H39; el `PUT` se retiró en el #282) · `GET /competitions/{id}/matchdays` · `POST /matchdays` · `PUT, DELETE /matchdays/{id}` |
 | Partidos | `GET, POST /matches` · `GET, PUT, PATCH, DELETE /matches/{id}` |
 | Configuración | `GET, POST /seasons`, `/categories`, `/venues` · `PUT, DELETE` sobre cada `{id}` |
 
@@ -135,3 +135,4 @@ Decisiones del contrato de la fase 3, tomadas al escribirlo (2026-12-12):
 - **Horario y sesiones separados:** el horario se edita en `/teams/{id}/training-schedules` y `/training-schedules/{id}`, y las sesiones que genera en `/teams/{id}/trainings` y `/trainings/{id}`. La hora del horario es un texto `HH:mm` en hora de Canarias; el inicio de una sesión, un instante en UTC (RNF-52).
 - **Pasar lista sustituye la lista entera** (`PUT /trainings/{id}/attendance`): el formulario siempre envía toda la plantilla. Antes del día del entrenamiento o en uno cancelado da 409; una sesión con lista pasada no se mueve (409).
 - **El historial devuelve el resultado anterior y el nuevo como objetos** (`MatchResultSnapshot`) y el nombre de quien lo cambió ya resuelto, para no exponer ids de cuentas.
+- **Clasificación calculada** (#282, 2026-12-13, H39): `GET /competitions/{id}/standings` devuelve la tabla que guarda la API, ordenada por `position`, y se regenera entera en la misma transacción que crea, cambia, aplaza o borra un partido de la competición, y al arrancar la API. Juegan los equipos con algún partido en ella (los que aún no han jugado, a cero, por nombre y sin `tieUnresolved`). Hasta H38, `gamePointsWon` y `gamePointsLost` son 0 y el cociente de puntos no desempata; `form` llega vacía hasta H52. Se retira `PUT /competitions/{id}/standings` (405) y `PATCH /matches/{id}` pasa a llamarse «Cambiar el estado de un partido», aunque hasta H38 siga aceptando el marcador. `OpenApiIT` y `ContractRolesIT` comprueban ya el contrato de la fase 3.

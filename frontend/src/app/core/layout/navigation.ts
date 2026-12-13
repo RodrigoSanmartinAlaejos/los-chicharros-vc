@@ -47,12 +47,6 @@ export const ADMIN_NAV: readonly AdminNavItem[] = [
   { path: '/gestion/configuracion', label: 'Configuración', roles: ['ADMIN'] },
 ];
 
-/**
- * Pantallas del panel que piden menos roles que su sección: la clasificación a mano está dentro de
- * «Competiciones», pero solo la edita el administrador (`PUT /competitions/{id}/standings`).
- */
-const ADMIN_ONLY_PAGES: readonly RegExp[] = [/^\/gestion\/competiciones\/[^/]+\/clasificacion/];
-
 /** Secciones del panel que permiten esos roles, en el orden del menú. */
 export function adminNavFor(roles: readonly Role[]): AdminNavItem[] {
   return ADMIN_NAV.filter((item) => item.roles.some((role) => roles.includes(role)));
@@ -65,9 +59,6 @@ export function adminNavFor(roles: readonly Role[]): AdminNavItem[] {
  */
 export function rolesForAdminUrl(url: string): readonly Role[] | null {
   const path = url.split(/[?#]/)[0];
-  if (ADMIN_ONLY_PAGES.some((page) => page.test(path))) {
-    return ['ADMIN'];
-  }
   const section = ADMIN_NAV.find((item) => path === item.path || path.startsWith(item.path + '/'));
   return section?.roles ?? null;
 }

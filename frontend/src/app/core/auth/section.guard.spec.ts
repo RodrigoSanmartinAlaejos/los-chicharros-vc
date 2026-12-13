@@ -76,11 +76,12 @@ describe('sectionGuard', () => {
     expect(page.url).not.toBe('/gestion/sin-acceso');
   });
 
-  it('deja al coordinador en Competiciones pero no en la clasificación a mano', async () => {
+  it('deja al coordinador en Competiciones y en la clasificación, que solo se lee (H39)', async () => {
     signIn(['COORDINATOR']);
 
     expect((await open('/gestion/competiciones')).text).toBe('sección');
-    expect((await open('/gestion/competiciones/3/clasificacion')).text).toBe('sin acceso');
+    expect((await open('/gestion/competiciones/3/clasificacion')).text).toBe('sección');
+    expect((await open('/gestion/usuarios/7')).text).toBe('sin acceso');
   });
 
   it('cubre las subrutas de una sección y deja pasar al administrador', async () => {

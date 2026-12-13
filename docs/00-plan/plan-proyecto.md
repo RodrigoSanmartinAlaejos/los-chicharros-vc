@@ -296,8 +296,9 @@ Reglas:
 - La sanción por incomparecencia se configura en cada competición (`forfeitPenaltyPoints`, 1 por defecto) y se muestra en la tabla como puntos de sanción.
 - En los partidos del club se introducen los puntos de cada set. En los partidos entre rivales basta el marcador de sets (3-1); los puntos por set son opcionales.
 - El cociente de puntos se calcula solo con los partidos que tienen puntos por set.
+- En la tabla están los equipos con algún partido en la competición, aunque aún no hayan jugado. Los que no han jugado van a cero, por nombre, y no cuentan como empate pendiente de resolver (H39, #282).
 
-La clasificación deja de ser una tabla que se edita: pasa a calcularse en un `StandingService` a partir de los partidos. Se puede guardar en caché y regenerar cuando cambia un resultado.
+La clasificación deja de ser una tabla que se edita: pasa a calcularse en un `StandingService` a partir de los partidos. Se puede guardar en caché y regenerar cuando cambia un resultado. Desde H39 (#282) es así: la tabla `standings` es esa caché, se regenera en la misma transacción que cambia un partido y al arrancar la API, y el panel la enseña solo para leer.
 
 ### Modelo de datos
 

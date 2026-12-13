@@ -50,6 +50,10 @@ function row(position: number, t: TeamSummary, points: number, penaltyPoints = 0
     setsWon: 14,
     setsLost: 6,
     penaltyPoints,
+    gamePointsWon: 0,
+    gamePointsLost: 0,
+    tieUnresolved: false,
+    form: [],
   };
 }
 
@@ -88,9 +92,10 @@ const MATCHDAYS = [
 ];
 
 /** Las celdas de una fila separadas por un espacio. */
+/** El texto de cada celda; del equipo, su nombre (en el móvil es un botón y se repetiría). */
 function cells(row: Element): string {
   return Array.from(row.querySelectorAll('th, td'))
-    .map((cell) => cell.textContent?.trim())
+    .map((cell) => (cell.querySelector('.name') ?? cell).textContent?.trim())
     .filter(Boolean)
     .join(' ');
 }
@@ -134,9 +139,10 @@ describe('StandingsPage', () => {
     expect((page.querySelector('#standings-competition') as HTMLSelectElement).value).toBe('6');
     const rows = Array.from(page.querySelectorAll('tbody tr'));
     expect(rows[0].classList).toContain('own');
-    expect(cells(rows[0])).toBe('1 Los Chicharros V.C. 5 4 1 14-6 13');
-    // Sin sanciones, sin su columna
-    expect(page.querySelector('abbr[title="Puntos de sanción"]')).toBeNull();
+    expect(cells(rows[0])).toBe('1 Los Chicharros V.C. 13 5 4 1 14-6');
+    // Sin sanciones ni empates, sin insignias
+    expect(page.querySelector('.badge--error')).toBeNull();
+    expect(page.querySelector('.tie')).toBeNull();
 
     expect(page.querySelector('#standings-matchday')?.textContent).toBe('Jornada 5');
     const results = Array.from(page.querySelectorAll('.result'));
@@ -173,7 +179,7 @@ describe('StandingsPage', () => {
     expect(page.querySelector('#standings-matchday')).toBeNull();
   });
 
-  it('sin tabla todavía, enseña los equipos con todo a cero; con sanciones, su columna', async () => {
+  it('sin tabla todavía, enseña los equipos con todo a cero; con sanción, junto al nombre', async () => {
     const { harness, page } = await open('/clasificacion');
     respond(1, [], []);
     const teams = http.expectOne((r) => r.url === '/api/v1/teams');
@@ -183,7 +189,7 @@ describe('StandingsPage', () => {
     harness.detectChanges();
 
     const rows = Array.from(page.querySelectorAll('tbody tr')).map(cells);
-    expect(rows).toEqual(['1 Los Chicharros V.C. 0 0 0 0-0 0', '2 Roque Vóley 0 0 0 0-0 0']);
+    expect(rows).toEqual(['1 Los Chicharros V.C. 0 0 0 0 0-0', '2 Roque Vóley 0 0 0 0 0-0']);
 
     // Otra ruta (de `/clasificacion` a `/clasificacion/:id`): la página se crea de nuevo
     await harness.navigateByUrl('/clasificacion/6');
@@ -191,8 +197,9 @@ describe('StandingsPage', () => {
     respond(6, [row(1, OWN, 13), row(2, ALISIOS, 10, 1)]);
     harness.detectChanges();
     const detail = harness.routeNativeElement as HTMLElement;
-    expect(detail.querySelector('abbr[title="Puntos de sanción"]')).not.toBeNull();
-    expect(detail.querySelectorAll('tbody tr')[1].textContent).toContain('−1');
+    expect(detail.querySelectorAll('tbody tr')[1].querySelector('.badge--error')?.textContent).toBe(
+      'Sanción: −1',
+    );
   });
 
   it('responde 404 a una competición que no es de esta temporada', async () => {

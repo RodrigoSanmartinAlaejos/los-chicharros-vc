@@ -52,7 +52,7 @@ import org.yaml.snakeyaml.Yaml;
 class ContractRolesIT extends AbstractIntegrationTest {
 
   private static final Logger log = LoggerFactory.getLogger(ContractRolesIT.class);
-  private static final Path CONTRACT = Path.of("../docs/05-api/openapi-fase-2.yaml");
+  private static final Path CONTRACT = Path.of("../docs/05-api/openapi-fase-3.yaml");
   private static final String PREFIX = "/api/v1";
   private static final String PASSWORD = "contrasena-de-los-tests";
   private static final Set<String> METHODS = Set.of("get", "post", "put", "patch", "delete");

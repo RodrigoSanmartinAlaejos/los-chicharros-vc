@@ -221,7 +221,7 @@ class NewsControllerIT extends AbstractIntegrationTest {
 
 **Qué cubren:** cada fila de la matriz de permisos (RNF-12). Quien no tiene sesión recibe 401, quien no tiene el rol recibe 403, y quien solo puede sobre lo propio recibe 403 sobre lo ajeno.
 
-**Cómo se comprueban (T19, #217):** no se escribe un test por ruta y rol. `security/ContractRolesIT` lee el contrato (`docs/05-api/openapi-fase-2.yaml`) y, con un `@TestFactory`, genera un test por cada operación con `bearerAuth` que ya existe en el código (las de `/v3/api-docs`) y por cada rol:
+**Cómo se comprueban (T19, #217):** no se escribe un test por ruta y rol. `security/ContractRolesIT` lee el contrato (`docs/05-api/openapi-fase-3.yaml` desde H39, #282) y, con un `@TestFactory`, genera un test por cada operación con `bearerAuth` que ya existe en el código (las de `/v3/api-docs`) y por cada rol:
 
 - Sin sesión: 401.
 - Con una cuenta de cada uno de los 7 roles: los de `x-roles` (todos, si la operación no tiene `x-roles`) no reciben ni 401, ni 403, ni un error del servidor; el resto recibe 403.

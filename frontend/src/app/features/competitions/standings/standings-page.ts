@@ -19,6 +19,7 @@ import { clubDayMonth, formatClubTime } from '../../../shared/club-time';
 import { Match, MatchdaySchedule } from '../../matches/matches.models';
 import { PublicCompetitionsApi } from '../competitions.api';
 import { Competition, Standing } from '../competitions.models';
+import { StandingsTable } from './standings-table/standings-table';
 
 /** Lo que enseña la página de una competición. */
 interface CompetitionPage {
@@ -37,13 +38,14 @@ type PageState =
 
 /**
  * Clasificación pública (H06, wireframe 06): elegir la competición de la temporada activa, su
- * tabla (la fila del club resaltada) y los resultados de cada jornada. Si la competición aún no
- * tiene tabla, salen sus equipos con todo a cero. `/clasificacion` enseña la primera; cada una
+ * tabla (la fila del club resaltada, calculada por la API desde H39: `cv-standings-table`) y los
+ * resultados de cada jornada. Si la competición aún no tiene tabla (sin partidos), salen sus
+ * equipos con todo a cero. `/clasificacion` enseña la primera; cada una
  * tiene su dirección (`/clasificacion/{id}`) y la jornada va en la URL (`?jornada=5`).
  */
 @Component({
   selector: 'cv-standings-page',
-  imports: [RouterLink],
+  imports: [RouterLink, StandingsTable],
   templateUrl: './standings-page.html',
   styleUrl: './standings-page.scss',
 })
@@ -88,11 +90,6 @@ export class StandingsPage {
     const state = this.state();
     return state.status === 'ready' ? state.page : null;
   });
-
-  /** La columna de sanción solo sale si algún equipo tiene. */
-  protected readonly showPenalty = computed(
-    () => this.page()?.standings.some((row) => row.penaltyPoints > 0) ?? false,
-  );
 
   /** La jornada que se enseña: la de la URL o la última con partidos jugados. */
   protected readonly matchday = computed(() => {
@@ -159,6 +156,10 @@ export class StandingsPage {
                 setsWon: 0,
                 setsLost: 0,
                 penaltyPoints: 0,
+                gamePointsWon: 0,
+                gamePointsLost: 0,
+                tieUnresolved: false,
+                form: [],
               })),
           })),
         );

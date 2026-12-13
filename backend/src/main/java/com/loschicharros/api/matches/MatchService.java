@@ -11,6 +11,7 @@ import com.loschicharros.api.matches.dto.MatchPatchRequest;
 import com.loschicharros.api.matches.dto.MatchRequest;
 import com.loschicharros.api.matches.dto.MatchResponse;
 import com.loschicharros.api.matches.dto.MatchdayWithMatches;
+import com.loschicharros.api.standings.StandingService;
 import com.loschicharros.api.teams.Team;
 import com.loschicharros.api.venues.Venue;
 import jakarta.persistence.EntityManager;
@@ -30,7 +31,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Calendario: alta, edición, aplazamiento, cancelación, consulta y borrado de partidos (H19). */
+/**
+ * Calendario: alta, edición, aplazamiento, cancelación, consulta y borrado de partidos (H19). Desde
+ * H39, cada cambio recalcula la clasificación de su competición en la misma transacción (RNF-45).
+ */
 @Service
 @Transactional(readOnly = true)
 public class MatchService {
@@ -46,12 +50,17 @@ public class MatchService {
 
   private final MatchRepository matches;
   private final CompetitionService competitions;
+  private final StandingService standings;
   private final EntityManager entityManager;
 
   public MatchService(
-      MatchRepository matches, CompetitionService competitions, EntityManager entityManager) {
+      MatchRepository matches,
+      CompetitionService competitions,
+      StandingService standings,
+      EntityManager entityManager) {
     this.matches = matches;
     this.competitions = competitions;
+    this.standings = standings;
     this.entityManager = entityManager;
   }
 
@@ -131,6 +140,7 @@ public class MatchService {
     var match =
         matches.save(
             new Match(data.matchday(), data.home(), data.away(), data.venue(), request.startsAt()));
+    standings.recalculate(competitionOf(match));
     return MatchResponse.from(match);
   }
 
@@ -146,7 +156,12 @@ public class MatchService {
   public MatchResponse update(Long id, MatchRequest request) {
     var match = get(id);
     var data = check(request, id);
+    var before = competitionOf(match);
     match.update(data.matchday(), data.home(), data.away(), data.venue(), request.startsAt());
+    standings.recalculate(before);
+    if (!before.equals(competitionOf(match))) {
+      standings.recalculate(competitionOf(match));
+    }
     return MatchResponse.from(match);
   }
 
@@ -164,6 +179,7 @@ public class MatchService {
     var match = get(id);
     if (request.hasScore()) {
       finish(match, request);
+      standings.recalculate(competitionOf(match));
       return MatchResponse.from(match);
     }
     if (request.status() != null) {
@@ -176,6 +192,7 @@ public class MatchService {
             "status", "Un partido solo se puede programar, aplazar o cancelar desde aquí");
       }
       match.changeStatus(request.status());
+      standings.recalculate(competitionOf(match));
     }
     if (request.startsAt() != null) {
       checkSeason(match.getMatchday(), request.startsAt());
@@ -218,7 +235,14 @@ public class MatchService {
    */
   @Transactional
   public void delete(Long id) {
-    matches.delete(get(id));
+    var match = get(id);
+    var competition = competitionOf(match);
+    matches.delete(match);
+    standings.recalculate(competition);
+  }
+
+  private static Long competitionOf(Match match) {
+    return match.getMatchday().getCompetition().getId();
   }
 
   private Match get(Long id) {

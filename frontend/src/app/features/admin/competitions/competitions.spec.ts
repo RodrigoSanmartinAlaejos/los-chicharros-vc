@@ -71,7 +71,7 @@ describe('Competitions', () => {
     expect(rows[1].textContent).toContain('2 puntos');
   });
 
-  it('enlaza la clasificación a mano solo al administrador (H28)', async () => {
+  it('enlaza la clasificación al administrador y al coordinador (H39: solo se lee)', async () => {
     const admin = await render(['ADMIN']);
     expectCompetitions(2, null).flush([LIGA]);
     await admin.fixture.whenStable();
@@ -82,7 +82,7 @@ describe('Competitions', () => {
     const coordinator = await render(['COORDINATOR']);
     expectCompetitions(2, null).flush([LIGA]);
     await coordinator.fixture.whenStable();
-    expect(coordinator.page.querySelector('a[href$="/clasificacion"]')).toBeNull();
+    expect(coordinator.page.querySelector('a[href$="/clasificacion"]')).not.toBeNull();
     expect(coordinator.page.textContent).toContain('Jornadas');
   });
 
