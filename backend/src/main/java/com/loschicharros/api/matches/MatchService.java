@@ -221,15 +221,17 @@ public class MatchService {
   /**
    * Registra el primer resultado de un partido con los puntos de cada set (H38): el marcador sale
    * de los sets, el partido queda finalizado, se recalcula la clasificación y se anota en el
-   * historial, todo en la misma transacción (RNF-45). El entrenador solo puede en los partidos de
-   * sus equipos; corregir un resultado ya puesto llega con H40.
+   * historial, todo en la misma transacción (RNF-45). En un partido entre dos rivales basta el
+   * marcador y los sets son opcionales (H42); si juega un equipo del club, los sets son
+   * obligatorios. El entrenador solo puede en los partidos de sus equipos; corregir un resultado ya
+   * puesto llega con H40.
    *
    * @throws ResourceNotFoundException si no existe
    * @throws AccessDeniedException si es entrenador y no entrena a ninguno de los dos equipos, o el
    *     partido ya tiene resultado (solo la coordinación lo corrige)
    * @throws ConflictException si el partido ya tiene resultado, o está aplazado o cancelado
-   * @throws InvalidFieldException si el partido aún no ha empezado, faltan los sets, un set es
-   *     imposible o el marcador que llega no coincide con los sets
+   * @throws InvalidFieldException si el partido aún no ha empezado, faltan los sets (o el marcador,
+   *     entre rivales), un set es imposible o el marcador no coincide con los sets
    */
   @Transactional
   public MatchResponse enterResult(Long id, MatchResultRequest request) {
@@ -254,9 +256,15 @@ public class MatchService {
       throw new InvalidFieldException(
           "sets", "El partido todavía no ha empezado: no puede tener resultado");
     }
-    var score = SetRules.check(request.sets());
-    if ((request.homeSets() != null && request.homeSets() != score.homeSets())
-        || (request.awaySets() != null && request.awaySets() != score.awaySets())) {
+    var withSets = request.sets() != null && !request.sets().isEmpty();
+    var rivals = !match.getHomeTeam().isOwnClub() && !match.getAwayTeam().isOwnClub();
+    var score =
+        withSets || !rivals
+            ? SetRules.check(request.sets())
+            : SetRules.checkScore(request.homeSets(), request.awaySets());
+    if (withSets
+        && ((request.homeSets() != null && request.homeSets() != score.homeSets())
+            || (request.awaySets() != null && request.awaySets() != score.awaySets()))) {
       throw new InvalidFieldException(
           "homeSets",
           "El marcador no coincide con los sets: sale "
@@ -267,9 +275,11 @@ public class MatchService {
     match.finish(
         score.homeSets(),
         score.awaySets(),
-        request.sets().stream()
-            .map(set -> new MatchSet(set.number(), set.homePoints(), set.awayPoints()))
-            .toList());
+        withSets
+            ? request.sets().stream()
+                .map(set -> new MatchSet(set.number(), set.homePoints(), set.awayPoints()))
+                .toList()
+            : List.of());
     matches.flush();
     standings.recalculate(competitionOf(match));
     auditLog.record(

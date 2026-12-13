@@ -238,6 +238,65 @@ class MatchResultIT extends AbstractIntegrationTest {
     result(authTokens.admin(), match, "{}").andExpect(status().isConflict());
   }
 
+  @Test
+  void shouldFinishAMatchBetweenRivalsWithOnlyTheScore() throws Exception {
+    // Dado: un partido entre dos rivales (H42)
+    var match = create(jornada1, roque, anaga, PLAYED);
+
+    // Cuando: la coordinación guarda 3-1 sin sets
+    result(authTokens.admin(), match, "{\"homeSets\":3,\"awaySets\":1}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("FINISHED"))
+        .andExpect(jsonPath("$.homeSets").value(3))
+        .andExpect(jsonPath("$.sets", hasSize(0)));
+
+    // Entonces: suma en la clasificación, pero no en el cociente de puntos
+    mockMvc
+        .perform(get("/api/v1/competitions/" + liga + "/standings"))
+        .andExpect(jsonPath("$[0].team.name").value("Roque Vóley"))
+        .andExpect(jsonPath("$[0].points").value(3))
+        .andExpect(jsonPath("$[0].setsWon").value(3))
+        .andExpect(jsonPath("$[0].gamePointsWon").value(0))
+        .andExpect(jsonPath("$[0].gamePointsLost").value(0));
+    var row =
+        jdbc.queryForMap("SELECT action, CAST(new_value AS CHAR) AS new_value FROM audit_log");
+    assertThat(row).containsEntry("action", "RESULT_ENTERED");
+    assertThat((List<Integer>) JsonPath.read((String) row.get("new_value"), "$.sets")).isEmpty();
+  }
+
+  @Test
+  void shouldAcceptOptionalSetsBetweenRivalsAndRejectAnImpossibleScore() throws Exception {
+    var withSets = create(jornada1, roque, anaga, PLAYED);
+    result(authTokens.admin(), withSets, THREE_ONE)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.sets", hasSize(4)));
+
+    var impossible = create(jornada2, anaga, roque, PLAYED);
+    result(authTokens.admin(), impossible, "{\"homeSets\":3,\"awaySets\":3}")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("homeSets"));
+    result(authTokens.admin(), impossible, "{\"homeSets\":3}")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("awaySets"));
+    // Los sets, si llegan, se validan igual
+    result(authTokens.admin(), impossible, sets("25-20", "25-24", "25-20"))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("sets[1]"));
+    // El entrenador no entrena a ninguno de los dos
+    result(coach, impossible, "{\"homeSets\":3,\"awaySets\":0}").andExpect(status().isForbidden());
+  }
+
+  @Test
+  void shouldRequireTheSetsWhenAClubTeamPlays() throws Exception {
+    var match = create(jornada1, chicharros, roque, PLAYED);
+
+    result(authTokens.admin(), match, "{\"homeSets\":3,\"awaySets\":1}")
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.errors[0].field").value("sets"))
+        .andExpect(jsonPath("$.errors[0].message").value("Faltan los puntos de cada set"));
+    countRows(0, 0);
+  }
+
   private void countRows(int sets, int auditRows) {
     assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM match_sets", Integer.class))
         .isEqualTo(sets);

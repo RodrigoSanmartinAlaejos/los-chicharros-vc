@@ -5,9 +5,10 @@ import com.loschicharros.api.matches.dto.SetScore;
 import java.util.List;
 
 /**
- * Reglas del voleibol para los puntos de cada set (H38, RNF-48): los sets 1 a 4 se ganan a 25 y el
- * quinto a 15, con 2 de ventaja; pasada esa cifra, el set acaba con exactamente 2 de diferencia.
- * Los sets van seguidos desde el 1, gana el partido quien llega a 3 y no hay sets después.
+ * Reglas del voleibol para los puntos de cada set (H38, RNF-48) y para el marcador de un partido
+ * entre rivales sin sets (H42): los sets 1 a 4 se ganan a 25 y el quinto a 15, con 2 de ventaja;
+ * pasada esa cifra, el set acaba con exactamente 2 de diferencia. Los sets van seguidos desde el 1,
+ * gana el partido quien llega a 3 y no hay sets después.
  *
  * <p>Clase pura, sin base de datos: la prueban los tests unitarios. Los errores van en {@code
  * sets[n]} (el índice de la lista, desde 0) para que la web los muestre junto a ese set.
@@ -60,6 +61,31 @@ public final class SetRules {
           "sets", "Faltan sets: gana el partido quien llega a 3 (va " + home + "-" + away + ")");
     }
     return new Score(home, away);
+  }
+
+  /**
+   * Comprueba el marcador de un partido sin puntos por set (entre rivales, H42): uno de los dos
+   * llega a 3 y el otro se queda por debajo.
+   *
+   * @param homeSets sets del local
+   * @param awaySets sets del visitante
+   * @return el marcador
+   * @throws InvalidFieldException en {@code homeSets} o {@code awaySets}
+   */
+  public static Score checkScore(Integer homeSets, Integer awaySets) {
+    if (homeSets == null || awaySets == null) {
+      throw new InvalidFieldException(
+          homeSets == null ? "homeSets" : "awaySets",
+          "Indica el marcador de los dos equipos o los puntos de cada set");
+    }
+    var valid =
+        (homeSets == SETS_TO_WIN && awaySets < SETS_TO_WIN)
+            || (awaySets == SETS_TO_WIN && homeSets < SETS_TO_WIN);
+    if (!valid) {
+      throw new InvalidFieldException(
+          "homeSets", "Uno de los dos tiene que llegar a 3 sets y el otro quedarse en menos de 3");
+    }
+    return new Score(homeSets, awaySets);
   }
 
   /**

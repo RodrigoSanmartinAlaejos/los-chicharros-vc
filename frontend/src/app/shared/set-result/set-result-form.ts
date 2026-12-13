@@ -2,7 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Match, SetScore } from '../../features/matches/matches.models';
+import { Match, MatchResultRequest, SetScore } from '../../features/matches/matches.models';
 import { SETS_TO_WIN, setError } from './set-rules';
 import { SetResultApi } from './set-result.api';
 
@@ -25,6 +25,9 @@ export function shortTeamName(name: string): string {
  * que se va calculando y el error junto al set que falla. Comprueba las reglas antes de enviar,
  * pero la que decide es la API (`PUT /matches/{id}/result`), cuyos errores en `sets[n]` también se
  * ponen junto a ese set. Pensado para el móvil en el pabellón: campos numéricos de 44 px (RNF-51).
+ *
+ * En un partido entre dos rivales (H42) basta el marcador: dos desplegables de 0 a 3, y los puntos
+ * de cada set solo si se quieren añadir.
  */
 @Component({
   selector: 'cv-set-result-form',
@@ -51,11 +54,28 @@ export class SetResultForm {
         }),
     ),
   );
-  protected readonly form = new FormGroup({ sets: this.rows });
+  /** Marcador sin sets, para los partidos entre rivales (H42). */
+  protected readonly homeSets = new FormControl<number | null>(null);
+  protected readonly awaySets = new FormControl<number | null>(null);
+  protected readonly form = new FormGroup({
+    sets: this.rows,
+    homeSets: this.homeSets,
+    awaySets: this.awaySets,
+  });
+  protected readonly setOptions = [0, 1, 2, 3];
   private readonly values = toSignal(this.rows.valueChanges, { initialValue: this.rows.value });
 
   protected readonly homeName = computed(() => shortTeamName(this.match().homeTeam.name));
   protected readonly awayName = computed(() => shortTeamName(this.match().awayTeam.name));
+
+  /** Ninguno de los dos equipos es del club: basta el marcador (H42). */
+  protected readonly rivals = computed(
+    () => !this.match().homeTeam.ownClub && !this.match().awayTeam.ownClub,
+  );
+  /** Entre rivales, los sets están ocultos hasta que se piden. */
+  private readonly setsRequested = signal(false);
+  protected readonly showSets = computed(() => !this.rivals() || this.setsRequested());
+  protected readonly scoreError = signal<string | null>(null);
 
   /** Error de cada fila (índice 0 a 4), de la comprobación local o de la API. */
   protected readonly rowErrors = signal<(string | null)[]>([null, null, null, null, null]);
@@ -102,17 +122,53 @@ export class SetResultForm {
     return number === 5 ? 'Set 5' : `Set ${number}`;
   }
 
-  protected save(): void {
-    this.tried.set(true);
+  protected toggleSets(): void {
+    const show = !this.setsRequested();
+    this.setsRequested.set(show);
     this.generalError.set(null);
+    this.scoreError.set(null);
+    this.rowErrors.set([null, null, null, null, null]);
+    this.tried.set(false);
+    if (!show) {
+      this.rows.reset();
+    }
+  }
+
+  protected save(): void {
+    this.generalError.set(null);
+    this.scoreError.set(null);
+    if (!this.showSets()) {
+      this.saveScore();
+      return;
+    }
+    this.tried.set(true);
     const { errors, sets, general } = this.check();
     this.rowErrors.set(errors);
     if (general || errors.some((error) => error !== null)) {
       this.generalError.set(general);
       return;
     }
+    this.send({ sets });
+  }
+
+  /** Entre rivales sin sets: uno llega a 3 y el otro se queda por debajo, como en la API. */
+  private saveScore(): void {
+    const home = this.homeSets.value;
+    const away = this.awaySets.value;
+    if (home === null || away === null) {
+      this.scoreError.set('Elige los sets que ha ganado cada equipo.');
+      return;
+    }
+    if (!((home === SETS_TO_WIN) !== (away === SETS_TO_WIN))) {
+      this.scoreError.set('Uno de los dos tiene que llegar a 3 sets y el otro quedarse en menos.');
+      return;
+    }
+    this.send({ homeSets: home, awaySets: away });
+  }
+
+  private send(request: MatchResultRequest): void {
     this.saving.set(true);
-    this.api.enter(this.match().id, { sets }).subscribe({
+    this.api.enter(this.match().id, request).subscribe({
       next: (match) => {
         this.saving.set(false);
         this.saved.emit(match);
@@ -194,6 +250,8 @@ export class SetResultForm {
       const match = /^sets\[(\d)\]/.exec(violation.field);
       if (match) {
         errors[Number(match[1])] = violation.message;
+      } else if (!this.showSets() && /^(homeSets|awaySets)$/.test(violation.field)) {
+        this.scoreError.set(violation.message);
       } else {
         general.push(violation.message);
       }

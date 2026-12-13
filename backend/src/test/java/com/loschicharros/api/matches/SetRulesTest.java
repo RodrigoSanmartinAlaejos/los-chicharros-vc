@@ -76,6 +76,20 @@ class SetRulesTest {
         "Los sets van seguidos");
   }
 
+  @Test
+  void shouldCheckTheScoreOfAMatchWithoutSets() {
+    assertThat(SetRules.checkScore(3, 1)).isEqualTo(new SetRules.Score(3, 1));
+    assertThat(SetRules.checkScore(2, 3)).isEqualTo(new SetRules.Score(2, 3));
+    for (var score : new int[][] {{3, 3}, {2, 1}, {0, 0}}) {
+      assertThatThrownBy(() -> SetRules.checkScore(score[0], score[1]))
+          .isInstanceOf(InvalidFieldException.class)
+          .hasMessageStartingWith("Uno de los dos tiene que llegar a 3 sets");
+    }
+    assertThatThrownBy(() -> SetRules.checkScore(3, null))
+        .extracting(error -> ((InvalidFieldException) error).getField())
+        .isEqualTo("awaySets");
+  }
+
   private static void assertError(List<SetScore> sets, String field, String message) {
     assertThatThrownBy(() -> SetRules.check(sets))
         .isInstanceOf(InvalidFieldException.class)

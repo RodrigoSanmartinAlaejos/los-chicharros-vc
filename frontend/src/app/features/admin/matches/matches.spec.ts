@@ -93,6 +93,11 @@ describe('Matches', () => {
       .flush([OWN, RIVAL]);
   }
 
+  function pick(element: HTMLSelectElement, index: number) {
+    element.value = element.options[index].value;
+    element.dispatchEvent(new Event('change'));
+  }
+
   function select(page: HTMLElement, selector: string, index: number) {
     const element = page.querySelector(selector) as HTMLSelectElement;
     element.value = element.options[index].value;
@@ -282,6 +287,77 @@ describe('Matches', () => {
       );
     await fixture.whenStable();
     expect(page.querySelectorAll('.sets__row')[3].textContent).toContain('Error de la API');
+  });
+
+  const OTHER_RIVAL: TeamSummary = { ...RIVAL, id: 7, name: 'Anaga Vóley' };
+  const BETWEEN_RIVALS: Match = { ...MATCH, id: 21, homeTeam: RIVAL, awayTeam: OTHER_RIVAL };
+
+  it('entre dos rivales guarda solo el marcador (H42)', async () => {
+    const { fixture, page } = await render([{ ...J1, matches: [BETWEEN_RIVALS] }]);
+
+    button(page, 'Resultado').click();
+    await fixture.whenStable();
+    expect(page.querySelectorAll('.sets__input')).toHaveLength(0);
+    // Sin elegir nada, o un marcador imposible, no se envía
+    (page.querySelector('.sets') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(page.querySelector('.score .sets__error')?.textContent).toContain(
+      'Elige los sets que ha ganado cada equipo.',
+    );
+    const [home, away] = Array.from(page.querySelectorAll<HTMLSelectElement>('.score__select'));
+    // Opciones: «—», 0, 1, 2, 3
+    pick(home, 4);
+    pick(away, 4);
+    (page.querySelector('.sets') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    expect(page.querySelector('.score .sets__error')?.textContent).toContain(
+      'Uno de los dos tiene que llegar a 3 sets',
+    );
+    http.expectNone({ method: 'PUT' });
+
+    pick(away, 2);
+    (page.querySelector('.sets') as HTMLFormElement).dispatchEvent(new Event('submit'));
+
+    const save = http.expectOne({ method: 'PUT', url: '/api/v1/matches/21/result' });
+    expect(save.request.body).toEqual({ homeSets: 3, awaySets: 1 });
+    const finished: Match = { ...BETWEEN_RIVALS, status: 'FINISHED', homeSets: 3, awaySets: 1 };
+    save.flush(finished);
+    flushSchedule([{ ...J1, matches: [finished] }]);
+    await fixture.whenStable();
+
+    expect(page.querySelector('tbody .badge')?.textContent).toContain('3-1');
+    expect(page.querySelector('.sets-detail')).toBeNull();
+  });
+
+  it('entre dos rivales deja añadir los puntos de cada set', async () => {
+    const { fixture, page } = await render([{ ...J1, matches: [BETWEEN_RIVALS] }]);
+
+    button(page, 'Resultado').click();
+    await fixture.whenStable();
+    const toggle = page.querySelector('.sets__toggle') as HTMLButtonElement;
+    expect(toggle.textContent).toContain('Añadir los puntos de cada set');
+    toggle.click();
+    await fixture.whenStable();
+    expect(page.querySelector('.score__select')).toBeNull();
+    fillSets(page, [25, 20, 23, 25, 25, 18, 25, 22]);
+    (page.querySelector('.sets') as HTMLFormElement).dispatchEvent(new Event('submit'));
+
+    const save = http.expectOne({ method: 'PUT', url: '/api/v1/matches/21/result' });
+    expect(save.request.body.sets).toHaveLength(4);
+    expect(save.request.body.homeSets).toBeUndefined();
+    save.flush({ ...BETWEEN_RIVALS, status: 'FINISHED', homeSets: 3, awaySets: 1 });
+    flushSchedule([{ ...J1, matches: [BETWEEN_RIVALS] }]);
+    await fixture.whenStable();
+  });
+
+  it('con un equipo del club no ofrece guardar solo el marcador', async () => {
+    const { fixture, page } = await render([J1]);
+
+    button(page, 'Resultado').click();
+    await fixture.whenStable();
+    expect(page.querySelector('.score__select')).toBeNull();
+    expect(page.querySelector('.sets__toggle')).toBeNull();
+    expect(page.querySelectorAll('.sets__input')).toHaveLength(10);
   });
 
   it('no ofrece poner resultado a un partido que no se ha jugado', async () => {

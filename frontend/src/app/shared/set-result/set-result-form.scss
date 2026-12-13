@@ -96,3 +96,70 @@
 .sets__actions .button {
   min-height: 44px;
 }
+
+.sets__hint {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.score {
+  display: grid;
+  grid-template-columns: 1fr 1.25rem 1fr;
+  gap: var(--space-2);
+  align-items: end;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.score .sets__label {
+  grid-column: 1 / -1;
+  margin-bottom: var(--space-1);
+}
+
+.score .sets__dash {
+  padding-bottom: var(--space-2);
+  text-align: center;
+}
+
+.score .sets__error {
+  grid-column: 1 / -1;
+}
+
+.score__team {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-text-secondary);
+}
+
+.score__team span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.score__select {
+  min-height: 44px;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: 6px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: var(--font-size-h3);
+  font-weight: 600;
+  text-align: center;
+}
+
+.score--error .score__select {
+  border-color: var(--color-error);
+}
+
+.sets__toggle {
+  align-self: flex-start;
+  min-height: 44px;
+}
