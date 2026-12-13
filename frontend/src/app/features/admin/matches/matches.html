@@ -265,6 +265,16 @@
                             <button type="button" class="link-button" (click)="startEdit(match)">
                               Editar<span class="visually-hidden"> {{ title(match) }}</span>
                             </button>
+                            @if (isAdmin()) {
+                              <a
+                                class="link-button"
+                                routerLink="/gestion/configuracion/historial"
+                                [queryParams]="{ entityId: match.id }"
+                                >Ver historial<span class="visually-hidden">
+                                  de {{ title(match) }}</span
+                                ></a
+                              >
+                            }
                             @if (isPending(match)) {
                               <button
                                 type="button"

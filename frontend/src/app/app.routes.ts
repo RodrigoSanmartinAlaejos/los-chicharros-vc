@@ -128,6 +128,12 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/admin/configuration/configuration').then((m) => m.Configuration),
       },
+      {
+        // Historial de cambios (H43): solo el administrador, como toda la configuración
+        path: 'configuracion/historial',
+        title: 'Historial de cambios',
+        loadComponent: () => import('./features/admin/audit-log/audit-log').then((m) => m.AuditLog),
+      },
     ],
   },
   {

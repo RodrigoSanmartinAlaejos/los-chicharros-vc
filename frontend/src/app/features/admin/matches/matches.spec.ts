@@ -1,6 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '../../../core/auth/auth.service';
+import { Role } from '../../../core/auth/roles';
 import { Competition } from '../../competitions/competitions.models';
 import { Category, Season, Venue } from '../../configuration/configuration.models';
 import { TeamSummary } from '../../teams/teams.models';
@@ -64,10 +68,15 @@ const J2: MatchdaySchedule = { ...J1, id: 11, number: 2, scheduledDate: '2026-10
 describe('Matches', () => {
   let http: HttpTestingController;
 
-  async function render(schedule: MatchdaySchedule[]) {
+  async function render(schedule: MatchdaySchedule[], roles: Role[] = ['COORDINATOR']) {
     TestBed.configureTestingModule({
       imports: [Matches],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: AuthService, useValue: { roles: signal(roles) } },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(Matches);
@@ -437,6 +446,20 @@ describe('Matches', () => {
     const { page } = await render([{ ...J1, matches: [future] }]);
 
     expect(button(page, 'Incomparecencia')).toBeUndefined();
+  });
+
+  it('enseña «Ver historial» de cada partido solo al administrador (H43)', async () => {
+    const { page } = await render([J1], ['ADMIN']);
+
+    const link = page.querySelector<HTMLAnchorElement>('tbody a.link-button');
+    expect(link?.textContent).toContain('Ver historial');
+    expect(link?.getAttribute('href')).toBe('/gestion/configuracion/historial?entityId=20');
+  });
+
+  it('no enseña «Ver historial» a la coordinación', async () => {
+    const { page } = await render([J1]);
+
+    expect(page.querySelector('tbody a.link-button')).toBeNull();
   });
 
   it('no ofrece poner resultado a un partido que no se ha jugado', async () => {

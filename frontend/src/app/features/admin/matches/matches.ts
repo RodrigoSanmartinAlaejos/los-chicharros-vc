@@ -10,6 +10,7 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { formatClubDateTime, fromClubInput, toClubInput } from '../../../shared/club-time';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
@@ -20,6 +21,7 @@ import { Season, Venue } from '../../configuration/configuration.models';
 import { TeamsApi } from '../teams/teams.api';
 import { TeamSummary } from '../../teams/teams.models';
 import { MatchesApi } from './matches.api';
+import { AuthService } from '../../../core/auth/auth.service';
 import { SetResultForm } from '../../../shared/set-result/set-result-form';
 import {
   Match,
@@ -51,7 +53,7 @@ function differentTeams(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'cv-matches',
-  imports: [ReactiveFormsModule, SetResultForm],
+  imports: [ReactiveFormsModule, RouterLink, SetResultForm],
   templateUrl: './matches.html',
   styleUrls: ['../../../shared/admin/crud-panel.scss', './matches.scss'],
 })
@@ -90,6 +92,9 @@ export class Matches implements OnInit {
   });
   protected readonly rescheduleError = signal<string | null>(null);
   /** Partido al que se le está poniendo el resultado. */
+  /** «Ver historial» de cada partido, solo para el administrador (H43). */
+  private readonly auth = inject(AuthService);
+  protected readonly isAdmin = computed(() => this.auth.roles().includes('ADMIN'));
   protected readonly scoringId = signal<number | null>(null);
   /** Partido con la tarjeta «Incomparecencia» abierta (H41). */
   protected readonly forfeitingId = signal<number | null>(null);
