@@ -16,12 +16,16 @@ En la fase 3 apareció otra (2026-12-13, #314):
 
 - `V21__add_calculated_columns_to_standings.sql` añadía cinco columnas en un solo `ALTER TABLE` y cada una iba `AFTER` la anterior. TiDB falló con el error 1054 («Unknown column 'game_points_won'»): en un mismo `ALTER`, un `AFTER` no puede nombrar una columna que se añade en ese `ALTER`. MySQL sí lo admite, por eso la CI no lo vio.
 
+- `V22__create_match_sets.sql` añadía `matches.forfeited_team_id` y después `ck_matches_forfeit`, que exigía `forfeited_team_id IS NULL` en los partidos que no son `FORFEITED`. TiDB dio el error 3819 («Check constraint 'ck_matches_forfeit' is violated») al validar las filas que ya existían, aunque todas tenían la columna a `NULL`; MySQL la acepta con las mismas filas. Las sentencias anteriores del fichero (columna, índice y clave ajena) sí se aplicaron (#319).
+
 ## Decisión
 
 - Las claves ajenas de columnas que usa un `CHECK` no declaran `ON DELETE` ni `ON UPDATE`: el valor por defecto (`NO ACTION`) impide igualmente borrar la fila referenciada, en MySQL y en TiDB. `V11` se corrige así antes de llegar a ninguna base desplegada; las bases locales que ya la tenían alinean su checksum con `flyway:repair` (guía de despliegue).
 - Los datos de ejemplo de `prod` se cargan una sola vez con el cliente `mysql` (imagen `mysql:8.4` de Docker), ejecutando los ficheros de `db/seed` en orden, sin Flyway ni tabla de historial.
 - Los `CHECK` se mantienen: `tidb_enable_check_constraint` se puede activar en TiDB Cloud Starter (comprobado el 2026-12-01).
 - Para añadir varias columnas en un orden concreto se usa un `ALTER TABLE` por columna, cada uno con su `AFTER` (`V21`, arreglado tras el #314). `V21` falló en `staging` antes de llegar a `prod`: se corrige, se hace `flyway:repair` en `club_staging` y se vuelve a migrar.
+
+- Un `CHECK` que se añade a una tabla con filas no se apoya en el valor de una columna añadida en la misma migración: `ck_matches_forfeit` solo exige el equipo y el 3-0 cuando el partido es `FORFEITED`, y que los demás estados lo lleven nulo lo garantiza el servicio (`V22`, arreglado tras el #319). Antes de reintentar se deshace a mano lo que TiDB sí aplicó (clave ajena, índice y columna) y se hace `flyway:repair`.
 
 ## Alternativas descartadas
 

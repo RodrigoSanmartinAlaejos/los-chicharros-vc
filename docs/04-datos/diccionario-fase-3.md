@@ -1,6 +1,6 @@
 # Diccionario de datos de la fase 3
 
-Última revisión: 2026-12-12.
+Última revisión: 2026-12-13.
 
 Las tablas y columnas que añade o cambia la fase 3, con su tipo, si admiten nulos y sus reglas. Es el entregable del paso 7 de la planificación y la base de las migraciones de la fase: si una migración cambia algo de aquí, el diccionario se actualiza en el mismo PR. Las tablas de las fases anteriores están en los diccionarios de la [fase 1](diccionario-fase-1.md) y la [fase 2](diccionario-fase-2.md), que siguen valiendo, y el diagrama en el [modelo entidad-relación](modelo-er.md). Cada tabla dice qué historias la usan ([historias de la fase 3](../02-requisitos/historias-fase-3.md)).
 
@@ -21,7 +21,7 @@ Las mismas de las fases anteriores: `InnoDB`, `utf8mb4_0900_ai_ci`, `id BIGINT U
 | `forfeited_team_id` | Nueva | `BIGINT UNSIGNED` | Sí | FK `teams` (sin `ON DELETE`) | Equipo que no se presentó, si el estado es `FORFEITED` |
 | `home_sets`, `away_sets` | Se calculan | `TINYINT UNSIGNED` | Sí | Como en la fase 1 | En los partidos con sets, los calcula el servicio a partir de `match_sets`; en los partidos entre rivales sin sets, se escriben a mano |
 
-`ck_matches_forfeit`: un partido `FORFEITED` lleva `forfeited_team_id`, que es el local o el visitante, y un marcador de 3-0 para el otro equipo; cualquier otro estado lo lleva nulo. Índice: `idx_matches_forfeited_team_id`. Los partidos finalizados antes de esta fase, sin sets, se quedan como están: la obligación de introducir los puntos de cada set en los partidos del club solo se aplica a los resultados nuevos (H38, H42). Historias: H38, H40, H41, H42.
+`ck_matches_forfeit`: un partido `FORFEITED` lleva `forfeited_team_id`, que es el local o el visitante, y un marcador de 3-0 para el otro equipo. Que cualquier otro estado lo lleve nulo lo garantiza el servicio y no el `CHECK`: TiDB dio por violada esa parte al añadir la restricción sobre las filas que ya existían ([ADR-005](../adr/005-migraciones-compatibles-tidb.md), #319). Índice: `idx_matches_forfeited_team_id`. Los partidos finalizados antes de esta fase, sin sets, se quedan como están: la obligación de introducir los puntos de cada set en los partidos del club solo se aplica a los resultados nuevos (H38, H42). Historias: H38, H40, H41, H42.
 
 ### `standings` (clasificación)
 
