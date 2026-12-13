@@ -1,6 +1,6 @@
 # Guía de tests
 
-Última revisión: 2026-12-08.
+Última revisión: 2026-12-13.
 
 Esta guía explica cómo se escribe, dónde vive y cómo se ejecuta cada tipo de test del proyecto. Las [pautas](../00-plan/pautas-proyecto.md) dicen qué tests exige la Definition of Done, y las [reglas técnicas](reglas-tecnicas.md) fijan los nombres y los entornos. La [matriz de permisos](../02-requisitos/matriz-permisos.md) es la fuente de los tests de seguridad.
 
@@ -243,6 +243,15 @@ Un fallo dice qué operación y qué rol, por ejemplo: `[POST /seasons con COORD
 ## Cobertura
 
 JaCoCo está en el `pom.xml`: mide los tests unitarios y los de integración y genera el informe en `backend/target/site/jacoco/index.html` al ejecutar `./mvnw verify`. En la CI, el job `backend-test` escribe en su resumen la cobertura total y la de cada clase `*Service` (script `.github/scripts/jacoco-summary.py`) y sube el informe HTML como artifact `jacoco-report` durante 14 días. La meta no bloquea la CI: es un aviso. La meta orientativa es el 70 % en los servicios. No se escriben tests vacíos para subir el número: un test sin aserciones no cuenta.
+
+## Descargas de Maven en la CI
+
+Maven Central responde a veces **429 (demasiadas peticiones)** y el job falla sin que haya nada mal en el código (pasó dos veces en `backend-test`, al bajar `surefire-junit-platform`). Desde el #271 hay dos defensas:
+
+- **Reintentos con espera.** `backend/.mvn/maven.config` sube los reintentos de Maven Resolver 2 (el de Maven 3.10, propiedades `aether.transport.http.retryHandler.*`) de 3 a 6, con 15 s de espera si el servidor no manda `Retry-After` (si lo manda, se respeta el suyo). Sirve en la CI, en los despliegues y en local, porque `./mvnw` lo lee siempre.
+- **Una caché completa.** La caché de Maven (`~/.m2/repository` y `~/.m2/wrapper`, clave `maven-<SO>-<hash de pom.xml y .mvn>`) la guarda solo `backend-test` con `actions/cache`, porque `verify` baja todo: los plugins de esa fase y los proveedores de Surefire y Failsafe. `backend-build` y `e2e` solo la restauran (`actions/cache/restore`). Antes, con `cache: maven` de `setup-java`, la guardaba el job que terminaba antes (`backend-build`, con `package`), y cada `backend-test` volvía a pedir lo que faltaba a Maven Central. Los despliegues siguen con `cache: maven`: solo necesitan el plugin de Flyway. Una caché que guarda un PR solo la ven ese PR y sus siguientes runs; la de `develop` la ven todos.
+
+Si aun así un job falla con un 429: `gh run rerun <id> --failed`. Con la fusión automática activada, el PR se fusiona solo cuando el job pasa.
 
 ## Unitarios y de componentes del frontend
 
