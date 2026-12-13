@@ -84,7 +84,8 @@ class StandingControllerIT extends AbstractIntegrationTest {
             jsonPath(
                 "$[*].team.name", contains("Anaga Vóley", "Los Chicharros V.C.", "Roque Vóley")))
         .andExpect(jsonPath("$[*].points", contains(0, 0, 0)))
-        .andExpect(jsonPath("$[*].tieUnresolved", contains(false, false, false)));
+        .andExpect(jsonPath("$[*].tieUnresolved", contains(false, false, false)))
+        .andExpect(jsonPath("$[0].form", hasSize(0)));
 
     // Cuando: Chicharros gana 3-1 a Roque y 2-3 en casa de Anaga
     score(primero, 3, 1);
@@ -105,7 +106,8 @@ class StandingControllerIT extends AbstractIntegrationTest {
         .andExpect(jsonPath("$[0].setsLost").value(3))
         .andExpect(jsonPath("$[0].gamePointsWon").value(0))
         .andExpect(jsonPath("$[0].penaltyPoints").value(0))
-        .andExpect(jsonPath("$[0].form", hasSize(0)));
+        .andExpect(jsonPath("$[0].form", contains("W", "W")))
+        .andExpect(jsonPath("$[1].form", contains("L")));
 
     // Al aplazar un partido jugado pierde el resultado y deja de sumar
     mockMvc
@@ -164,6 +166,46 @@ class StandingControllerIT extends AbstractIntegrationTest {
     // Entonces: la misma tabla (RNF-46)
     var after = mockMvc.perform(get(standings)).andReturn().getResponse().getContentAsString();
     assertThat(after).isEqualTo(before);
+  }
+
+  @Test
+  void shouldShowTheFormOfTheCompetitionInStandingsAndOfAllCompetitionsInTheTeam()
+      throws Exception {
+    // Dado: en la liga, Chicharros gana a Roque y pierde con Anaga; después gana en la copa
+    score(match(matchday(1), chicharros, roque, "2026-10-03T09:30:00Z"), 3, 1);
+    score(match(matchday(2), anaga, chicharros, "2026-10-10T09:30:00Z"), 3, 0);
+    var copa =
+        id(
+            mockMvc.perform(
+                admin(post("/api/v1/competitions"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"seasonId\":"
+                            + season
+                            + ",\"categoryId\":"
+                            + cadeteFemenina
+                            + ",\"name\":\"Copa Insular\"}")));
+    var jornadaCopa =
+        id(
+            mockMvc.perform(
+                admin(post("/api/v1/matchdays"))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"competitionId\":" + copa + ",\"number\":1}")));
+    score(match(jornadaCopa, chicharros, anaga, "2026-10-17T09:30:00Z"), 3, 2);
+    var tabaiba = team("Club Voleibol Tabaiba");
+
+    // Entonces: en la liga, solo sus partidos de la liga, el más reciente primero
+    mockMvc
+        .perform(get(standings))
+        .andExpect(
+            jsonPath("$[?(@.team.name == 'Los Chicharros V.C.')].form[*]", contains("L", "W")))
+        .andExpect(jsonPath("$[?(@.team.name == 'Anaga Vóley')].form[*]", contains("W")));
+    // En la página del equipo, todos sus partidos de la temporada, sin sesión
+    mockMvc
+        .perform(get("/api/v1/teams/" + chicharros))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.form", contains("W", "L", "W")));
+    mockMvc.perform(get("/api/v1/teams/" + tabaiba)).andExpect(jsonPath("$.form", hasSize(0)));
   }
 
   @Test

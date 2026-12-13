@@ -1,14 +1,16 @@
 import { Component, computed, input, signal } from '@angular/core';
+import { FormStreak } from '../../../../shared/form-streak/form-streak';
 import { Standing } from '../../competitions.models';
 
 /**
  * Tabla de clasificación (H39, wireframe 20), la misma en la web y en el panel. En escritorio
  * enseña todas las columnas; en el móvil, puesto, equipo, puntos, jugados y ganados, y al tocar un
- * equipo se despliegan sus sets y sus puntos a favor y en contra. Los empatados en todo llevan la
+ * equipo se despliegan sus sets y sus puntos a favor y en contra. La racha (H52) sale en los dos. Los empatados en todo llevan la
  * insignia «Empate» y un aviso debajo; la sanción por incomparecencia sale junto al nombre.
  */
 @Component({
   selector: 'cv-standings-table',
+  imports: [FormStreak],
   templateUrl: './standings-table.html',
   styleUrl: './standings-table.scss',
 })

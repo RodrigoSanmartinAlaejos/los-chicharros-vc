@@ -78,6 +78,8 @@ public class StandingService {
             .filter(match -> match.getHomeSets() != null && match.getAwaySets() != null)
             .map(match ->
                 StandingCalculator.Result.sets(
+                    match.getId(),
+                    match.getStartsAt(),
                     match.getHomeTeam().getId(),
                     match.getAwayTeam().getId(),
                     match.getHomeSets(),

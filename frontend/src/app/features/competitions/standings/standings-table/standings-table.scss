@@ -18,9 +18,13 @@
 
   th,
   td {
-    padding: var(--space-2) var(--space-2);
+    padding: var(--space-2) var(--space-1);
     text-align: center;
     white-space: nowrap;
+
+    @include from($breakpoint-md) {
+      padding: var(--space-2);
+    }
   }
 
   thead th {
@@ -61,6 +65,10 @@
   .badge {
     margin: var(--space-1) var(--space-1) 0 0;
   }
+}
+
+.streak-col {
+  text-align: left !important;
 }
 
 .standings__points {

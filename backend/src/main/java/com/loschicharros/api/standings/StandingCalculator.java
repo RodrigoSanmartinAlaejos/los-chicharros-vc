@@ -1,5 +1,7 @@
 package com.loschicharros.api.standings;
 
+import com.loschicharros.api.matches.MatchForm;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -18,8 +20,9 @@ import java.util.Set;
  * RFEVB (que aplica la Federación Canaria en lo que no regula): puntos, partidos ganados, cociente
  * de sets y cociente de puntos; si varios equipos siguen empatados, los dos cocientes solo con los
  * partidos entre ellos. Si aún empatan, comparten puesto, se marcan como empate pendiente de
- * resolver por la federación y se ordenan por nombre. Los equipos que aún no han jugado no empatan
- * con nadie: van detrás, por nombre, cada uno con su puesto.
+ * resolver por la federación y se ordenan por nombre. Cada fila lleva su racha en la competición
+ * ({@link MatchForm}). Los equipos que aún no han jugado no empatan con nadie: van detrás, por
+ * nombre, cada uno con su puesto.
  */
 final class StandingCalculator {
 
@@ -30,9 +33,12 @@ final class StandingCalculator {
 
   /**
    * Un partido finalizado. Los puntos de juego cuentan solo si el partido los tiene ({@code
-   * withGamePoints}); hasta que se guarden los sets (H38), ninguno los tiene.
+   * withGamePoints}); hasta que se guarden los sets (H38), ninguno los tiene. El id y la hora
+   * ordenan la racha (H52).
    */
   record Result(
+      long matchId,
+      Instant startsAt,
       long homeTeamId,
       long awayTeamId,
       int homeSets,
@@ -42,8 +48,14 @@ final class StandingCalculator {
       int awayGamePoints) {
 
     /** Partido sin puntos de juego: solo el marcador en sets. */
-    static Result sets(long homeTeamId, long awayTeamId, int homeSets, int awaySets) {
-      return new Result(homeTeamId, awayTeamId, homeSets, awaySets, false, 0, 0);
+    static Result sets(
+        long matchId,
+        Instant startsAt,
+        long homeTeamId,
+        long awayTeamId,
+        int homeSets,
+        int awaySets) {
+      return new Result(matchId, startsAt, homeTeamId, awayTeamId, homeSets, awaySets, false, 0, 0);
     }
   }
 
@@ -59,7 +71,8 @@ final class StandingCalculator {
       int gamePointsWon,
       int gamePointsLost,
       int position,
-      boolean tieUnresolved) {}
+      boolean tieUnresolved,
+      String form) {}
 
   /**
    * Clasificación de los equipos con los resultados. Un equipo sin partidos sale con ceros.
@@ -225,6 +238,7 @@ final class StandingCalculator {
     private int setsLost;
     private int gamePointsWon;
     private int gamePointsLost;
+    private final List<MatchForm.Played> results = new ArrayList<>();
 
     Totals(Team team) {
       this.team = team;
@@ -234,6 +248,7 @@ final class StandingCalculator {
       var favor = home ? result.homeSets() : result.awaySets();
       var against = home ? result.awaySets() : result.homeSets();
       played++;
+      results.add(new MatchForm.Played(result.matchId(), result.startsAt(), favor == 3));
       setsWon += favor;
       setsLost += against;
       if (favor == 3) {
@@ -261,7 +276,8 @@ final class StandingCalculator {
           gamePointsWon,
           gamePointsLost,
           position,
-          tieUnresolved);
+          tieUnresolved,
+          MatchForm.of(results));
     }
   }
 }

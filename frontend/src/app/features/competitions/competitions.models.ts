@@ -1,5 +1,6 @@
 // Tipos del contrato OpenAPI (etiqueta «Competiciones»). Las fechas viajan como texto ISO
 // (AAAA-MM-DD).
+import { FormResult } from '../../shared/form-streak/form-streak';
 import { TeamSummary } from '../teams/teams.models';
 
 export interface CompetitionRequest {
@@ -14,9 +15,6 @@ export interface CompetitionRequest {
 export interface Competition extends CompetitionRequest {
   id: number;
 }
-
-/** Resultado de un partido en la racha: `W` ganado, `L` perdido. */
-export type FormResult = 'W' | 'L';
 
 /**
  * Fila de la clasificación. Desde H39 la calcula la API con los resultados y nadie la edita: los

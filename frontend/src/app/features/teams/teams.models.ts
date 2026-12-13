@@ -1,4 +1,5 @@
 // Tipos del contrato OpenAPI (etiqueta «Equipos»).
+import { FormResult } from '../../shared/form-streak/form-streak';
 import { Category } from '../configuration/configuration.models';
 
 export interface TeamRequest {
@@ -39,6 +40,8 @@ export interface Membership {
 export interface Team extends TeamSummary {
   players: Membership[];
   coaches: Membership[];
+  /** Racha (H52): los últimos 5 partidos en todas sus competiciones, el primero el más reciente. */
+  form?: FormResult[];
 }
 
 export interface MembershipRequest {
