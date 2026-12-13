@@ -33,6 +33,18 @@
   font-weight: 700;
 }
 
+// Puntos de cada set (H38) en una línea propia, bajo los equipos
+.fixture__sets {
+  grid-column: 2 / -1;
+  margin: calc(var(--space-2) * -1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.fixture__set {
+  white-space: nowrap;
+}
+
 .meta {
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);

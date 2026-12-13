@@ -147,3 +147,7 @@ Terminado el 2026-12-13 con 11 de 11 puntos. Objetivo cumplido: la clasificació
 - **Los equipos que aún no han jugado no cuentan como empatados**, **la coordinación ve la clasificación del panel** y **los puntos de juego no se muestran mientras no haya** (propuestas de Claude en H39, confirmadas por el usuario el 2026-12-13).
 - **Los partidos `FORFEITED` no cuentan todavía** ni en la clasificación ni en la racha: entran con H41, que guarda quién no se presentó.
 - **La velocidad sigue en 13**: el sprint 18 terminó todo lo planificado.
+- **Hasta H40 no se corrige un resultado** (el usuario, 2026-12-13): `PUT /matches/{id}/result` sobre un partido que ya lo tiene da 409 a la coordinación y 403 al entrenador, y el panel no enseña «Corregir». El contrato gana el `409` con H38.
+- **El historial se filtra por acción** (el usuario, 2026-12-13): `GET /admin/audit-log` gana el parámetro `action` con H43; el partido solo se filtra desde «Ver historial», con un chip en lugar del desplegable del boceto 22.
+- **«Quién» en el historial es el nombre público** (el usuario, 2026-12-13): «Marta L.» si la cuenta tiene persona, su email si no, y «Persona eliminada» si se anonimizó; sin rol, porque no se guarda con cuál se hizo el cambio.
+- **Al quitar el resultado de un partido finalizado** (aplazarlo, cancelarlo o reprogramarlo con `PATCH`) se borran sus sets y el historial lo anota como `RESULT_CORRECTED` (H38, propuesta de Claude).

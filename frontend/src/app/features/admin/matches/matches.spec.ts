@@ -49,6 +49,8 @@ const MATCH: Match = {
   status: 'SCHEDULED',
   homeSets: null,
   awaySets: null,
+  sets: [],
+  forfeitedTeamId: null,
 };
 const J1: MatchdaySchedule = {
   id: 10,
@@ -212,46 +214,74 @@ describe('Matches', () => {
     ) as HTMLButtonElement;
   }
 
-  function type(page: HTMLElement, selector: string, value: string) {
-    const input = page.querySelector(selector) as HTMLInputElement;
-    input.value = value;
-    input.dispatchEvent(new Event('input'));
+  /** Escribe los puntos de los sets en el formulario de sets, por orden. */
+  function fillSets(page: HTMLElement, points: number[]): void {
+    const inputs = page.querySelectorAll<HTMLInputElement>('.sets__input');
+    points.forEach((value, i) => {
+      inputs[i].value = String(value);
+      inputs[i].dispatchEvent(new Event('input'));
+    });
   }
 
-  it('pone el resultado en sets de un partido jugado', async () => {
+  it('pone el resultado set a set de un partido jugado (H38)', async () => {
     const { fixture, page } = await render([J1]);
 
     button(page, 'Resultado').click();
     await fixture.whenStable();
-    type(page, '#home-sets-20', '3');
-    type(page, '#away-sets-20', '1');
-    (page.querySelector('.inline-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    fillSets(page, [25, 20, 23, 25, 25, 18, 25, 22]);
+    (page.querySelector('.sets') as HTMLFormElement).dispatchEvent(new Event('submit'));
 
-    const score = http.expectOne({ method: 'PATCH', url: '/api/v1/matches/20' });
-    expect(score.request.body).toEqual({ homeSets: 3, awaySets: 1 });
-    const finished: Match = { ...MATCH, status: 'FINISHED', homeSets: 3, awaySets: 1 };
-    score.flush(finished);
+    const save = http.expectOne({ method: 'PUT', url: '/api/v1/matches/20/result' });
+    expect(save.request.body.sets).toHaveLength(4);
+    const finished: Match = {
+      ...MATCH,
+      status: 'FINISHED',
+      homeSets: 3,
+      awaySets: 1,
+      sets: save.request.body.sets,
+    };
+    save.flush(finished);
     flushSchedule([{ ...J1, matches: [finished] }]);
     await fixture.whenStable();
 
     expect(page.querySelector('tbody .badge')?.textContent).toContain('Finalizado');
     expect(page.querySelector('tbody .badge')?.textContent).toContain('3-1');
-    expect(button(page, 'Corregir resultado')).toBeTruthy();
+    expect(page.querySelector('.sets-detail')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      '25-20, 23-25, 25-18, 25-22',
+    );
+    // Corregir un resultado ya puesto llega con H40
+    expect(button(page, 'Resultado')).toBeUndefined();
+    expect(button(page, 'Corregir resultado')).toBeUndefined();
   });
 
-  it('no deja guardar un marcador imposible', async () => {
+  it('marca el set imposible sin enviar nada y enseña los errores de la API en su set', async () => {
     const { fixture, page } = await render([J1]);
 
     button(page, 'Resultado').click();
     await fixture.whenStable();
-    type(page, '#home-sets-20', '3');
-    type(page, '#away-sets-20', '3');
-    (page.querySelector('.inline-form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    fillSets(page, [25, 20, 23, 25, 25, 24]);
+    (page.querySelector('.sets') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await fixture.whenStable();
 
-    expect(page.querySelector('.inline-form [role=alert]')?.textContent).toContain(
-      'Uno de los dos tiene que llegar a 3 sets',
-    );
+    const errors = page.querySelectorAll('.sets__error');
+    expect(errors).toHaveLength(1);
+    expect(errors[0].textContent).toContain('Un set se gana con 2 puntos de ventaja.');
+    http.expectNone({ method: 'PUT' });
+
+    // La API manda: su error en sets[3] va junto al cuarto set
+    fillSets(page, [25, 20, 23, 25, 25, 18, 26, 20]);
+    await fixture.whenStable();
+    expect(page.querySelectorAll('.sets__error')).toHaveLength(1);
+    fillSets(page, [25, 20, 23, 25, 25, 18, 25, 20]);
+    (page.querySelector('.sets') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    http
+      .expectOne({ method: 'PUT', url: '/api/v1/matches/20/result' })
+      .flush(
+        { status: 400, errors: [{ field: 'sets[3]', message: 'Error de la API' }] },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await fixture.whenStable();
+    expect(page.querySelectorAll('.sets__row')[3].textContent).toContain('Error de la API');
   });
 
   it('no ofrece poner resultado a un partido que no se ha jugado', async () => {

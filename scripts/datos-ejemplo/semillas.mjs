@@ -208,6 +208,80 @@ writeSeed(
   matchRows,
 );
 
+// ---------- match_sets (H38) ----------
+// Puntos de cada set de los partidos del club ya jugados, coherentes con su marcador; los partidos
+// entre rivales se quedan sin sets (H42). matches.csv no tiene puntos por set y no se regenera
+// (decidido el 2026-12-01): los puntos salen de un generador determinista con el código del
+// partido como semilla, así que el fichero sale siempre igual. Un partido que ya tiene sets (o
+// cuyo marcador se cambió en el panel) no se toca.
+function seededRandom(code) {
+  let state = 0;
+  for (const char of code) state = (Math.imul(state, 31) + char.charCodeAt(0)) | 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function setPoints(random, number) {
+  const target = number === 5 ? 15 : 25;
+  if (random() < 0.12) {
+    const loser = target - 1 + Math.floor(random() * 4);
+    return [loser + 2, loser];
+  }
+  return [target, Math.floor(target * 0.4) + Math.floor(random() * (target * 0.6 - 1))];
+}
+const matchSetRows = readCsv('matches.csv')
+  .filter((m) => m.status === 'FINISHED' && m.home_sets !== '')
+  .filter((m) => bool(teamByCode[m.home_team].own_club) === 'TRUE' ||
+    bool(teamByCode[m.away_team].own_club) === 'TRUE')
+  .map((m) => {
+    const random = seededRandom(m.code);
+    const home = Number(m.home_sets);
+    const away = Number(m.away_sets);
+    const homeWins = home > away;
+    const loserSets = Math.min(home, away);
+    // El perdedor gana `loserSets` de los primeros sets; el último siempre es del ganador
+    const total = home + away;
+    const positions = Array.from({ length: total - 1 }, (_, i) => i);
+    const loserWins = new Set();
+    while (loserWins.size < loserSets) {
+      loserWins.add(positions[Math.floor(random() * positions.length)]);
+    }
+    const selects = [];
+    for (let i = 0; i < total; i++) {
+      const [win, lose] = setPoints(random, i + 1);
+      const homeTakes = loserWins.has(i) ? !homeWins : homeWins;
+      selects.push(
+        `SELECT ${i + 1} AS number, ${homeTakes ? win : lose} AS home_points,` +
+          ` ${homeTakes ? lose : win} AS away_points`,
+      );
+    }
+    const c = competitionByCode[m.competition];
+    return (
+      'INSERT INTO match_sets (match_id, number, home_points, away_points)\n' +
+      '  SELECT x.id, s.number, s.home_points, s.away_points\n' +
+      `  FROM (${selects.join(' UNION ALL ')}) s\n` +
+      '  CROSS JOIN matches x JOIN matchdays md ON md.id = x.matchday_id' +
+      ' JOIN competitions c ON c.id = md.competition_id\n' +
+      `  WHERE ${competitionWhere(c)} AND md.number = ${m.matchday}` +
+      ` AND x.home_team_id = ${teamId(m.home_team)} AND x.away_team_id = ${teamId(m.away_team)}\n` +
+      `  AND x.status = 'FINISHED' AND x.home_sets = ${home} AND x.away_sets = ${away}\n` +
+      '  AND NOT EXISTS (SELECT 1 FROM match_sets y WHERE y.match_id = x.id);'
+    );
+  });
+writeSeed(
+  'R__seed_11_match_sets.sql',
+  [
+    'Semilla de dev y staging: los puntos de cada set de los partidos del club ya jugados de',
+    'matches.csv (docs/04-datos/datos-ejemplo/), coherentes con su marcador (H38). Los partidos entre',
+    'rivales se quedan sin sets. No se edita a mano: la escribe scripts/datos-ejemplo/semillas.mjs.',
+    'Es repetible e idempotente: un partido que ya tiene sets o cuyo marcador cambió no se toca.',
+  ],
+  matchSetRows,
+);
+
 // ---------- standings (H21, H39) ----------
 // Desde H39 la clasificación se calcula con los partidos al arrancar la API y con cada resultado:
 // la semilla se queda sin filas (Flyway no deja quitar una migración repetible ya aplicada).

@@ -104,7 +104,8 @@ class StandingControllerIT extends AbstractIntegrationTest {
         .andExpect(jsonPath("$[0].won").value(2))
         .andExpect(jsonPath("$[0].setsWon").value(6))
         .andExpect(jsonPath("$[0].setsLost").value(3))
-        .andExpect(jsonPath("$[0].gamePointsWon").value(0))
+        .andExpect(jsonPath("$[0].gamePointsWon").value(200))
+        .andExpect(jsonPath("$[0].gamePointsLost").value(185))
         .andExpect(jsonPath("$[0].penaltyPoints").value(0))
         .andExpect(jsonPath("$[0].form", contains("W", "W")))
         .andExpect(jsonPath("$[1].form", contains("L")));
@@ -249,13 +250,31 @@ class StandingControllerIT extends AbstractIntegrationTest {
                         .formatted(matchdayId, home, away, startsAt))));
   }
 
+  /** Registra el resultado con sets de 25-20 (15-10 el quinto); el perdedor gana los primeros. */
   private void score(long match, int homeSets, int awaySets) throws Exception {
     mockMvc
         .perform(
-            admin(patch(MATCHES + "/" + match))
+            admin(put(MATCHES + "/" + match + "/result"))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"homeSets\":%d,\"awaySets\":%d}".formatted(homeSets, awaySets)))
+                .content(sets(homeSets, awaySets)))
         .andExpect(status().isOk());
+  }
+
+  static String sets(int homeSets, int awaySets) {
+    var homeWins = homeSets > awaySets;
+    var loserSets = Math.min(homeSets, awaySets);
+    var json = new StringBuilder("{\"sets\":[");
+    for (int n = 1; n <= homeSets + awaySets; n++) {
+      var winnerTakes = n > loserSets;
+      var homeTakes = winnerTakes == homeWins;
+      var win = n == 5 ? 15 : 25;
+      var lose = n == 5 ? 10 : 20;
+      json.append(n == 1 ? "" : ",")
+          .append(
+              "{\"number\":%d,\"homePoints\":%d,\"awayPoints\":%d}"
+                  .formatted(n, homeTakes ? win : lose, homeTakes ? lose : win));
+    }
+    return json.append("]}").toString();
   }
 
   private static long id(ResultActions result) throws Exception {

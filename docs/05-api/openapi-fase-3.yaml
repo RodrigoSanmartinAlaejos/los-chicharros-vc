@@ -2364,7 +2364,8 @@ paths:
       description: 'Primera vez: el entrenador de uno de los equipos (solo partidos ya empezados), el coordinador
         o el administrador; corregir un resultado finalizado, solo el coordinador y el administrador (H38, H40,
         H42). Recalcula la clasificación y anota el historial en la misma transacción (RNF-45). Un set imposible
-        da 400 en `sets[n]`.'
+        da 400 en `sets[n]`. 409 si el partido está aplazado o cancelado y, hasta H40, si ya tiene resultado (al
+        entrenador, 403).'
       security:
       - bearerAuth: []
       x-roles:
@@ -2393,6 +2394,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /matches/{id}/forfeit:
     parameters:
     - $ref: '#/components/parameters/Id'

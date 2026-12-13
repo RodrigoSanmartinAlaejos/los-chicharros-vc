@@ -285,7 +285,6 @@
         }
         @case ('matches') {
           <section id="panel-matches" role="tabpanel" aria-labelledby="tab-matches">
-            <h2 class="visually-hidden">Próximos partidos</h2>
             @switch (matchesStatus()) {
               @case ('error') {
                 <p class="state">
@@ -296,11 +295,54 @@
                 </p>
               }
               @case ('ready') {
+                @if (pending().length > 0) {
+                  <h2 class="section-title">Pendientes de resultado</h2>
+                  <ul class="matches">
+                    @for (match of pending(); track match.id) {
+                      <li class="pending">
+                        <cv-match-item [match]="match" />
+                        @if (scoringId() === match.id) {
+                          <div class="pending__form">
+                            <h3 class="pending__title">Resultado set a set</h3>
+                            <cv-set-result-form
+                              [match]="match"
+                              (saved)="onResultSaved($event)"
+                              (cancelled)="scoringId.set(null)"
+                            />
+                            <p class="pending__note">
+                              Solo puedes introducirlo una vez y cuando el partido ya ha empezado.
+                              Si hay un error, la coordinación lo corrige y queda en el historial.
+                            </p>
+                          </div>
+                        } @else {
+                          <button
+                            type="button"
+                            class="button button--primary pending__action"
+                            (click)="scoringId.set(match.id)"
+                          >
+                            Introducir resultado<span class="visually-hidden">
+                              {{ match.homeTeam.name }} - {{ match.awayTeam.name }}</span
+                            >
+                          </button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+                <h2 class="section-title">Próximos partidos</h2>
                 @if (matches().length === 0) {
                   <p class="state">No hay partidos programados por ahora.</p>
                 } @else {
                   <ul class="matches">
                     @for (match of matches(); track match.id) {
+                      <li><cv-match-item [match]="match" /></li>
+                    }
+                  </ul>
+                }
+                @if (results().length > 0) {
+                  <h2 class="section-title">Últimos resultados</h2>
+                  <ul class="matches">
+                    @for (match of results(); track match.id) {
                       <li><cv-match-item [match]="match" /></li>
                     }
                   </ul>

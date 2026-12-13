@@ -1,5 +1,8 @@
 package com.loschicharros.api.matches;
 
+import com.loschicharros.api.audit.AuditAction;
+import com.loschicharros.api.audit.AuditEntityType;
+import com.loschicharros.api.audit.AuditLogService;
 import com.loschicharros.api.common.error.ConflictException;
 import com.loschicharros.api.common.error.InvalidFieldException;
 import com.loschicharros.api.common.error.ResourceNotFoundException;
@@ -10,8 +13,12 @@ import com.loschicharros.api.competitions.Matchday;
 import com.loschicharros.api.matches.dto.MatchPatchRequest;
 import com.loschicharros.api.matches.dto.MatchRequest;
 import com.loschicharros.api.matches.dto.MatchResponse;
+import com.loschicharros.api.matches.dto.MatchResultRequest;
+import com.loschicharros.api.matches.dto.MatchResultSnapshot;
 import com.loschicharros.api.matches.dto.MatchdayWithMatches;
+import com.loschicharros.api.security.Roles;
 import com.loschicharros.api.standings.StandingService;
+import com.loschicharros.api.teams.Coaching;
 import com.loschicharros.api.teams.Team;
 import com.loschicharros.api.venues.Venue;
 import jakarta.persistence.EntityManager;
@@ -28,12 +35,14 @@ import java.util.stream.Stream;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Calendario: alta, edición, aplazamiento, cancelación, consulta y borrado de partidos (H19). Desde
- * H39, cada cambio recalcula la clasificación de su competición en la misma transacción (RNF-45).
+ * Calendario: alta, edición, aplazamiento, cancelación, consulta y borrado de partidos (H19), y su
+ * resultado set a set (H38). Desde H39, cada cambio recalcula la clasificación de su competición en
+ * la misma transacción (RNF-45), y desde H38 cada cambio del resultado queda en el historial.
  */
 @Service
 @Transactional(readOnly = true)
@@ -44,7 +53,7 @@ public class MatchService {
   private static final Sort DEFAULT_SORT = Sort.by("startsAt", "id");
   private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-  /** Estados que se ponen a mano; {@code FINISHED} llega con el marcador (H20). */
+  /** Estados que se ponen a mano; el resultado llega con {@link #enterResult} (H38). */
   private static final Set<MatchStatus> MANUAL_STATUSES =
       EnumSet.of(MatchStatus.SCHEDULED, MatchStatus.POSTPONED, MatchStatus.CANCELLED);
 
@@ -52,16 +61,22 @@ public class MatchService {
   private final CompetitionService competitions;
   private final StandingService standings;
   private final EntityManager entityManager;
+  private final Coaching coaching;
+  private final AuditLogService auditLog;
 
   public MatchService(
       MatchRepository matches,
       CompetitionService competitions,
       StandingService standings,
-      EntityManager entityManager) {
+      EntityManager entityManager,
+      Coaching coaching,
+      AuditLogService auditLog) {
     this.matches = matches;
     this.competitions = competitions;
     this.standings = standings;
     this.entityManager = entityManager;
+    this.coaching = coaching;
+    this.auditLog = auditLog;
   }
 
   /**
@@ -166,33 +181,35 @@ public class MatchService {
   }
 
   /**
-   * Cambia un partido. Con marcador (H20), registra el resultado y lo deja finalizado. Sin él,
-   * aplaza, cancela o vuelve a programar el partido, y cambia su hora si llega; al dejar de estar
-   * finalizado pierde el marcador.
+   * Aplaza, cancela o vuelve a programar un partido, y cambia su hora si llega. Si el partido tenía
+   * resultado, lo pierde (marcador y sets) y queda anotado en el historial como corrección
+   * (RNF-45).
    *
    * @throws ResourceNotFoundException si no existe
-   * @throws InvalidFieldException si el marcador es imposible o el partido aún no se ha jugado, si
-   *     el estado no se puede poner a mano o si la nueva hora cae fuera de la temporada
+   * @throws InvalidFieldException si el estado no se puede poner a mano o si la nueva hora cae
+   *     fuera de la temporada
    */
   @Transactional
   public MatchResponse change(Long id, MatchPatchRequest request) {
     var match = get(id);
-    if (request.hasScore()) {
-      finish(match, request);
-      standings.recalculate(competitionOf(match));
-      return MatchResponse.from(match);
-    }
     if (request.status() != null) {
-      if (request.status() == MatchStatus.FINISHED) {
-        throw new InvalidFieldException(
-            "status", "Para finalizar un partido, indica su marcador en sets");
-      }
       if (!MANUAL_STATUSES.contains(request.status())) {
         throw new InvalidFieldException(
-            "status", "Un partido solo se puede programar, aplazar o cancelar desde aquí");
+            "status",
+            "Un partido solo se puede programar, aplazar o cancelar desde aquí; el resultado se"
+                + " registra aparte");
       }
+      var before = match.hasResult() ? MatchResultSnapshot.of(match) : null;
       match.changeStatus(request.status());
       standings.recalculate(competitionOf(match));
+      if (before != null) {
+        auditLog.record(
+            AuditEntityType.MATCH,
+            match.getId(),
+            AuditAction.RESULT_CORRECTED,
+            before,
+            MatchResultSnapshot.of(match));
+      }
     }
     if (request.startsAt() != null) {
       checkSeason(match.getMatchday(), request.startsAt());
@@ -201,31 +218,67 @@ public class MatchService {
     return MatchResponse.from(match);
   }
 
-  /** Registra el marcador: uno de los dos llega a 3 sets y el otro se queda por debajo. */
-  private void finish(Match match, MatchPatchRequest request) {
-    if (request.status() != null && request.status() != MatchStatus.FINISHED) {
-      throw new InvalidFieldException(
-          "status", "Con el marcador, el partido queda finalizado: no se puede poner otro estado");
+  /**
+   * Registra el primer resultado de un partido con los puntos de cada set (H38): el marcador sale
+   * de los sets, el partido queda finalizado, se recalcula la clasificación y se anota en el
+   * historial, todo en la misma transacción (RNF-45). El entrenador solo puede en los partidos de
+   * sus equipos; corregir un resultado ya puesto llega con H40.
+   *
+   * @throws ResourceNotFoundException si no existe
+   * @throws AccessDeniedException si es entrenador y no entrena a ninguno de los dos equipos, o el
+   *     partido ya tiene resultado (solo la coordinación lo corrige)
+   * @throws ConflictException si el partido ya tiene resultado, o está aplazado o cancelado
+   * @throws InvalidFieldException si el partido aún no ha empezado, faltan los sets, un set es
+   *     imposible o el marcador que llega no coincide con los sets
+   */
+  @Transactional
+  public MatchResponse enterResult(Long id, MatchResultRequest request) {
+    var match = get(id);
+    coaching.requireAnyTeam(
+        List.of(match.getHomeTeam().getId(), match.getAwayTeam().getId()),
+        Roles.COORDINATOR,
+        Roles.ADMIN);
+    var manager = Coaching.hasAny(Roles.COORDINATOR, Roles.ADMIN);
+    if (match.hasResult()) {
+      if (!manager) {
+        throw new AccessDeniedException("Solo la coordinación puede corregir un resultado");
+      }
+      throw new ConflictException(
+          "Este partido ya tiene resultado: corregirlo todavía no está disponible");
     }
-    if (request.startsAt() != null) {
-      throw new InvalidFieldException(
-          "startsAt", "La hora se cambia aparte, no a la vez que el marcador");
-    }
-    var home = request.homeSets();
-    var away = request.awaySets();
-    if (home == null || away == null) {
-      throw new InvalidFieldException(
-          home == null ? "homeSets" : "awaySets", "Faltan los sets de uno de los dos equipos");
-    }
-    if (!(home == 3 && away < 3) && !(away == 3 && home < 3)) {
-      throw new InvalidFieldException(
-          "homeSets", "Uno de los dos tiene que llegar a 3 sets y el otro quedarse en menos de 3");
+    if (match.getStatus() == MatchStatus.POSTPONED || match.getStatus() == MatchStatus.CANCELLED) {
+      throw new ConflictException(
+          "Un partido aplazado o cancelado no tiene resultado: vuelve a programarlo antes");
     }
     if (match.getStartsAt().isAfter(Instant.now())) {
       throw new InvalidFieldException(
-          "homeSets", "El partido todavía no se ha jugado: no puede tener resultado");
+          "sets", "El partido todavía no ha empezado: no puede tener resultado");
     }
-    match.finish(home, away);
+    var score = SetRules.check(request.sets());
+    if ((request.homeSets() != null && request.homeSets() != score.homeSets())
+        || (request.awaySets() != null && request.awaySets() != score.awaySets())) {
+      throw new InvalidFieldException(
+          "homeSets",
+          "El marcador no coincide con los sets: sale "
+              + score.homeSets()
+              + "-"
+              + score.awaySets());
+    }
+    match.finish(
+        score.homeSets(),
+        score.awaySets(),
+        request.sets().stream()
+            .map(set -> new MatchSet(set.number(), set.homePoints(), set.awayPoints()))
+            .toList());
+    matches.flush();
+    standings.recalculate(competitionOf(match));
+    auditLog.record(
+        AuditEntityType.MATCH,
+        match.getId(),
+        AuditAction.RESULT_ENTERED,
+        null,
+        MatchResultSnapshot.of(match));
+    return MatchResponse.from(match);
   }
 
   /**

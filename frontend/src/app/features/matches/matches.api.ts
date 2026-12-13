@@ -60,6 +60,23 @@ export class PublicMatchesApi {
     return this.http.get<Page<Match>>('/api/v1/matches', { params });
   }
 
+  /**
+   * Partidos de un equipo con un estado, hasta hoy (día del club) y del más reciente al más
+   * antiguo: los últimos resultados o los que esperan el suyo (H38).
+   */
+  pastOfTeam(teamId: number, status: 'SCHEDULED' | 'FINISHED', size: number): Observable<Match[]> {
+    return this.http
+      .get<Page<Match>>('/api/v1/matches', {
+        params: new HttpParams()
+          .set('teamId', teamId)
+          .set('status', status)
+          .set('to', clubToday())
+          .set('sort', 'startsAt,desc')
+          .set('size', size),
+      })
+      .pipe(map((page) => page.content));
+  }
+
   /** Los pabellones, para el filtro del calendario. */
   venues(): Observable<Venue[]> {
     return this.http.get<Venue[]>('/api/v1/venues');

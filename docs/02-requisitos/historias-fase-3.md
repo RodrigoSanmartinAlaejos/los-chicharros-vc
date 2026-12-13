@@ -1,6 +1,6 @@
 # Historias de usuario de la fase 3
 
-Última revisión: 2026-12-12.
+Última revisión: 2026-12-13.
 
 Backlog de la fase 3 (funciones de equipo), entregable del paso 5 de la planificación. Cada historia es también un issue en GitHub con la plantilla de historia de usuario, en el milestone «Fase 3: Funciones de equipo». Siguen la numeración de la [fase 2](historias-fase-2.md). Los permisos de cada acción están en la [matriz de permisos](matriz-permisos.md) y los casos de uso en el [diagrama por rol](../06-diagramas/casos-de-uso.md).
 
@@ -34,7 +34,7 @@ Como **entrenador** de un equipo del club quiero **introducir los puntos de cada
 
 **MoSCoW:** Must · **Puntos:** 5
 
-**Diseño:** Formulario de sets en `/mi-area/equipos/{id}` (próximos y últimos partidos) y en `/gestion/partidos`; `POST /api/v1/matches/{id}/result` con la lista de sets; tabla nueva `match_sets` y `matches.home_sets`/`away_sets` calculados a partir de ellos; el partido pasa a `FINISHED`. Validación: sets 1 a 4 a 25 y el quinto a 15, con 2 de diferencia (más allá de 25 o 15 solo con 2 exactos); gana quien llega a 3 y no hay sets después. El entrenador solo puede la primera vez y solo en los partidos de sus equipos que ya han empezado. Matriz: «Introducir el resultado set a set, con validación y recálculo de la clasificación» (Ent ●, Coo, Adm).
+**Diseño:** Formulario de sets en `/mi-area/equipos/{id}` (próximos y últimos partidos) y en `/gestion/partidos`; `PUT /api/v1/matches/{id}/result` (el contrato fijó `PUT`) con la lista de sets; tabla nueva `match_sets` y `matches.home_sets`/`away_sets` calculados a partir de ellos; el partido pasa a `FINISHED`. Validación: sets 1 a 4 a 25 y el quinto a 15, con 2 de diferencia (más allá de 25 o 15 solo con 2 exactos); gana quien llega a 3 y no hay sets después. El entrenador solo puede la primera vez y solo en los partidos de sus equipos que ya han empezado. Matriz: «Introducir el resultado set a set, con validación y recálculo de la clasificación» (Ent ●, Coo, Adm).
 
 **Criterios de aceptación**
 
