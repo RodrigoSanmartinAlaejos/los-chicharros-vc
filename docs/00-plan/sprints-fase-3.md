@@ -176,6 +176,47 @@ Terminado el 2026-12-13 con 13 de 13 puntos. Objetivo cumplido: el entrenador in
     - Las pruebas manuales encontraron problemas antes de los PR: los sets apretaban los nombres en el calendario y las incomparecencias no salían en los últimos resultados.
     - Tests: de 871 a 901 en el backend y de 334 a 348 en el frontend.
 
+### Sprint 20: corregir y convocar
+
+Terminado el 2026-12-14 con 13 de 13 puntos. Objetivo cumplido: la coordinación corrige resultados y la corrección queda en el historial, y el entrenador convoca y los jugadores o sus tutores responden.
+
+- **Demo** (en local con los datos de ejemplo y las cuentas de demo; las tres historias también están en `staging`):
+  - **Corregir un resultado (H40):** en `/gestion/partidos`, los partidos finalizados y las incomparecencias tienen «Corregir».
+    - El formulario de sets empieza con los sets que tiene el partido (o con el marcador, entre rivales) y dice «ahora 1-3»; una incomparecencia empieza vacía.
+    - Al guardar, la clasificación se recalcula y el historial anota la corrección con el resultado anterior y el nuevo, todo en la misma operación: si algo falla a mitad, no cambia nada.
+    - Una incomparecencia corregida pasa a finalizada y el equipo pierde la sanción.
+    - El entrenador no puede corregir. El enlace al historial del partido solo lo ve el administrador.
+  - **Convocar (H44):** en «Mis equipos › Partidos», cada próximo partido tiene «Convocatoria»; la coordinación convoca desde `/gestion/partidos`.
+    - La plantilla sale con casillas, toda marcada al empezar, y la fecha límite por defecto es dos días antes a las 20:00 de Canarias.
+    - Un buscador añade jugadores de otros equipos del club, con su categoría («Infantil femenina») y la etiqueta «Añadida».
+    - La lista se puede cambiar hasta que empieza el partido; quien sigue conserva su respuesta. Si el partido se adelanta, la fecha límite pasa a ser su inicio.
+    - La semilla trae la convocatoria del primer partido de cada equipo del club después del corte de los datos de ejemplo.
+  - **Responder (H45):** pestaña «Convocatorias» en Mi área, para socios y tutores.
+    - Una tarjeta por convocatoria: «Pendiente», de quién es («Tú» o «Nerea, tu menor»), el partido y hasta cuándo se responde.
+    - «Asiste» o «No asiste», un comentario opcional y «Enviar respuesta»; «Cambiar respuesta (hasta …)» la vuelve a abrir.
+    - Pasado el plazo, la tarjeta queda cerrada; si cierra mientras se responde, lo dice la API con la fecha.
+    - El inicio de Mi área tiene la tarjeta «Convocatorias pendientes».
+
+  <img src="../assets/demos/sprint-20-corregir-resultado-escritorio.png" width="640" alt="Demo del sprint 20: corregir un resultado en el panel, con los sets del partido ya escritos, «ahora 1-3» y la nota del historial">
+  <img src="../assets/demos/sprint-20-historial-correccion-escritorio.png" width="640" alt="Demo del sprint 20: el historial del partido para el administrador, con la corrección y el resultado anterior y el nuevo">
+  <img src="../assets/demos/sprint-20-convocar-movil.png" width="320" alt="Demo del sprint 20: el entrenador convoca en el móvil, con la fecha límite y la plantilla con casillas">
+  <img src="../assets/demos/sprint-20-convocar-otros-equipos-movil.png" width="320" alt="Demo del sprint 20: el buscador de otros equipos del club, con una jugadora añadida y su categoría">
+  <img src="../assets/demos/sprint-20-convocar-panel-escritorio.png" width="640" alt="Demo del sprint 20: la coordinación convoca desde el panel de partidos">
+  <img src="../assets/demos/sprint-20-responder-movil.png" width="320" alt="Demo del sprint 20: el tutor responde «No asiste» por su menor con un comentario">
+  <img src="../assets/demos/sprint-20-convocatorias-pendientes-movil.png" width="320" alt="Demo del sprint 20: el inicio de Mi área en el móvil, con la tarjeta de convocatorias pendientes">
+
+- **Qué mejorar:**
+  - **Una descripción del contrato rompió el YAML.** Un `: ` dentro de un texto sin comillas hizo que `OpenApiIT` y `ContractRolesIT` no pudieran leer `openapi-fase-3.yaml`. La batería completa lo vio antes del PR de H44. Desde ahora, el contrato se valida como YAML cada vez que se toca.
+  - **El formulario de convocatoria recargaba la página al guardar**, porque el `<form>` no tenía un `formGroup` y Angular no recogía el envío. Y en el buscador todos los equipos del club salían como «Los Chicharros V.C.». Los dos se vieron en la prueba manual en el móvil, antes del PR; los tests unitarios no los cogían.
+  - **El puente con el ordenador del usuario se cortó** con un reinicio de Windows, y el PR de H45 esperó unas 13 horas. No se perdió nada: el paquete seguía en el sandbox y se copió al reconectar.
+  - **H46 queda más pequeña**: su `GET` se adelantó a H44, así que solo le queda la pantalla de respuestas. Se revisa su estimación al empezar el sprint 21.
+  - **Los PR de Dependabot siguen abiertos.**
+  - **Lo que salió bien:**
+    - La V24 entró a la primera en TiDB: la primera migración después de los fallos de la V21 y la V22, con el ADR-005 repasado y una tabla nueva en lugar de un `ALTER`.
+    - La CI pasó a la primera en los tres PR, y los tres despliegues a `staging` también.
+    - El fallo a mitad de una corrección se prueba de verdad, sin `@MockitoBean`: la escritura del historial falla y se comprueba que no cambia nada.
+    - Tests: de 901 a 957 en el backend y de 348 a 367 en el frontend; los 14 E2E pasaron en el sandbox.
+
 ## Decisiones
 
 - **La clasificación se recalcula al arrancar la API** (el usuario, 2026-12-12), además de con cada cambio de un partido. Rellena las tablas de `dev` y `staging` con los datos de ejemplo y sustituye en `prod` las que se escribieron a mano, en el primer arranque de la v0.3.0.
@@ -192,3 +233,9 @@ Terminado el 2026-12-13 con 13 de 13 puntos. Objetivo cumplido: el entrenador in
 - **Historial** (H43, propuesta de Claude): la pestaña es `/gestion/configuracion/historial` (la sección ya es solo del administrador) con «Temporadas e instalaciones» e «Historial» como pestañas; «Ver historial» en cada partido abre `?entityId=`. El orden es fijo (lo más reciente primero, se ignora `sort`). En un partido borrado, el resumen dice «Partido borrado»; en una incomparecencia, el valor dice si no se presentó el local o el visitante (el historial guarda el id del equipo, no su nombre).
 - **`GET /matches` acepta varios `status`** (H41, propuesta de Claude): `status=FINISHED&status=FORFEITED`, para que los últimos resultados de la portada y del área del entrenador incluyan las incomparecencias. Sin ninguno, todos los estados, como antes.
 - **La velocidad sigue en 13**: el sprint 19 también terminó todo lo planificado.
+- **Corregir un resultado** (H40): la coordinación y la administración corrigen con `PUT /matches/{id}/result` un partido finalizado o una incomparecencia; el entrenador recibe 403. Una incomparecencia corregida pasa a finalizada sin sanción (el usuario, 2026-12-14). Si el resultado nuevo es igual al que hay, 200 sin recalcular ni anotar nada, y el enlace al historial del partido solo sale al administrador (propuestas de Claude).
+- **La convocatoria se cambia hasta que empieza el partido** (el usuario, 2026-12-14): con el plazo ya pasado, cambiar la lista pide una fecha límite nueva, que reabre el plazo a todos. Convocar a un partido empezado, aplazado o cancelado da 409, y si el partido se adelanta a antes de la fecha límite, esta pasa a ser su inicio (propuestas de Claude).
+- **`GET /matches/{id}/call-ups` llega con H44** (el usuario, 2026-12-14), entero (contactos y RNF-50), porque hace falta para volver a abrir la convocatoria; H46 se queda con la pantalla de respuestas (boceto 24).
+- **El dorsal en la convocatoria** (H44, propuesta de Claude): `shirtNumber` en `CallUpCandidate` y `CallUpEntry`, porque el boceto 23 lo enseña.
+- **La pestaña «Convocatorias» solo trae las convocatorias** (el usuario, 2026-12-14): los próximos entrenamientos y la asistencia del boceto 25 llegan con H51. Para responder hay que pulsar «Enviar respuesta», para poder escribir antes el comentario (propuesta de Claude).
+- **La velocidad sigue en 13**: el sprint 20 también terminó todo lo planificado.
