@@ -16,6 +16,8 @@ import { ageOn } from '../../../admin/users/users.shared';
 import { categoryName } from '../../../configuration/configuration.models';
 import { MatchItem } from '../../../matches/match-item/match-item';
 import { SetResultForm } from '../../../../shared/set-result/set-result-form';
+import { CallUpForm } from '../../../../shared/call-up/call-up-form';
+import { CallUpSheet } from '../../../../shared/call-up/call-up.models';
 import { PublicMatchesApi } from '../../../matches/matches.api';
 import { Match } from '../../../matches/matches.models';
 import { POSITIONS, Team } from '../../../teams/teams.models';
@@ -99,6 +101,7 @@ function telLink(phone: string): string {
     ImagePicker,
     MatchItem,
     SetResultForm,
+    CallUpForm,
     AnnouncementForm,
     AnnouncementList,
   ],
@@ -112,7 +115,7 @@ export class CoachTeam {
   private readonly announcementsApi = inject(AnnouncementsApi);
 
   /** El `:id` de la ruta. */
-  private readonly teamId = toSignal(
+  protected readonly teamId = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => Number(params.get('id')))),
     { requireSync: true },
   );
@@ -191,6 +194,8 @@ export class CoachTeam {
   protected readonly results = signal<Match[]>([]);
   /** Partido con el formulario de sets abierto. */
   protected readonly scoringId = signal<number | null>(null);
+  /** Próximo partido con la convocatoria abierta (H44). */
+  protected readonly callingUpId = signal<number | null>(null);
 
   constructor() {
     toObservable(computed(() => ({ id: this.teamId(), attempt: this.attempt() })))
@@ -261,6 +266,7 @@ export class CoachTeam {
   protected loadMatches(): void {
     this.matchesStatus.set('loading');
     this.scoringId.set(null);
+    this.callingUpId.set(null);
     const teamId = this.teamId();
     forkJoin({
       upcoming: this.matchesApi.calendar({ teamId, venueId: null }, 0, NEXT_MATCHES),
@@ -288,6 +294,14 @@ export class CoachTeam {
     this.notice.set(
       `Resultado guardado: ${match.homeTeam.name} ${match.homeSets}-${match.awaySets}` +
         ` ${match.awayTeam.name}.`,
+    );
+  }
+
+  protected onCalledUp(match: Match, sheet: CallUpSheet): void {
+    this.callingUpId.set(null);
+    this.notice.set(
+      `Convocatoria guardada: ${match.homeTeam.name} - ${match.awayTeam.name},` +
+        ` ${sheet.entries.length} convocados.`,
     );
   }
 

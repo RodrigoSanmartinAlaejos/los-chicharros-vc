@@ -2447,7 +2447,8 @@ paths:
       tags:
       - Convocatorias
       summary: Ver la convocatoria de un partido
-      description: Con las respuestas, los comentarios y el contacto de cada convocado (H46).
+      description: Con las respuestas, los comentarios y el contacto de cada convocado. Llega con H44, para volver
+        a abrir la convocatoria; H46 enseña las respuestas.
       security:
       - bearerAuth: []
       x-roles:
@@ -2473,7 +2474,9 @@ paths:
       - Convocatorias
       summary: Convocar o cambiar la convocatoria
       description: Sustituye la lista de convocados y la fecha límite. Los que siguen conservan su respuesta; los
-        que se quitan pierden la suya. Solo partidos sin empezar de un equipo del club (H44).
+        que se quitan pierden la suya. Solo partidos sin empezar de un equipo del club, hasta su inicio (H44); 409 si
+        ya empezó o está aplazado o cancelado. Con el plazo ya pasado, cambiar la lista pide una fecha límite nueva,
+        que reabre el plazo a todos. Si el partido se adelanta a antes de la fecha límite, esta pasa a ser su inicio.
       security:
       - bearerAuth: []
       x-roles:
@@ -2502,6 +2505,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
   /matches/{id}/call-ups/candidates:
     parameters:
     - $ref: '#/components/parameters/Id'
@@ -4735,6 +4740,11 @@ components:
           - $ref: '#/components/schemas/TeamSummary'
           - type: 'null'
           description: Su equipo, si viene de otro
+        shirtNumber:
+          type:
+          - integer
+          - 'null'
+          description: Dorsal en el equipo que convoca o, si viene de otro, en el suyo
         response:
           $ref: '#/components/schemas/CallUpResponseValue'
         comment:
@@ -4794,6 +4804,11 @@ components:
           $ref: '#/components/schemas/PublicPerson'
         team:
           $ref: '#/components/schemas/TeamSummary'
+        shirtNumber:
+          type:
+          - integer
+          - 'null'
+          description: Dorsal en su equipo, si tiene
         inRoster:
           type: boolean
           description: '`true` si es de la plantilla del equipo que convoca'

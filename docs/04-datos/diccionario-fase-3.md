@@ -79,7 +79,7 @@ Sin columnas de auditoría: la fila ya dice quién y cuándo. Solo se inserta; n
 | `comment` | `VARCHAR(200)` | Sí | | Comentario de quien responde |
 | `respond_by` | `DATETIME(6)` | No | Posterior a la convocatoria y anterior al inicio del partido, validado en el servicio | Fecha límite para responder o cambiar la respuesta |
 | `responded_at` | `DATETIME(6)` | Sí | | Cuándo se respondió por última vez |
-| `responded_by` | `BIGINT UNSIGNED` | Sí | FK `users` | Cuenta que respondió: el jugador o uno de sus tutores |
+| `responded_by` | `BIGINT UNSIGNED` | Sí | FK `users`, `ON DELETE SET NULL` | Cuenta que respondió: el jugador o uno de sus tutores |
 
 Único: (`match_id`, `person_id`) en `uk_call_ups_match_person`. Índices: `idx_call_ups_person_id` (mis convocatorias) e `idx_call_ups_team_id`. Todos los convocados de un partido y equipo comparten la fecha límite, pero se guarda en cada fila para poder añadir a alguien después. Quitar a un convocado borra su fila. El teléfono de un convocado de otro equipo solo se ve hasta el inicio del partido (RNF-50). Historias: H44, H45, H46, H50, H51.
 

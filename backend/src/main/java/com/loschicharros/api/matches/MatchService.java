@@ -34,6 +34,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -65,6 +66,7 @@ public class MatchService {
   private final EntityManager entityManager;
   private final Coaching coaching;
   private final AuditLogService auditLog;
+  private final ApplicationEventPublisher events;
 
   public MatchService(
       MatchRepository matches,
@@ -72,13 +74,15 @@ public class MatchService {
       StandingService standings,
       EntityManager entityManager,
       Coaching coaching,
-      AuditLogService auditLog) {
+      AuditLogService auditLog,
+      ApplicationEventPublisher events) {
     this.matches = matches;
     this.competitions = competitions;
     this.standings = standings;
     this.entityManager = entityManager;
     this.coaching = coaching;
     this.auditLog = auditLog;
+    this.events = events;
   }
 
   /**
@@ -178,6 +182,7 @@ public class MatchService {
     var data = check(request, id);
     var before = competitionOf(match);
     match.update(data.matchday(), data.home(), data.away(), data.venue(), request.startsAt());
+    events.publishEvent(MatchChangedEvent.of(match));
     standings.recalculate(before);
     if (!before.equals(competitionOf(match))) {
       standings.recalculate(competitionOf(match));
@@ -219,6 +224,7 @@ public class MatchService {
     if (request.startsAt() != null) {
       checkSeason(match.getMatchday(), request.startsAt());
       match.reschedule(request.startsAt());
+      events.publishEvent(MatchChangedEvent.of(match));
     }
     return MatchResponse.from(match);
   }

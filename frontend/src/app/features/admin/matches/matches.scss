@@ -80,6 +80,10 @@
   background: var(--color-surface);
 }
 
+.call-up-card {
+  max-width: 32rem;
+}
+
 .result-card__title {
   margin: 0;
   font-size: var(--font-size-h3);

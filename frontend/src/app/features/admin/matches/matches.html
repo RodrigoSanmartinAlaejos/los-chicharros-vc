@@ -256,6 +256,19 @@
                                 Corregir<span class="visually-hidden"> {{ title(match) }}</span>
                               </button>
                             }
+                            @for (team of callUpTeams(match); track team.id) {
+                              <button
+                                type="button"
+                                class="link-button"
+                                (click)="startCallUp(match, team)"
+                              >
+                                Convocatoria
+                                @if (callUpTeams(match).length > 1) {
+                                  ({{ team.name }})
+                                }
+                                <span class="visually-hidden"> {{ title(match) }}</span>
+                              </button>
+                            }
                             @if (canForfeit(match)) {
                               <button
                                 type="button"
@@ -383,6 +396,26 @@
                               </button>
                             </div>
                           </form>
+                        </td>
+                      </tr>
+                    }
+                    @if (callingUp()?.matchId === match.id) {
+                      <tr class="result-row">
+                        <td colspan="5">
+                          <div
+                            class="result-card call-up-card"
+                            role="group"
+                            [attr.aria-label]="'Convocatoria: ' + title(match)"
+                          >
+                            <h3 class="result-card__title">Convocatoria</h3>
+                            <p class="result-card__match">{{ title(match) }}</p>
+                            <cv-call-up-form
+                              [match]="match"
+                              [teamId]="callingUp()!.teamId"
+                              (saved)="onCalledUp(match, $event)"
+                              (cancelled)="callingUp.set(null)"
+                            />
+                          </div>
                         </td>
                       </tr>
                     }

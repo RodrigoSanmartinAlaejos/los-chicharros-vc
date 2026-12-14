@@ -282,6 +282,70 @@ writeSeed(
   matchSetRows,
 );
 
+const datetime = (value) => (value === '' ? 'NULL' : text(value.replace('T', ' ').replace('Z', '')));
+
+// ---------- call_ups (H44) ----------
+// La convocatoria del primer partido de cada equipo del club después del corte de los datos de
+// ejemplo (2026-12-20): toda la plantilla, con la fecha límite dos días antes del partido. Las
+// respuestas salen del mismo generador determinista (unas asisten, otras no, el resto pendientes),
+// sin cuenta que responda. Una convocatoria que ya existe no se toca: el entrenador la cambia en la
+// web.
+const CUTOFF = '2026-12-20';
+const callUpRows = [];
+const membershipRows = readCsv('team_memberships.csv');
+for (const team of teamRows.filter((t) => t.own_club === 'true')) {
+  const next = readCsv('matches.csv')
+    .filter((m) => m.status === 'SCHEDULED' && m.starts_at > CUTOFF)
+    .filter((m) => m.home_team === team.code || m.away_team === team.code)
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at))[0];
+  if (!next) continue;
+  const c = competitionByCode[next.competition];
+  const respondBy = new Date(Date.parse(next.starts_at) - 2 * 24 * 3600 * 1000).toISOString();
+  const answeredAt = new Date(Date.parse(next.starts_at) - 4 * 24 * 3600 * 1000).toISOString();
+  const selects = membershipRows
+    .filter((r) => r.team === team.code && r.type === 'PLAYER')
+    .map((m) => {
+      const p = personByCode[m.person];
+      const random = seededRandom(`${next.code}-${m.person}`);
+      const roll = random();
+      const response = roll < 0.4 ? 'ATTENDING' : roll < 0.55 ? 'NOT_ATTENDING' : 'PENDING';
+      const comment =
+        response === 'NOT_ATTENDING' ? (random() < 0.5 ? 'Tengo examen' : 'Estoy lesionado') : '';
+      const answered = response === 'PENDING' ? 'NULL' : datetime(answeredAt);
+      return (
+        `SELECT ${text(p.first_name)} AS first_name, ${text(p.last_name)} AS last_name,` +
+        ` ${text(p.birth_date)} AS birth_date, ${text(response)} AS response,` +
+        ` ${text(comment)} AS comment, ${answered} AS responded_at`
+      );
+    });
+  // Una sentencia por partido: o entra toda la plantilla o, si ya tiene convocatoria, nadie
+  callUpRows.push(
+    'INSERT INTO call_ups (match_id, team_id, person_id, response, comment, respond_by,' +
+      ' responded_at, created_at, updated_at)\n' +
+      `  SELECT x.id, ${teamId(team.code)}, p.id, s.response, s.comment, ${datetime(respondBy)},` +
+      ' s.responded_at, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)\n' +
+      `  FROM (${selects.join(' UNION ALL ')}) s\n` +
+      '  JOIN people p ON p.first_name = s.first_name AND p.last_name = s.last_name' +
+      ' AND p.birth_date <=> s.birth_date AND p.deleted_at IS NULL\n' +
+      '  CROSS JOIN matches x JOIN matchdays md ON md.id = x.matchday_id' +
+      ' JOIN competitions c ON c.id = md.competition_id\n' +
+      `  WHERE ${competitionWhere(c)} AND md.number = ${next.matchday}` +
+      ` AND x.home_team_id = ${teamId(next.home_team)} AND x.away_team_id = ${teamId(next.away_team)}\n` +
+      '  AND NOT EXISTS (SELECT 1 FROM call_ups y WHERE y.match_id = x.id);',
+  );
+}
+
+writeSeed(
+  'R__seed_12_call_ups.sql',
+  [
+    'Semilla de dev y staging: la convocatoria del primer partido de cada equipo del club después del',
+    'corte de los datos de ejemplo, con toda la plantilla y la fecha límite dos días antes (H44).',
+    'No se edita a mano: la escribe scripts/datos-ejemplo/semillas.mjs.',
+    'Es repetible e idempotente: un partido que ya tiene convocatoria no se toca.',
+  ],
+  callUpRows,
+);
+
 // ---------- standings (H21, H39) ----------
 // Desde H39 la clasificación se calcula con los partidos al arrancar la API y con cada resultado:
 // la semilla se queda sin filas (Flyway no deja quitar una migración repetible ya aplicada).
@@ -299,7 +363,6 @@ writeSeed(
 // ---------- news_articles (H12) ----------
 // Clave única slug: INSERT IGNORE no repite una noticia que ya esté, y una borrada en el panel no
 // vuelve (su fila sigue ahí con deleted_at). La que no tiene published_at es un borrador.
-const datetime = (value) => (value === '' ? 'NULL' : text(value.replace('T', ' ').replace('Z', '')));
 const newsRows = readCsv('news_articles.csv').map(
   (n) =>
     'INSERT IGNORE INTO news_articles (title, slug, summary, content, image_url, type, featured,' +
