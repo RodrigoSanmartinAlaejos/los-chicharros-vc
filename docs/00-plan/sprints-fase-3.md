@@ -1,13 +1,13 @@
 # Plan de sprints de la fase 3
 
-Última revisión: 2026-12-13.
+Última revisión: 2026-12-14.
 
 Cómo se reparte el trabajo de la fase 3 (funciones de equipo) en sprints de dos semanas, sin fechas. Es el entregable del paso 12 de la planificación de la fase 3. Las historias están en [historias de la fase 3](../02-requisitos/historias-fase-3.md); las tareas técnicas, que no son historias, se describen [más abajo](#tareas-técnicas) y se crean como issues con la plantilla de tarea técnica. La numeración de los sprints sigue la de la [fase 2](sprints-fase-2.md).
 
 ## Capacidad
 
 - Misma dedicación y **misma velocidad: 13 puntos por sprint** como máximo (los sprints 11 a 17 terminaron completos con 11 a 13 puntos). Si un sprint no termina sus puntos, el siguiente lleva menos.
-- Total de la fase: 15 historias (56 puntos) y 3 tareas técnicas (6 puntos), **62 puntos en 6 sprints**, del 18 al 23.
+- Total de la fase: 15 historias (55 puntos) y 3 tareas técnicas (6 puntos), **61 puntos en 6 sprints**, del 18 al 23 (H46 bajó de 3 a 2 al empezar el sprint 21).
 - El sprint 18 lleva menos puntos porque H39 cambia el corazón de la clasificación y el contrato de los tests; el 23 es corto a propósito, como el 10, para la release v0.3.0 y sus arreglos.
 
 ## Sprints
@@ -17,7 +17,7 @@ Cómo se reparte el trabajo de la fase 3 (funciones de equipo) en sprints de dos
 | Sprint 18 | **Clasificación automática.** La tabla se calcula sola a partir de los resultados que ya hay, con su racha, y nadie la edita a mano. | #271 Reintentos de Maven Central en la CI (1)<br>#282 H39 Clasificación automática (8)<br>#295 H52 Racha del equipo (2) | 11 |
 | Sprint 19 | **Resultado set a set.** El entrenador introduce los puntos de cada set, la coordinación registra incomparecencias y partidos entre rivales, y el administrador ve el historial. | #281 H38 Introducir el resultado set a set (5)<br>#285 H42 Resultado de un partido entre rivales (2)<br>#284 H41 Registrar una incomparecencia (3)<br>#286 H43 Consultar el historial de cambios (3) | 13 |
 | Sprint 20 | **Corregir y convocar.** La coordinación corrige resultados con rastro, y el entrenador convoca y los jugadores o sus tutores responden. | #283 H40 Corregir un resultado con historial de cambios (5)<br>#287 H44 Convocar a un partido (5)<br>#288 H45 Responder a una convocatoria (3) | 13 |
-| Sprint 21 | **Respuestas y horario.** El entrenador sigue las respuestas y fija el horario semanal, con sus cambios sueltos. | #289 H46 Seguir las respuestas de una convocatoria (3)<br>#290 H47 Horario semanal de entrenamientos (5)<br>#291 H48 Mover, cancelar o añadir un entrenamiento suelto (3) | 11 |
+| Sprint 21 | **Respuestas y horario.** El entrenador sigue las respuestas y fija el horario semanal, con sus cambios sueltos. | #289 H46 Seguir las respuestas de una convocatoria (2)<br>#290 H47 Horario semanal de entrenamientos (5)<br>#291 H48 Mover, cancelar o añadir un entrenamiento suelto (3) | 10 |
 | Sprint 22 | **Pase de lista y asistencia.** Se pasa lista en el pabellón y cada uno ve la asistencia que le toca. | #292 H49 Pasar lista en un entrenamiento (3)<br>#293 H50 Estadísticas de asistencia del equipo (3)<br>#294 H51 Mis convocatorias, entrenamientos y asistencia (3) | 9 |
 | Sprint 23 | **Datos personales, E2E y release v0.3.0.** La exportación y el borrado incluyen lo nuevo, los E2E comprueban el criterio de salida y la fase sale a `prod`; el margen es para los arreglos de la release. | #309 T22 Convocatorias y asistencia en la exportación y el borrado de datos (2)<br>#310 T23 E2E de la fase 3 con Playwright (3) | 5 |
 
@@ -217,6 +217,44 @@ Terminado el 2026-12-14 con 13 de 13 puntos. Objetivo cumplido: la coordinación
     - El fallo a mitad de una corrección se prueba de verdad, sin `@MockitoBean`: la escritura del historial falla y se comprueba que no cambia nada.
     - Tests: de 901 a 957 en el backend y de 348 a 367 en el frontend; los 14 E2E pasaron en el sandbox.
 
+### Sprint 21: respuestas y horario
+
+Terminado el 2026-12-14 con 10 de 10 puntos (H46 bajó de 3 a 2 al empezar). Objetivo cumplido: el entrenador sigue las respuestas de su convocatoria y fija el horario semanal, con sus cambios sueltos.
+
+- **Demo** (en local con los datos de ejemplo y las cuentas de demo; las tres historias también están en `staging`):
+  - **Seguir las respuestas (H46):** en «Mis equipos › Partidos», cada próximo partido tiene «Respuestas»; la coordinación y la administración las abren desde `/gestion/partidos`.
+    - Recuento de asisten, no asisten y pendientes, el plazo para responder y una fila por convocado: primero la plantilla por dorsal y después los de otros equipos, con su respuesta y su comentario.
+    - A quien falta por responder se le ve el teléfono de sus tutores si es menor, o el suyo; si no hay ninguno, «Sin teléfono registrado».
+    - La nota de que el teléfono de los convocados de otros equipos deja de verse al empezar el partido (RNF-50) solo sale si hay alguno. «Cambiar convocatoria» abre el formulario de H44.
+  - **Horario semanal (H47):** pestaña «Entrenamientos» en el área del entrenador y botón «Entrenamientos» en cada equipo del club de `/gestion/equipos`.
+    - Las franjas («Lunes · 18:00–19:30», con la instalación) con «Editar» y «Quitar», y el formulario «Añadir un día» (día, hora, duración e instalación).
+    - Cada franja crea los entrenamientos de ese día hasta el final de la temporada, en hora de Canarias: las 18:00 siguen siendo las 18:00 después del cambio de hora (RNF-52).
+    - Cambiar el miércoles por el jueves quita los miércoles futuros y crea los jueves; los ya pasados y los que tienen la lista pasada no cambian.
+    - Dos equipos pueden entrenar a la vez en el mismo pabellón. La semilla trae dos franjas por equipo del club y sus entrenamientos de toda la temporada.
+  - **Entrenamientos sueltos (H48):** en «Próximos entrenamientos», «Mover», «Cancelar» y «Reactivar», y el botón «Añadir un entrenamiento suelto».
+    - Mover cambia la fecha y hora, la duración o la instalación de ese día; el horario sigue igual. Un cancelado sale tachado con «Cancelado», y los movidos y sueltos con «Fuera del horario».
+    - Un entrenamiento con la lista pasada se puede cancelar, pero no mover.
+
+  <img src="../assets/demos/sprint-21-respuestas-movil.png" width="320" alt="Demo del sprint 21: las respuestas de una convocatoria en el móvil, con el recuento, el plazo, un comentario y el teléfono del tutor de quien falta por responder">
+  <img src="../assets/demos/sprint-21-respuestas-escritorio.png" width="640" alt="Demo del sprint 21: las respuestas de la convocatoria en el área del entrenador, en escritorio">
+  <img src="../assets/demos/sprint-21-respuestas-panel-escritorio.png" width="640" alt="Demo del sprint 21: la coordinación abre las respuestas desde el panel de partidos">
+  <img src="../assets/demos/sprint-21-horario-movil.png" width="320" alt="Demo del sprint 21: el horario semanal en el móvil, con tres franjas, el formulario «Añadir un día» y los próximos entrenamientos">
+  <img src="../assets/demos/sprint-21-horario-escritorio.png" width="640" alt="Demo del sprint 21: el horario semanal en la pestaña «Entrenamientos» del entrenador, en escritorio">
+  <img src="../assets/demos/sprint-21-horario-panel-escritorio.png" width="640" alt="Demo del sprint 21: el horario de un equipo abierto desde «Equipos» en el panel">
+  <img src="../assets/demos/sprint-21-entrenamientos-movil.png" width="320" alt="Demo del sprint 21: los próximos entrenamientos en el móvil, con uno cancelado, uno movido y uno suelto">
+  <img src="../assets/demos/sprint-21-entrenamientos-mover-escritorio.png" width="640" alt="Demo del sprint 21: el formulario para mover un entrenamiento, con fecha y hora, duración e instalación">
+
+- **Qué mejorar:**
+  - **El sandbox no llega a Docker Hub**, así que Testcontainers no arranca MySQL. Los tests de integración se pasaron contra un MySQL 8.0 local en lugar del 8.4 de la CI; la CI los volvió a pasar con el de verdad, sin diferencias.
+  - **GraphQL no está disponible en la sesión de Claude**: el campo Sprint y los puntos del tablero los puso el usuario a mano. A petición del usuario, que estaba en el móvil, el PR de H46 se abrió desde el sandbox con la API REST; los otros dos, con el bloque `.ps1` de siempre.
+  - **Dos fallos se vieron en la prueba manual y no en los tests:** en escritorio, el campo de fecha y hora se montaba sobre el de duración (afectaba también al formulario de H47), y la nota de RNF-50 decía «convocadas» en un equipo masculino.
+  - **Los PR de Dependabot siguen abiertos.**
+  - **Lo que salió bien:**
+    - La V25 y la semilla de entrenamientos entraron a la primera en TiDB, con el ADR-005 repasado y dos tablas nuevas sin `ALTER`.
+    - La CI pasó a la primera en los tres PR, y los tres despliegues a `staging` también.
+    - El cambio de hora se comprobó en los tests y en la semilla: las 18:00 de Canarias son las 17:00 UTC en verano y las 18:00 en invierno.
+    - Tests: de 957 a 1023 en el backend y de 367 a 387 en el frontend; los 14 E2E pasaron en el sandbox antes de H47 y de H48.
+
 ## Decisiones
 
 - **La clasificación se recalcula al arrancar la API** (el usuario, 2026-12-12), además de con cada cambio de un partido. Rellena las tablas de `dev` y `staging` con los datos de ejemplo y sustituye en `prod` las que se escribieron a mano, en el primer arranque de la v0.3.0.
@@ -239,3 +277,10 @@ Terminado el 2026-12-14 con 13 de 13 puntos. Objetivo cumplido: la coordinación
 - **El dorsal en la convocatoria** (H44, propuesta de Claude): `shirtNumber` en `CallUpCandidate` y `CallUpEntry`, porque el boceto 23 lo enseña.
 - **La pestaña «Convocatorias» solo trae las convocatorias** (el usuario, 2026-12-14): los próximos entrenamientos y la asistencia del boceto 25 llegan con H51. Para responder hay que pulsar «Enviar respuesta», para poder escribir antes el comentario (propuesta de Claude).
 - **La velocidad sigue en 13**: el sprint 20 también terminó todo lo planificado.
+- **Un pabellón puede tener varios equipos a la vez** (el usuario, 2026-12-14): ni el horario ni los entrenamientos sueltos se bloquean por instalación, igual que los partidos de categorías distintas.
+- **Un entrenamiento con la lista pasada se puede cancelar, pero no mover** (el usuario, 2026-12-14): queda cancelado, conserva la lista y deja de contar para la asistencia; moverlo da 409.
+- **H46 vale 2 puntos** (el usuario, 2026-12-14), porque su `GET` llegó con H44; el sprint 21 pasó de 11 a 10 puntos.
+- **Las respuestas también en el panel** (H46, propuesta de Claude): la coordinación y la administración las abren desde `/gestion/partidos`, porque la matriz les da la historia. A quien falta por responder sin ningún teléfono se le marca «Sin teléfono registrado».
+- **Dónde se gestiona el horario** (H47, propuesta de Claude): un solo componente (`shared/training`) en la pestaña «Entrenamientos» del entrenador y en el botón «Entrenamientos» de los equipos del club en `/gestion/equipos`. Debajo del horario salen los 8 próximos entrenamientos.
+- **Mover o añadir un entrenamiento** (H48, propuestas de Claude): la fecha nueva tiene que ser futura y caer dentro de la temporada del equipo (400 en `startsAt`). Cualquier cambio a mano, también cancelar, separa el entrenamiento del horario, para que cambiar la franja no lo rehaga; en la lista sale «Fuera del horario».
+- **La velocidad sigue en 13**: el sprint 21 también terminó todo lo planificado.
