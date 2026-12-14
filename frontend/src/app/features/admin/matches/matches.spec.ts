@@ -615,6 +615,52 @@ describe('Matches', () => {
     );
   });
 
+  it('abre las respuestas de la convocatoria de un próximo partido (H46)', async () => {
+    const future: Match = { ...MATCH, id: 22, startsAt: '2099-05-15T10:00:00Z' };
+    const { fixture, page } = await render([{ ...J1, matches: [future] }]);
+
+    const respuestas = Array.from(page.querySelectorAll('tbody .link-button')).find((one) =>
+      one.textContent?.trim().startsWith('Respuestas'),
+    ) as HTMLButtonElement;
+    respuestas.click();
+    await fixture.whenStable();
+
+    http.expectOne('/api/v1/matches/22/call-ups').flush({
+      matchId: 22,
+      team: future.homeTeam,
+      respondBy: null,
+      attending: 1,
+      notAttending: 0,
+      pending: 0,
+      entries: [
+        {
+          id: 31,
+          person: {
+            id: 1,
+            firstName: 'Lucía',
+            lastName: 'Martín',
+            birthDate: null,
+            phone: null,
+            imageConsent: false,
+            photoUrl: null,
+          },
+          fromOtherTeam: false,
+          originTeam: null,
+          shirtNumber: 7,
+          response: 'ATTENDING',
+          comment: 'Llego justa',
+          respondedAt: '2099-05-10T10:00:00Z',
+          guardians: [],
+        },
+      ],
+    });
+    await fixture.whenStable();
+    const card = page.querySelector('.call-up-card');
+    expect(card?.querySelector('h3')?.textContent).toContain('Respuestas');
+    expect(card?.textContent).toContain('Asisten 1');
+    expect(card?.textContent).toContain('Llego justa');
+  });
+
   it('avisa si la competición no tiene jornadas', async () => {
     const { page } = await render([]);
 

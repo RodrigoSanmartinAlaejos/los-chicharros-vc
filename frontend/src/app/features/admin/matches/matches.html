@@ -268,6 +268,17 @@
                                 }
                                 <span class="visually-hidden"> {{ title(match) }}</span>
                               </button>
+                              <button
+                                type="button"
+                                class="link-button"
+                                (click)="startResponses(match, team)"
+                              >
+                                Respuestas
+                                @if (callUpTeams(match).length > 1) {
+                                  ({{ team.name }})
+                                }
+                                <span class="visually-hidden"> {{ title(match) }}</span>
+                              </button>
                             }
                             @if (canForfeit(match)) {
                               <button
@@ -415,6 +426,28 @@
                               (saved)="onCalledUp(match, $event)"
                               (cancelled)="callingUp.set(null)"
                             />
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                    @if (responding()?.matchId === match.id) {
+                      <tr class="result-row">
+                        <td colspan="5">
+                          <div
+                            class="result-card call-up-card"
+                            role="group"
+                            [attr.aria-label]="'Respuestas de la convocatoria: ' + title(match)"
+                          >
+                            <h3 class="result-card__title">Respuestas</h3>
+                            <p class="result-card__match">{{ title(match) }}</p>
+                            <cv-call-up-responses
+                              [match]="match"
+                              [teamId]="responding()!.teamId"
+                              (changeRequested)="startCallUp(match, responding()!.team)"
+                            />
+                            <button type="button" class="button" (click)="responding.set(null)">
+                              Cerrar respuestas
+                            </button>
                           </div>
                         </td>
                       </tr>

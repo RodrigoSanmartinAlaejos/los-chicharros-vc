@@ -24,6 +24,7 @@ import { MatchesApi } from './matches.api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { SetResultForm } from '../../../shared/set-result/set-result-form';
 import { CallUpForm } from '../../../shared/call-up/call-up-form';
+import { CallUpResponses } from '../../../shared/call-up/call-up-responses';
 import { CallUpSheet } from '../../../shared/call-up/call-up.models';
 import {
   Match,
@@ -55,7 +56,7 @@ function differentTeams(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'cv-matches',
-  imports: [ReactiveFormsModule, RouterLink, SetResultForm, CallUpForm],
+  imports: [ReactiveFormsModule, RouterLink, SetResultForm, CallUpForm, CallUpResponses],
   templateUrl: './matches.html',
   styleUrls: ['../../../shared/admin/crud-panel.scss', './matches.scss'],
 })
@@ -100,6 +101,12 @@ export class Matches implements OnInit {
   protected readonly scoringId = signal<number | null>(null);
   /** Partido y equipo del club con la convocatoria abierta (H44). */
   protected readonly callingUp = signal<{ matchId: number; teamId: number } | null>(null);
+  /** Respuestas de la convocatoria abiertas (H46): partido y equipo del club. */
+  protected readonly responding = signal<{
+    matchId: number;
+    teamId: number;
+    team: TeamSummary;
+  } | null>(null);
   /** Partido con la tarjeta «Incomparecencia» abierta (H41). */
   protected readonly forfeitingId = signal<number | null>(null);
   protected readonly forfeitTeam = new FormControl<number | null>(null);
@@ -247,11 +254,22 @@ export class Matches implements OnInit {
     this.reschedulingId.set(null);
     this.forfeitingId.set(null);
     this.scoringId.set(null);
+    this.responding.set(null);
     this.callingUp.set({ matchId: match.id, teamId: team.id });
+  }
+
+  protected startResponses(match: Match, team: TeamSummary): void {
+    this.confirming.set(null);
+    this.reschedulingId.set(null);
+    this.forfeitingId.set(null);
+    this.scoringId.set(null);
+    this.callingUp.set(null);
+    this.responding.set({ matchId: match.id, teamId: team.id, team });
   }
 
   protected onCalledUp(match: Match, sheet: CallUpSheet): void {
     this.callingUp.set(null);
+    this.responding.set(null);
     this.notice.set(
       `Convocatoria guardada: ${this.title(match)}, ${sheet.entries.length} convocados.`,
     );
@@ -277,6 +295,7 @@ export class Matches implements OnInit {
     this.reschedulingId.set(null);
     this.scoringId.set(null);
     this.callingUp.set(null);
+    this.responding.set(null);
     this.forfeitTeam.reset(null);
     this.forfeitError.set(null);
     this.forfeitConfirming.set(false);
@@ -327,6 +346,7 @@ export class Matches implements OnInit {
   protected onResultSaved(match: Match, correction = false): void {
     this.scoringId.set(null);
     this.callingUp.set(null);
+    this.responding.set(null);
     this.notice.set(
       `${correction ? 'Resultado corregido' : 'Resultado guardado'}: ${this.title(match)},` +
         ` ${match.homeSets}-${match.awaySets}.`,
@@ -426,6 +446,7 @@ export class Matches implements OnInit {
     this.confirming.set(null);
     this.scoringId.set(null);
     this.callingUp.set(null);
+    this.responding.set(null);
     this.forfeitingId.set(null);
     this.rescheduleError.set(null);
     this.rescheduleForm.reset({ startsAt: toClubInput(match.startsAt) });
@@ -495,6 +516,7 @@ export class Matches implements OnInit {
     this.reschedulingId.set(null);
     this.scoringId.set(null);
     this.callingUp.set(null);
+    this.responding.set(null);
     this.forfeitingId.set(null);
     this.editingId.set(id);
     this.formOpen.set(true);
