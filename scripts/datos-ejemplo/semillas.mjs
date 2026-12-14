@@ -346,6 +346,95 @@ writeSeed(
   callUpRows,
 );
 
+// ---------- training_schedules y training_sessions (H47) ----------
+// Dos franjas por equipo del club (horario fijo por categoría, en las dos instalaciones de
+// venues.csv) y sus entrenamientos de toda la temporada: la hora es la del reloj de Canarias y se
+// guarda en UTC (RNF-52). Un equipo que ya tiene horario no se toca, ni una franja que ya tiene
+// entrenamientos: el entrenador los cambia en la web.
+const TRAINING_SLOTS = {
+  ALEVIN_M: { days: [1, 3], time: '16:30', minutes: 75, venue: 'MARINA' },
+  ALEVIN_F: { days: [1, 3], time: '16:30', minutes: 75, venue: 'PUERTO' },
+  INFANTIL_M: { days: [2, 4], time: '16:30', minutes: 90, venue: 'MARINA' },
+  INFANTIL_F: { days: [2, 4], time: '16:30', minutes: 90, venue: 'PUERTO' },
+  CADETE_M: { days: [2, 4], time: '18:00', minutes: 90, venue: 'MARINA' },
+  CADETE_F: { days: [2, 4], time: '18:00', minutes: 90, venue: 'PUERTO' },
+  JUVENIL_M: { days: [1, 3], time: '18:00', minutes: 90, venue: 'PUERTO' },
+  JUVENIL_F: { days: [1, 3], time: '18:00', minutes: 90, venue: 'MARINA' },
+  SENIOR_M: { days: [1, 3], time: '19:45', minutes: 105, venue: 'MARINA' },
+  SENIOR_F: { days: [2, 4], time: '19:45', minutes: 105, venue: 'PUERTO' },
+};
+const canaryParts = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Atlantic/Canary',
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+/** Instante UTC de un día y una hora del reloj de Canarias. */
+function canaryToUtc(date, time) {
+  const guess = Date.parse(`${date}T${time}:00Z`);
+  const p = Object.fromEntries(canaryParts.formatToParts(guess).map((x) => [x.type, x.value]));
+  const shown = Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`);
+  return new Date(guess - (shown - guess));
+}
+const season = readCsv('seasons.csv')[0];
+const scheduleRows = [];
+const sessionRows = [];
+for (const team of teamRows.filter((t) => t.own_club === 'true')) {
+  const slot = TRAINING_SLOTS[team.category];
+  if (!slot) continue;
+  const time = `${slot.time}:00`;
+  const slots = slot.days.map(
+    (day) =>
+      `SELECT ${day} AS day_of_week, ${text(time)} AS start_time, ${slot.minutes} AS minutes`,
+  );
+  // Una sentencia por equipo: o entran sus dos franjas o, si ya tiene horario, ninguna
+  scheduleRows.push(
+    'INSERT INTO training_schedules (team_id, venue_id, day_of_week, start_time, duration_minutes,' +
+      ' created_at, updated_at)\n' +
+      `  SELECT t.id, ${venueId(slot.venue)}, s.day_of_week, s.start_time, s.minutes,` +
+      ' UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)\n' +
+      `  FROM (${slots.join(' UNION ALL ')}) s\n` +
+      `  JOIN teams t ON t.id = ${teamId(team.code)}\n` +
+      '  WHERE NOT EXISTS (SELECT 1 FROM training_schedules y WHERE y.team_id = t.id);',
+  );
+  for (const day of slot.days) {
+    const starts = [];
+    const first = new Date(`${season.start_date}T00:00:00Z`);
+    const shift = (day - (first.getUTCDay() || 7) + 7) % 7;
+    for (
+      let d = new Date(first.getTime() + shift * 86400000);
+      d.toISOString().slice(0, 10) <= season.end_date;
+      d = new Date(d.getTime() + 7 * 86400000)
+    ) {
+      const utc = canaryToUtc(d.toISOString().slice(0, 10), slot.time).toISOString();
+      starts.push(`SELECT ${datetime(utc)} AS starts_at`);
+    }
+    sessionRows.push(
+      'INSERT INTO training_sessions (team_id, schedule_id, venue_id, starts_at, duration_minutes,' +
+        ' created_at, updated_at)\n' +
+        '  SELECT sch.team_id, sch.id, sch.venue_id, x.starts_at, sch.duration_minutes,' +
+        ' UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)\n' +
+        `  FROM (${starts.join(' UNION ALL ')}) x\n` +
+        `  JOIN training_schedules sch ON sch.team_id = ${teamId(team.code)}` +
+        ` AND sch.day_of_week = ${day} AND sch.start_time = ${text(time)}\n` +
+        '  WHERE NOT EXISTS (SELECT 1 FROM training_sessions y WHERE y.schedule_id = sch.id);',
+    );
+  }
+}
+writeSeed(
+  'R__seed_13_trainings.sql',
+  [
+    'Semilla de dev y staging: dos franjas de entrenamiento por equipo del club y sus sesiones de',
+    'toda la temporada, en hora de Canarias guardada en UTC (H47, RNF-52).',
+    'No se edita a mano: la escribe scripts/datos-ejemplo/semillas.mjs.',
+    'Es repetible e idempotente: un equipo con horario o una franja con sesiones no se tocan.',
+  ],
+  [...scheduleRows, ...sessionRows],
+);
+
 // ---------- standings (H21, H39) ----------
 // Desde H39 la clasificación se calcula con los partidos al arrancar la API y con cada resultado:
 // la semilla se queda sin filas (Flyway no deja quitar una migración repetible ya aplicada).

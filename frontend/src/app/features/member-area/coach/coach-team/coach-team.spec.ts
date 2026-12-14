@@ -234,7 +234,12 @@ describe('CoachTeam', () => {
     const { harness, page: root } = await render();
 
     const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    expect(Array.from(tabs).map((t) => text(t))).toEqual(['Plantilla', 'Avisos', 'Partidos']);
+    expect(Array.from(tabs).map((t) => text(t))).toEqual([
+      'Plantilla',
+      'Avisos',
+      'Partidos',
+      'Entrenamientos',
+    ]);
     await openMatches(harness, root, {});
 
     expect(tabs[2].getAttribute('aria-selected')).toBe('true');
@@ -373,6 +378,22 @@ describe('CoachTeam', () => {
       'Aviso 1',
       'Aviso 3',
     ]);
+  });
+
+  it('enseña el horario semanal en «Entrenamientos» (H47)', async () => {
+    const { harness, page } = await render();
+
+    page.querySelectorAll<HTMLButtonElement>('[role="tab"]')[3].click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    http.expectOne('/api/v1/teams/41/training-schedules').flush([]);
+    http.expectOne('/api/v1/venues').flush([]);
+    http.expectOne((r) => r.url === '/api/v1/teams/41/trainings').flush([]);
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    expect(page.querySelector('#panel-trainings cv-weekly-schedule')).not.toBeNull();
+    expect(page.textContent).toContain('Aún no hay horario');
   });
 
   it('dice que no está disponible un equipo que no entreno', async () => {

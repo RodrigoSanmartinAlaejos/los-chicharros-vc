@@ -13,6 +13,7 @@ import { applyProblem, errorMessage } from '../../../shared/admin/problem';
 import { ConfigurationApi } from '../configuration/configuration.api';
 import { categoryName, Category, Season } from '../../configuration/configuration.models';
 import { Roster } from './roster/roster';
+import { WeeklySchedule } from '../../../shared/training/training-schedule';
 import { TeamsApi } from './teams.api';
 import { TeamRequest, TeamSummary } from '../../teams/teams.models';
 
@@ -22,7 +23,7 @@ import { TeamRequest, TeamSummary } from '../../teams/teams.models';
  */
 @Component({
   selector: 'cv-teams',
-  imports: [ReactiveFormsModule, Roster, ImagePicker],
+  imports: [ReactiveFormsModule, Roster, ImagePicker, WeeklySchedule],
   templateUrl: './teams.html',
   styleUrls: ['../../../shared/admin/crud-panel.scss', './teams.scss'],
 })
@@ -38,6 +39,8 @@ export class Teams implements OnInit {
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly teams = signal<TeamSummary[]>([]);
   protected readonly selected = signal<TeamSummary | null>(null);
+  /** Equipo del club con el horario de entrenamientos abierto (H47). */
+  protected readonly training = signal<TeamSummary | null>(null);
   protected readonly formOpen = signal(false);
   protected readonly editingId = signal<number | null>(null);
   protected readonly confirmingId = signal<number | null>(null);
@@ -62,6 +65,7 @@ export class Teams implements OnInit {
     for (const filter of [this.seasonFilter, this.categoryFilter]) {
       filter.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
         this.selected.set(null);
+        this.training.set(null);
         this.load();
       });
     }
@@ -101,7 +105,13 @@ export class Teams implements OnInit {
   }
 
   protected showRoster(team: TeamSummary): void {
+    this.training.set(null);
     this.selected.set(this.selected()?.id === team.id ? null : team);
+  }
+
+  protected showTrainings(team: TeamSummary): void {
+    this.selected.set(null);
+    this.training.set(this.training()?.id === team.id ? null : team);
   }
 
   protected startCreate(): void {

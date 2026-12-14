@@ -192,6 +192,18 @@
                             de {{ team.name }}, {{ categoryLabel(team.category) }}</span
                           >
                         </button>
+                        @if (team.ownClub) {
+                          <button
+                            type="button"
+                            class="link-button"
+                            [attr.aria-expanded]="training()?.id === team.id"
+                            (click)="showTrainings(team)"
+                          >
+                            Entrenamientos<span class="visually-hidden">
+                              de {{ team.name }}, {{ categoryLabel(team.category) }}</span
+                            >
+                          </button>
+                        }
                         <button type="button" class="link-button" (click)="startEdit(team)">
                           Editar<span class="visually-hidden"> {{ team.name }}</span>
                         </button>
@@ -221,4 +233,19 @@
     [title]="team.name + ' · ' + categoryLabel(team.category) + ' · ' + seasonName(team.seasonId)"
     (closed)="selected.set(null)"
   />
+}
+
+@if (training(); as team) {
+  <section class="trainings" aria-labelledby="trainings-title">
+    <div class="panel__header">
+      <h2 id="trainings-title">
+        Entrenamientos: {{ team.name }} · {{ categoryLabel(team.category) }} ·
+        {{ seasonName(team.seasonId) }}
+      </h2>
+      <div class="panel__actions">
+        <button type="button" class="button" (click)="training.set(null)">Cerrar</button>
+      </div>
+    </div>
+    <cv-weekly-schedule [teamId]="team.id" />
+  </section>
 }

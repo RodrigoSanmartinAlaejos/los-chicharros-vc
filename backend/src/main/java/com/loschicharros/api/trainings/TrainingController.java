@@ -1,0 +1,132 @@
+package com.loschicharros.api.trainings;
+
+import com.loschicharros.api.security.Roles;
+import com.loschicharros.api.trainings.dto.TrainingScheduleRequest;
+import com.loschicharros.api.trainings.dto.TrainingScheduleResponse;
+import com.loschicharros.api.trainings.dto.TrainingSessionResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.time.LocalDate;
+import java.util.List;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Horario semanal y entrenamientos de un equipo (contrato OpenAPI, etiqueta «Entrenamientos»; H47).
+ * Los gestiona el entrenador del equipo, la coordinación o la administración (matriz de permisos):
+ * el {@code @PreAuthorize} deja pasar al entrenador y el servicio comprueba que es su equipo.
+ */
+@Tag(name = "Entrenamientos")
+@RestController
+@RequestMapping("/api/v1")
+class TrainingController {
+
+  private static final String BAD_REQUEST = "#/components/responses/BadRequest";
+  private static final String UNAUTHORIZED = "#/components/responses/Unauthorized";
+  private static final String FORBIDDEN = "#/components/responses/Forbidden";
+  private static final String NOT_FOUND = "#/components/responses/NotFound";
+
+  private final TrainingService trainings;
+
+  TrainingController(TrainingService trainings) {
+    this.trainings = trainings;
+  }
+
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
+  @Operation(summary = "Horario semanal de un equipo")
+  @ApiResponse(responseCode = "200", description = "OK")
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @ApiResponse(responseCode = "404", ref = NOT_FOUND)
+  @GetMapping("/teams/{id}/training-schedules")
+  List<TrainingScheduleResponse> schedule(@PathVariable Long id) {
+    return trainings.schedule(id);
+  }
+
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
+  @Operation(
+      summary = "Añadir una franja al horario",
+      description =
+          "Genera las sesiones de esa franja desde hoy hasta el final de la temporada (H47).")
+  @ApiResponse(responseCode = "201", description = "Creado")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @ApiResponse(responseCode = "404", ref = NOT_FOUND)
+  @PostMapping("/teams/{id}/training-schedules")
+  ResponseEntity<TrainingScheduleResponse> add(
+      @PathVariable Long id, @Valid @RequestBody TrainingScheduleRequest request) {
+    var created = trainings.add(id, request);
+    return ResponseEntity.created(URI.create("/api/v1/training-schedules/" + created.id()))
+        .body(created);
+  }
+
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
+  @Operation(
+      summary = "Cambiar una franja del horario",
+      description =
+          "Rehace las sesiones futuras de la franja que no tienen lista pasada; las pasadas no"
+              + " cambian (H47).")
+  @ApiResponse(responseCode = "200", description = "OK")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @ApiResponse(responseCode = "404", ref = NOT_FOUND)
+  @PutMapping("/training-schedules/{id}")
+  TrainingScheduleResponse change(
+      @PathVariable Long id, @Valid @RequestBody TrainingScheduleRequest request) {
+    return trainings.change(id, request);
+  }
+
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
+  @Operation(
+      summary = "Quitar una franja del horario",
+      description =
+          "Borra sus sesiones futuras sin lista pasada; las demás se quedan como sueltas (H47).")
+  @ApiResponse(responseCode = "204", description = "Sin contenido")
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @ApiResponse(responseCode = "404", ref = NOT_FOUND)
+  @DeleteMapping("/training-schedules/{id}")
+  ResponseEntity<Void> remove(@PathVariable Long id) {
+    trainings.remove(id);
+    return ResponseEntity.noContent().build();
+  }
+
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
+  @Operation(
+      summary = "Entrenamientos de un equipo",
+      description = "Por fecha; sin `from`, desde hoy (H47, H48, H49).")
+  @ApiResponse(responseCode = "200", description = "OK")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @ApiResponse(responseCode = "404", ref = NOT_FOUND)
+  @GetMapping("/teams/{id}/trainings")
+  List<TrainingSessionResponse> trainings(
+      @PathVariable Long id,
+      @Parameter(description = "Desde (incluido), día de Canarias")
+          @RequestParam(required = false)
+          @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate from,
+      @Parameter(description = "Hasta (incluido), día de Canarias")
+          @RequestParam(required = false)
+          @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate to) {
+    return trainings.trainings(id, from, to);
+  }
+}
