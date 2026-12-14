@@ -82,9 +82,9 @@ Cada historia con su pantalla, sus rutas de la API, sus tablas y su fila en la [
 | H38 Resultado set a set | `/mi-area/equipos/{id}` (19), `/gestion/partidos` (21) | `PUT /matches/{id}/result` | `match_sets`, `matches`, `audit_log`, `standings` | Introducir el resultado set a set |
 | H39 Clasificación automática | `/clasificacion/{id}` (20), clasificación del panel en solo lectura | `GET /competitions/{id}/standings`; se retira `PUT` | `standings`, `matches`, `match_sets` | Ver… clasificación; se retira «Editar la clasificación a mano» |
 | H40 Corregir con historial | `/gestion/partidos` (21) | `PUT /matches/{id}/result`, `PATCH /matches/{id}` | `match_sets`, `matches`, `audit_log`, `standings` | Corregir un resultado ya finalizado |
-| H41 Incomparecencia | `/gestion/partidos` (21) | `POST /matches/{id}/forfeit` | `matches`, `match_sets`, `audit_log`, `standings`, `competitions` | Registrar una incomparecencia |
+| H41 Incomparecencia | `/gestion/partidos` (21), portada y calendario | `POST /matches/{id}/forfeit`; `GET /matches` con varios `status` | `matches`, `match_sets`, `audit_log`, `standings`, `competitions` | Registrar una incomparecencia |
 | H42 Partido entre rivales | `/gestion/partidos` (21) | `PUT /matches/{id}/result` (solo marcador) | `matches`, `audit_log`, `standings` | Introducir resultados de partidos entre rivales; marcador de sets |
-| H43 Historial de cambios | `/gestion/configuracion`, pestaña Historial (22) | `GET /admin/audit-log` | `audit_log`, `users`, `people` | Consultar el historial de cambios |
+| H43 Historial de cambios | `/gestion/configuracion/historial` (22), «Ver historial» en `/gestion/partidos` | `GET /admin/audit-log` (con `action`) | `audit_log`, `matches`, `users`, `people` | Consultar el historial de cambios |
 | H44 Convocar | `/mi-area/equipos/{id}` (23), `/gestion/partidos` | `GET /matches/{id}/call-ups/candidates`, `PUT /matches/{id}/call-ups` | `call_ups`, `team_memberships` | Convocar jugadores; Convocar a jugadores de otros equipos del club |
 | H45 Responder | `/mi-area/convocatorias` (25) | `GET /me/call-ups`, `PUT /call-ups/{id}` | `call_ups`, `guardianships` | Responder a una convocatoria o cambiar la respuesta |
 | H46 Seguir las respuestas | `/mi-area/equipos/{id}` (24) | `GET /matches/{id}/call-ups` | `call_ups`, `people`, `guardianships` | Ver las respuestas; Ver los datos de contacto de un jugador de otro equipo |
@@ -140,6 +140,42 @@ Terminado el 2026-12-13 con 11 de 11 puntos. Objetivo cumplido: la clasificació
     - La CI pasó a la primera en los cuatro PR y no volvió el 429 de Maven Central.
     - Las capturas se revisaron antes de cada PR: la racha no cabía en el móvil y se arregló antes de subirla.
 
+### Sprint 19: resultado set a set
+
+Terminado el 2026-12-13 con 13 de 13 puntos. Objetivo cumplido: el entrenador introduce los puntos de cada set, la coordinación registra incomparecencias y partidos entre rivales, y el administrador ve el historial de cambios.
+
+- **Demo** (en local con los datos de ejemplo y las cuentas de demo; las cuatro historias también están en `staging`):
+  - **Resultado set a set (H38):** en «Mis equipos › Partidos», el entrenador tiene los partidos que esperan resultado y los introduce set a set.
+    - El formulario va diciendo el marcador y marca en rojo el set imposible («Un set se gana con 2 puntos de ventaja.»), igual que la API.
+    - Al guardar, el partido queda finalizado, la clasificación se recalcula con los puntos de juego y el historial lo anota, todo en la misma operación.
+    - La coordinación lo hace también desde `/gestion/partidos`. Un partido que ya tiene resultado no se corrige hasta H40.
+  - **Partidos entre rivales (H42):** cuando no juega el club, basta el marcador (dos desplegables de 0 a 3). Los puntos de cada set son opcionales y, sin ellos, el partido no cuenta para el cociente de puntos.
+  - **Incomparecencia (H41):** el panel pregunta qué equipo no se presentó y deja el partido 3-0, con 25-0 en cada set.
+    - Si ya tenía resultado, pide confirmar que se sustituye, y el anterior queda en el historial.
+    - La clasificación resta la sanción de la competición, aunque los puntos queden en negativo.
+    - La portada, el calendario y los últimos resultados dicen quién no se presentó.
+  - **Historial de cambios (H43):** pestaña «Historial» de `/gestion/configuracion`, solo del administrador.
+    - Para cada cambio dice cuándo, quién (nombre público, email o «Persona eliminada»), qué acción, qué partido, y el antes y el después legibles.
+    - Se filtra por acción y, desde «Ver historial» en cada partido, por ese partido, con un chip que quita el filtro.
+
+  <img src="../assets/demos/sprint-19-resultado-sets-movil.png" width="320" alt="Demo del sprint 19: el entrenador introduce el resultado set a set en el móvil; el tercer set, 25-24, sale en rojo con el aviso de los 2 puntos de ventaja">
+  <img src="../assets/demos/sprint-19-rivales-marcador-escritorio.png" width="640" alt="Demo del sprint 19: resultado de un partido entre rivales en el panel, solo con el marcador y el error de un 3-3">
+  <img src="../assets/demos/sprint-19-incomparecencia-escritorio.png" width="640" alt="Demo del sprint 19: incomparecencia en el panel, con la sanción de la competición y la confirmación para sustituir un resultado 3-0">
+  <img src="../assets/demos/sprint-19-incomparecencia-portada-movil.png" width="320" alt="Demo del sprint 19: la portada en el móvil, con un último resultado que dice quién no se presentó">
+  <img src="../assets/demos/sprint-19-historial-escritorio.png" width="640" alt="Demo del sprint 19: historial de cambios del administrador en escritorio, con quién, acción, partido, antes y después">
+  <img src="../assets/demos/sprint-19-historial-partido-movil.png" width="320" alt="Demo del sprint 19: historial de un partido en el móvil, abierto desde «Ver historial», con su chip">
+
+- **Qué mejorar:**
+  - **La V22 volvió a fallar en TiDB**, aunque antes del PR se repasó el ADR-005. TiDB daba por violado un `CHECK` que usa una columna recién añadida en las filas que ya existían, aunque la columna era nula en todas; MySQL lo acepta. Hubo que quitar a mano lo que TiDB sí había aplicado, hacer `flyway:repair` en `club_staging` y rehacer el `CHECK` (#322). La diferencia ya está en el ADR-005. Como cada fallo de este tipo es nuevo, repasar la lista no basta: queda como idea probar las migraciones contra TiDB antes de fusionar, sin decidir todavía.
+  - **El primer diagnóstico en TiDB no hizo nada.** PowerShell 5.1 rompía los argumentos que se pasaban a `docker` y `mysql`, que solo enseñaba su ayuda, y el script dio un resultado falso. Desde ahora, el SQL va por la entrada estándar y cada script empieza con un `SELECT 1` de prueba.
+  - **Las incomparecencias no salían en «Últimos resultados»**, porque la portada y el área del entrenador pedían solo los partidos finalizados. Se vio en la prueba manual, antes del PR, y obligó a que `GET /matches` acepte varios estados: un cambio del contrato que no estaba en el «Cómo» de H41.
+  - **Los PR de Dependabot siguen abiertos** (Maven 3.10.3, lint-staged, Angular, fuentes, jsdom, Playwright y `@types/node`).
+  - **Lo que salió bien:**
+    - La CI pasó a la primera en los cinco PR, y los despliegues de H42, H41 y H43 a `staging` también.
+    - Los 14 E2E pasaron en el sandbox antes de cada PR, y cada historia se probó a mano en escritorio y en el móvil.
+    - Las pruebas manuales encontraron problemas antes de los PR: los sets apretaban los nombres en el calendario y las incomparecencias no salían en los últimos resultados.
+    - Tests: de 871 a 901 en el backend y de 334 a 348 en el frontend.
+
 ## Decisiones
 
 - **La clasificación se recalcula al arrancar la API** (el usuario, 2026-12-12), además de con cada cambio de un partido. Rellena las tablas de `dev` y `staging` con los datos de ejemplo y sustituye en `prod` las que se escribieron a mano, en el primer arranque de la v0.3.0.
@@ -154,3 +190,5 @@ Terminado el 2026-12-13 con 11 de 11 puntos. Objetivo cumplido: la clasificació
 - **Partido entre rivales sin sets** (H42, propuesta de Claude): el panel enseña dos desplegables de 0 a 3 y un enlace «Añadir los puntos de cada set»; sin sets, la petición lleva solo `homeSets` y `awaySets` (no `sets: []`, que el contrato pide con 3 a 5). Un marcador imposible da 400 en `homeSets`, y si falta uno de los dos, en el que falta.
 - **Incomparecencia** (H41, propuesta de Claude): `POST /matches/{id}/forfeit` exige un partido ya empezado (400) y da 409 si está aplazado o cancelado (al contrato). El panel la ofrece en cualquier partido empezado, también con resultado: entonces pide confirmar «Se sustituye el resultado 3-1» antes de enviar. La clasificación resta la sanción de la competición por cada incomparecencia y los puntos pueden quedar en negativo. En el calendario sale el 3-0 con «Incomparecencia: <equipo> no se presentó» en vez de los sets.
 - **Historial** (H43, propuesta de Claude): la pestaña es `/gestion/configuracion/historial` (la sección ya es solo del administrador) con «Temporadas e instalaciones» e «Historial» como pestañas; «Ver historial» en cada partido abre `?entityId=`. El orden es fijo (lo más reciente primero, se ignora `sort`). En un partido borrado, el resumen dice «Partido borrado»; en una incomparecencia, el valor dice si no se presentó el local o el visitante (el historial guarda el id del equipo, no su nombre).
+- **`GET /matches` acepta varios `status`** (H41, propuesta de Claude): `status=FINISHED&status=FORFEITED`, para que los últimos resultados de la portada y del área del entrenador incluyan las incomparecencias. Sin ninguno, todos los estados, como antes.
+- **La velocidad sigue en 13**: el sprint 19 también terminó todo lo planificado.
