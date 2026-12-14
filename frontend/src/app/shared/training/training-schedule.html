@@ -1,0 +1,169 @@
+<p class="visually-hidden" aria-live="polite">{{ notice() }}</p>
+
+@switch (status()) {
+  @case ('error') {
+    <p class="schedule__state">
+      No se ha podido cargar el horario.
+      <button type="button" class="link-button" (click)="load()">Reintentar</button>
+    </p>
+  }
+  @case ('ready') {
+    <div class="schedule">
+      <section aria-labelledby="schedule-title">
+        <h3 id="schedule-title" class="schedule__title">Horario semanal</h3>
+        @if (hasSlots()) {
+          <ul class="schedule__list">
+            @for (slot of slots(); track slot.id) {
+              <li class="schedule__row">
+                <div class="schedule__main">
+                  <span class="schedule__when"
+                    >{{ dayName(slot.dayOfWeek) }} · {{ slotHours(slot) }}</span
+                  >
+                  <span class="schedule__where">{{ slot.venue.name }}</span>
+                </div>
+                @if (removing()?.id === slot.id) {
+                  <div class="schedule__confirm" role="group" aria-label="Confirmar">
+                    <p class="schedule__confirm-text">
+                      Se borran los próximos entrenamientos de ese día sin lista pasada.
+                    </p>
+                    <button
+                      type="button"
+                      class="button button--danger"
+                      [disabled]="saving()"
+                      (click)="remove(slot)"
+                    >
+                      Quitar
+                    </button>
+                    <button type="button" class="button" (click)="removing.set(null)">
+                      No quitar
+                    </button>
+                  </div>
+                } @else {
+                  <div class="schedule__actions">
+                    <button type="button" class="link-button" (click)="startEdit(slot)">
+                      Editar<span class="visually-hidden"> {{ dayName(slot.dayOfWeek) }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="link-button link-button--danger"
+                      (click)="askRemove(slot)"
+                    >
+                      Quitar<span class="visually-hidden"> {{ dayName(slot.dayOfWeek) }}</span>
+                    </button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="schedule__state">
+            Aún no hay horario. Añade los días en que entrena el equipo.
+          </p>
+        }
+      </section>
+
+      <form class="schedule__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <h3 class="schedule__title">
+          @if (editing(); as slot) {
+            Cambiar el {{ dayName(slot.dayOfWeek).toLowerCase() }}
+          } @else {
+            Añadir un día
+          }
+        </h3>
+        @if (formError(); as message) {
+          <p class="alert" role="alert">{{ message }}</p>
+        }
+        <div class="schedule__fields">
+          <div class="field">
+            <label [for]="'slot-day-' + teamId()">Día</label>
+            <select [id]="'slot-day-' + teamId()" formControlName="dayOfWeek">
+              @for (day of days; track day) {
+                <option [ngValue]="day">{{ dayName(day) }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label [for]="'slot-time-' + teamId()">Hora</label>
+            <input
+              [id]="'slot-time-' + teamId()"
+              type="time"
+              formControlName="startTime"
+              [attr.aria-invalid]="error('startTime') ? true : null"
+              [attr.aria-describedby]="error('startTime') ? 'slot-time-error-' + teamId() : null"
+            />
+            @if (error('startTime'); as message) {
+              <p class="field__error" [id]="'slot-time-error-' + teamId()">{{ message }}</p>
+            }
+          </div>
+          <div class="field">
+            <label [for]="'slot-duration-' + teamId()">Duración</label>
+            <select [id]="'slot-duration-' + teamId()" formControlName="durationMinutes">
+              @for (minutes of durations; track minutes) {
+                <option [ngValue]="minutes">{{ minutes }} min</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label [for]="'slot-venue-' + teamId()">Instalación</label>
+            <select
+              [id]="'slot-venue-' + teamId()"
+              formControlName="venueId"
+              [attr.aria-invalid]="error('venueId') ? true : null"
+              [attr.aria-describedby]="error('venueId') ? 'slot-venue-error-' + teamId() : null"
+            >
+              @for (venue of venues(); track venue.id) {
+                <option [ngValue]="venue.id">{{ venue.name }}</option>
+              }
+            </select>
+            @if (error('venueId'); as message) {
+              <p class="field__error" [id]="'slot-venue-error-' + teamId()">{{ message }}</p>
+            }
+          </div>
+        </div>
+        <div class="schedule__form-actions">
+          <button type="submit" class="button button--primary" [disabled]="saving()">
+            {{ editing() ? 'Guardar cambios' : 'Añadir' }}
+          </button>
+          @if (editing()) {
+            <button type="button" class="button" (click)="cancelEdit()">Cancelar</button>
+          }
+        </div>
+        <p class="field__hint">
+          @if (editing()) {
+            Rehace los próximos entrenamientos de ese día; los ya pasados no cambian.
+          } @else {
+            Crea los entrenamientos de ese día hasta el final de la temporada (hora de Canarias).
+          }
+        </p>
+      </form>
+
+      <section aria-labelledby="upcoming-title">
+        <h3 id="upcoming-title" class="schedule__title">Próximos entrenamientos</h3>
+        @if (upcoming().length > 0) {
+          <ul class="schedule__list">
+            @for (session of upcoming(); track session.id) {
+              <li class="schedule__row" [class.schedule__row--cancelled]="session.cancelled">
+                <div class="schedule__main">
+                  <span class="schedule__when"
+                    >{{ sessionDay(session) }} · {{ sessionHours(session) }}</span
+                  >
+                  <span class="schedule__where">{{ session.venue.name }}</span>
+                </div>
+                @if (session.cancelled) {
+                  <span class="schedule__badge">Cancelado</span>
+                } @else if (!session.fromSchedule) {
+                  <span class="schedule__badge schedule__badge--loose">Fuera del horario</span>
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="schedule__state">No hay entrenamientos próximos.</p>
+        }
+      </section>
+    </div>
+  }
+  @default {
+    <p class="schedule__state" aria-busy="true">Cargando el horario…</p>
+  }
+}
