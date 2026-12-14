@@ -1,0 +1,104 @@
+.call-up {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.call-up__state {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.call-up__group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.call-up__legend {
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-weight: 600;
+}
+
+.call-up__list {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  list-style: none;
+
+  > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.call-up__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    accent-color: var(--color-primary);
+  }
+}
+
+.call-up__row--result {
+  cursor: default;
+}
+
+.call-up__number {
+  flex: none;
+  width: 1.75rem;
+  font-family: var(--font-heading);
+  font-weight: 600;
+  text-align: center;
+}
+
+.call-up__name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.call-up__team {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.call-up__tag {
+  flex: none;
+}
+
+.call-up__add {
+  flex: none;
+  min-height: 2.75rem;
+}
+
+.call-up__search input {
+  width: 100%;
+}
+
+.call-up__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  .button--primary {
+    flex: 1 1 14rem;
+  }
+}
+
+.call-up__note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}

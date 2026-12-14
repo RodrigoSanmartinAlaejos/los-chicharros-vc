@@ -292,6 +292,45 @@ describe('CoachTeam', () => {
     );
   });
 
+  it('abre la convocatoria de un próximo partido con la plantilla del equipo (H44)', async () => {
+    const { harness, page: root } = await render();
+    await openMatches(harness, root, {
+      upcoming: [match(71, '2099-01-17T11:00:00Z'), match(73, '2099-01-24T11:00:00Z')],
+    });
+
+    const buttons = root.querySelectorAll<HTMLButtonElement>('.upcoming__action');
+    expect(buttons).toHaveLength(2);
+    expect(text(buttons[0])).toContain('Convocatoria');
+    buttons[0].click();
+    await harness.fixture.whenStable();
+
+    http.expectOne('/api/v1/matches/71/call-ups').flush({
+      matchId: 71,
+      team: null,
+      respondBy: null,
+      attending: 0,
+      notAttending: 0,
+      pending: 0,
+      entries: [],
+    });
+    const roster = http.expectOne((r) => r.url === '/api/v1/matches/71/call-ups/candidates');
+    expect(roster.request.params.get('teamId')).toBe('41');
+    roster.flush([
+      {
+        person: { id: 9, displayName: 'Lucía M.', photoUrl: null },
+        team: OWN,
+        shirtNumber: 1,
+        inRoster: true,
+      },
+    ]);
+    await harness.fixture.whenStable();
+
+    expect(text(root.querySelector('.upcoming__title'))).toBe('Convocatoria');
+    expect(text(root.querySelector('.call-up legend'))).toContain('De la plantilla · 1 de 1');
+    // Solo un formulario abierto: el otro partido sigue con su botón
+    expect(root.querySelectorAll('.upcoming__action')).toHaveLength(1);
+  });
+
   it('publica al equipo o a una persona de él y enseña solo sus avisos (H34)', async () => {
     const { harness, page } = await render();
 

@@ -335,7 +335,30 @@
                 } @else {
                   <ul class="matches">
                     @for (match of matches(); track match.id) {
-                      <li><cv-match-item [match]="match" /></li>
+                      <li class="upcoming">
+                        <cv-match-item [match]="match" />
+                        @if (callingUpId() === match.id) {
+                          <div class="pending__form upcoming__form">
+                            <h3 class="pending__title upcoming__title">Convocatoria</h3>
+                            <cv-call-up-form
+                              [match]="match"
+                              [teamId]="teamId()"
+                              (saved)="onCalledUp(match, $event)"
+                              (cancelled)="callingUpId.set(null)"
+                            />
+                          </div>
+                        } @else if (match.status === 'SCHEDULED') {
+                          <button
+                            type="button"
+                            class="button pending__action upcoming__action"
+                            (click)="callingUpId.set(match.id)"
+                          >
+                            Convocatoria<span class="visually-hidden">
+                              {{ match.homeTeam.name }} - {{ match.awayTeam.name }}</span
+                            >
+                          </button>
+                        }
+                      </li>
                     }
                   </ul>
                 }

@@ -576,6 +576,45 @@ describe('Matches', () => {
     expect(button(page, 'Resultado')).toBeUndefined();
   });
 
+  it('ofrece la convocatoria solo en los próximos partidos de un equipo del club (H44)', async () => {
+    const future: Match = { ...MATCH, id: 22, startsAt: '2099-05-15T10:00:00Z' };
+    const rivals: Match = {
+      ...future,
+      id: 23,
+      homeTeam: RIVAL,
+      awayTeam: { ...RIVAL, id: 7, name: 'Anaga Vóley' },
+    };
+    const { fixture, page } = await render([{ ...J1, matches: [MATCH, future, rivals] }]);
+
+    const buttons = Array.from(page.querySelectorAll('tbody .link-button')).filter((one) =>
+      one.textContent?.trim().startsWith('Convocatoria'),
+    ) as HTMLButtonElement[];
+    // El partido ya jugado y el de dos rivales no se convocan
+    expect(buttons).toHaveLength(1);
+    buttons[0].click();
+    await fixture.whenStable();
+
+    http.expectOne('/api/v1/matches/22/call-ups').flush({
+      matchId: 22,
+      team: null,
+      respondBy: null,
+      attending: 0,
+      notAttending: 0,
+      pending: 0,
+      entries: [],
+    });
+    http
+      .expectOne(
+        (r) => r.url === '/api/v1/matches/22/call-ups/candidates' && r.params.get('teamId') === '5',
+      )
+      .flush([]);
+    await fixture.whenStable();
+    expect(page.querySelector('.call-up-card h3')?.textContent).toContain('Convocatoria');
+    expect(page.querySelector('.call-up-card')?.textContent).toContain(
+      'La plantilla no tiene jugadores',
+    );
+  });
+
   it('avisa si la competición no tiene jornadas', async () => {
     const { page } = await render([]);
 
