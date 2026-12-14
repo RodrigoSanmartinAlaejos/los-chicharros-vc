@@ -43,3 +43,18 @@ export interface TrainingSession {
   fromSchedule: boolean;
   attendanceTaken: boolean;
 }
+
+/** Añadir un entrenamiento suelto (H48). */
+export interface TrainingSessionRequest {
+  startsAt: string;
+  durationMinutes: number;
+  venueId: number;
+}
+
+/** Mover, cancelar o reactivar un entrenamiento (H48); lo que no llega no cambia. */
+export interface TrainingSessionPatch {
+  startsAt?: string;
+  durationMinutes?: number;
+  venueId?: number;
+  cancelled?: boolean;
+}
