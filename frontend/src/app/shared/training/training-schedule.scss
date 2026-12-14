@@ -101,6 +101,28 @@
 
 .schedule__fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
   gap: var(--space-3);
+
+  // Los campos se encogen a su columna: sin esto, la fecha y hora empuja a los demás
+  > .field {
+    min-width: 0;
+  }
+
+  input,
+  select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.schedule__session-form {
+  flex-basis: 100%;
+  margin-top: var(--space-2);
+  background: var(--color-background, var(--color-surface));
+}
+
+.schedule__loose {
+  width: 100%;
+  margin-top: var(--space-3);
 }

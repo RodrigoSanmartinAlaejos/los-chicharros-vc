@@ -169,4 +169,117 @@ describe('WeeklySchedule', () => {
       'No puedes cambiar el horario de este equipo',
     );
   });
+
+  it('cancela un entrenamiento y lo reactiva (H48)', async () => {
+    const { fixture, page } = await render();
+
+    const upcoming = () => page.querySelectorAll('.schedule__list')[1];
+    upcoming().querySelector<HTMLButtonElement>('.link-button--danger')!.click();
+    await fixture.whenStable();
+    const cancel = http.expectOne('/api/v1/trainings/1');
+    expect(cancel.request.method).toBe('PATCH');
+    expect(cancel.request.body).toEqual({ cancelled: true });
+    cancel.flush(session({ id: 1, cancelled: true, scheduleId: null, fromSchedule: false }));
+    await fixture.whenStable();
+    expect(texts(upcoming(), '.schedule__badge')[0]).toBe('Cancelado');
+
+    Array.from(upcoming().querySelectorAll<HTMLButtonElement>('.link-button'))
+      .find((b) => b.textContent?.includes('Reactivar'))!
+      .click();
+    await fixture.whenStable();
+    const reactivate = http.expectOne('/api/v1/trainings/1');
+    expect(reactivate.request.body).toEqual({ cancelled: false });
+    reactivate.flush(session({ id: 1, scheduleId: null, fromSchedule: false }));
+  });
+
+  it('mueve un entrenamiento a otra hora e instalación (H48)', async () => {
+    const { fixture, page } = await render();
+
+    Array.from(page.querySelectorAll<HTMLButtonElement>('.link-button'))
+      .find((b) => b.textContent?.trim().startsWith('Mover'))!
+      .click();
+    await fixture.whenStable();
+    const form = page.querySelector<HTMLFormElement>('.schedule__session-form')!;
+    expect(form.querySelector('h4')?.textContent).toContain('Mover el Lun 11 ene');
+    const when = form.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+    expect(when.value).toBe('2027-01-11T18:00');
+    when.value = '2027-01-11T20:00';
+    when.dispatchEvent(new Event('input'));
+    const venue = form.querySelectorAll<HTMLSelectElement>('select')[1];
+    venue.value = venue.options[1].value;
+    venue.dispatchEvent(new Event('change'));
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+
+    const move = http.expectOne('/api/v1/trainings/1');
+    expect(move.request.method).toBe('PATCH');
+    expect(move.request.body).toEqual({
+      startsAt: '2027-01-11T20:00:00.000Z',
+      durationMinutes: 90,
+      venueId: 2,
+    });
+    move.flush(
+      session({ id: 1, startsAt: '2027-01-11T20:00:00Z', venue: MARINA, fromSchedule: false }),
+    );
+    flushLoad([MONDAY, WEDNESDAY], []);
+  });
+
+  it('no deja mover un entrenamiento con la lista pasada, pero sí cancelarlo', async () => {
+    const { page } = await render([MONDAY], [session({ id: 1, attendanceTaken: true })]);
+
+    const actions = texts(page.querySelectorAll('.schedule__list')[1], '.link-button');
+    expect(actions.some((text) => text.startsWith('Mover'))).toBe(false);
+    expect(actions.some((text) => text.startsWith('Cancelar'))).toBe(true);
+  });
+
+  it('añade un entrenamiento suelto (H48)', async () => {
+    const { fixture, page } = await render([MONDAY], []);
+
+    Array.from(page.querySelectorAll<HTMLButtonElement>('button'))
+      .find((b) => b.textContent?.includes('Añadir un entrenamiento suelto'))!
+      .click();
+    await fixture.whenStable();
+    const form = page.querySelector<HTMLFormElement>('.schedule__session-form')!;
+    const when = form.querySelector<HTMLInputElement>('input[type="datetime-local"]')!;
+    when.value = '2027-01-15T17:00';
+    when.dispatchEvent(new Event('input'));
+    form.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+
+    const add = http.expectOne('/api/v1/teams/41/trainings');
+    expect(add.request.method).toBe('POST');
+    expect(add.request.body).toEqual({
+      startsAt: '2027-01-15T17:00:00.000Z',
+      durationMinutes: 90,
+      venueId: 1,
+    });
+    add.flush(
+      session({ id: 9, startsAt: '2027-01-15T17:00:00Z', scheduleId: null, fromSchedule: false }),
+    );
+    flushLoad(
+      [MONDAY],
+      [session({ id: 9, startsAt: '2027-01-15T17:00:00Z', scheduleId: null, fromSchedule: false })],
+    );
+    await fixture.whenStable();
+    expect(page.textContent).toContain('Vie 15 ene · 17:00–18:30');
+  });
+
+  it('avisa del 409 al mover un entrenamiento que ya tiene la lista pasada', async () => {
+    const { fixture, page } = await render();
+
+    Array.from(page.querySelectorAll<HTMLButtonElement>('.link-button'))
+      .find((b) => b.textContent?.trim().startsWith('Mover'))!
+      .click();
+    await fixture.whenStable();
+    page
+      .querySelector<HTMLFormElement>('.schedule__session-form')!
+      .dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+    http
+      .expectOne('/api/v1/trainings/1')
+      .flush({ detail: 'Conflicto' }, { status: 409, statusText: 'Conflict' });
+    await fixture.whenStable();
+
+    expect(page.querySelector('.alert')?.textContent).toContain('no se puede mover, solo cancelar');
+  });
 });
