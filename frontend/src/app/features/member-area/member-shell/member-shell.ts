@@ -18,6 +18,10 @@ export class MemberShell {
 
   protected readonly tabs = computed(() => [
     { path: '/mi-area', label: 'Inicio', exact: true },
+    // Convocatorias (H45): las responde el jugador o el tutor de un menor
+    ...(this.auth.roles().some((role) => role === 'MEMBER' || role === 'GUARDIAN')
+      ? [{ path: '/mi-area/convocatorias', label: 'Convocatorias', exact: false }]
+      : []),
     { path: '/mi-area/avisos', label: 'Avisos', exact: false },
     ...(this.auth.roles().includes('GUARDIAN')
       ? [{ path: '/mi-area/menores', label: 'Mis menores', exact: false }]
