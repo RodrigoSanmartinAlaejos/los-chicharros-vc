@@ -17,6 +17,7 @@ import { categoryName } from '../../../configuration/configuration.models';
 import { MatchItem } from '../../../matches/match-item/match-item';
 import { SetResultForm } from '../../../../shared/set-result/set-result-form';
 import { CallUpForm } from '../../../../shared/call-up/call-up-form';
+import { CallUpResponses } from '../../../../shared/call-up/call-up-responses';
 import { CallUpSheet } from '../../../../shared/call-up/call-up.models';
 import { PublicMatchesApi } from '../../../matches/matches.api';
 import { Match } from '../../../matches/matches.models';
@@ -102,6 +103,7 @@ function telLink(phone: string): string {
     MatchItem,
     SetResultForm,
     CallUpForm,
+    CallUpResponses,
     AnnouncementForm,
     AnnouncementList,
   ],
@@ -196,6 +198,8 @@ export class CoachTeam {
   protected readonly scoringId = signal<number | null>(null);
   /** Próximo partido con la convocatoria abierta (H44). */
   protected readonly callingUpId = signal<number | null>(null);
+  /** Partido cuyas respuestas de convocatoria están abiertas (H46). */
+  protected readonly respondingId = signal<number | null>(null);
 
   constructor() {
     toObservable(computed(() => ({ id: this.teamId(), attempt: this.attempt() })))

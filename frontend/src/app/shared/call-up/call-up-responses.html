@@ -1,0 +1,72 @@
+@switch (status()) {
+  @case ('error') {
+    <p class="responses__state">
+      No se han podido cargar las respuestas.
+      <button type="button" class="link-button" (click)="load()">Reintentar</button>
+    </p>
+  }
+  @case ('ready') {
+    @if (convened()) {
+      <div class="responses">
+        <ul class="responses__counts" aria-label="Recuento de respuestas">
+          <li class="responses__count responses__count--attending">
+            Asisten {{ sheet()!.attending }}
+          </li>
+          <li class="responses__count responses__count--not">
+            No asisten {{ sheet()!.notAttending }}
+          </li>
+          <li class="responses__count">Pendientes {{ sheet()!.pending }}</li>
+        </ul>
+
+        @if (deadline(); as limit) {
+          <p class="responses__deadline">Plazo para responder: hasta {{ limit }}.</p>
+        }
+
+        <ul class="responses__list">
+          @for (entry of rows(); track entry.id) {
+            <li class="responses__row">
+              <div class="responses__main">
+                <span class="responses__number">{{ entry.shirtNumber ?? '–' }}</span>
+                <div class="responses__who">
+                  <span class="responses__name"
+                    >{{ entry.person.firstName }} {{ entry.person.lastName }}</span
+                  >
+                  @if (teamLabel(entry); as team) {
+                    <span class="responses__team">De {{ team }}</span>
+                  }
+                  @if (entry.comment) {
+                    <q class="responses__comment">{{ entry.comment }}</q>
+                  }
+                  @for (contact of contacts(entry); track contact.phone) {
+                    <span class="responses__contact"
+                      >{{ contact.label }} ·
+                      <a [href]="'tel:' + contact.phone">{{ contact.phone }}</a></span
+                    >
+                  }
+                </div>
+                <span
+                  class="responses__badge"
+                  [class.responses__badge--attending]="entry.response === 'ATTENDING'"
+                  [class.responses__badge--not]="entry.response === 'NOT_ATTENDING'"
+                  >{{ responseLabel(entry.response) }}</span
+                >
+              </div>
+            </li>
+          }
+        </ul>
+
+        <button type="button" class="button responses__change" (click)="changeRequested.emit()">
+          Cambiar convocatoria
+        </button>
+        <p class="responses__note">
+          Los teléfonos de las convocadas de otros equipos dejan de verse cuando empieza el partido.
+        </p>
+      </div>
+    } @else {
+      <p class="responses__state">Aún no hay convocatoria para este partido.</p>
+      <button type="button" class="button button--primary" (click)="changeRequested.emit()">
+        Convocar
+      </button>
+    }
+  }
+}

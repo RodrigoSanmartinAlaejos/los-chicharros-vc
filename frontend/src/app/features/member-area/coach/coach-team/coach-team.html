@@ -348,12 +348,38 @@
                             />
                           </div>
                         } @else if (match.status === 'SCHEDULED') {
+                          @if (respondingId() === match.id) {
+                            <div class="pending__form upcoming__form">
+                              <h3 class="pending__title upcoming__title">Respuestas</h3>
+                              <cv-call-up-responses
+                                [match]="match"
+                                [teamId]="teamId()"
+                                (changeRequested)="callingUpId.set(match.id)"
+                              />
+                              <button
+                                type="button"
+                                class="button upcoming__action"
+                                (click)="respondingId.set(null)"
+                              >
+                                Cerrar respuestas
+                              </button>
+                            </div>
+                          }
                           <button
                             type="button"
                             class="button pending__action upcoming__action"
                             (click)="callingUpId.set(match.id)"
                           >
                             Convocatoria<span class="visually-hidden">
+                              {{ match.homeTeam.name }} - {{ match.awayTeam.name }}</span
+                            >
+                          </button>
+                          <button
+                            type="button"
+                            class="button upcoming__action"
+                            (click)="respondingId.set(match.id)"
+                          >
+                            Respuestas<span class="visually-hidden">
                               {{ match.homeTeam.name }} - {{ match.awayTeam.name }}</span
                             >
                           </button>
