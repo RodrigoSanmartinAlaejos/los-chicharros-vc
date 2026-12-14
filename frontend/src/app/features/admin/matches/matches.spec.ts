@@ -263,9 +263,116 @@ describe('Matches', () => {
     expect(page.querySelector('.sets-detail')?.textContent?.replace(/\s+/g, ' ')).toContain(
       '25-20, 23-25, 25-18, 25-22',
     );
-    // Corregir un resultado ya puesto llega con H40
+    // Ya tiene resultado: ahora se corrige (H40)
     expect(button(page, 'Resultado')).toBeUndefined();
-    expect(button(page, 'Corregir resultado')).toBeUndefined();
+    expect(button(page, 'Corregir')).toBeDefined();
+  });
+
+  it('corrige un resultado finalizado empezando por los sets que tiene (H40)', async () => {
+    const finished: Match = {
+      ...MATCH,
+      status: 'FINISHED',
+      homeSets: 3,
+      awaySets: 1,
+      sets: [
+        { number: 1, homePoints: 25, awayPoints: 19 },
+        { number: 2, homePoints: 22, awayPoints: 25 },
+        { number: 3, homePoints: 25, awayPoints: 21 },
+        { number: 4, homePoints: 25, awayPoints: 23 },
+      ],
+    };
+    const { fixture, page } = await render([{ ...J1, matches: [finished] }]);
+
+    button(page, 'Corregir').click();
+    await fixture.whenStable();
+    const card = page.querySelector('.result-card') as HTMLElement;
+    expect(card.querySelector('h3')?.textContent).toContain('Corregir resultado');
+    expect(card.textContent).toContain('ahora 3-1');
+    expect(card.textContent?.replace(/\s+/g, ' ')).toContain('queda en el historial del partido');
+    // La coordinación no tiene el historial: el texto va sin enlace
+    expect(card.querySelector('a')).toBeNull();
+    const inputs = page.querySelectorAll<HTMLInputElement>('.sets__input');
+    expect(Array.from(inputs).map((input) => input.value)).toEqual([
+      '25',
+      '19',
+      '22',
+      '25',
+      '25',
+      '21',
+      '25',
+      '23',
+      '',
+      '',
+    ]);
+    expect(card.querySelector('button[type=submit]')?.textContent).toContain('Guardar corrección');
+
+    // Cambia el cuarto set y añade el quinto: 3-2
+    fillSets(page, [25, 19, 22, 25, 20, 25, 25, 23, 15, 12]);
+    (page.querySelector('.sets') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    const save = http.expectOne({ method: 'PUT', url: '/api/v1/matches/20/result' });
+    expect(save.request.body.sets).toHaveLength(5);
+    const corrected: Match = { ...finished, awaySets: 2, sets: save.request.body.sets };
+    save.flush(corrected);
+    flushSchedule([{ ...J1, matches: [corrected] }]);
+    await fixture.whenStable();
+
+    expect(page.textContent).toContain(
+      'Resultado corregido: Los Chicharros V.C. - Roque Vóley, 3-2.',
+    );
+  });
+
+  it('enlaza el historial del partido al administrador al corregir', async () => {
+    const finished: Match = { ...MATCH, status: 'FINISHED', homeSets: 3, awaySets: 0, sets: [] };
+    const { fixture, page } = await render([{ ...J1, matches: [finished] }], ['ADMIN']);
+
+    button(page, 'Corregir').click();
+    await fixture.whenStable();
+
+    const link = page.querySelector<HTMLAnchorElement>('.result-card__note a');
+    expect(link?.textContent).toContain('historial del partido');
+    expect(link?.getAttribute('href')).toBe('/gestion/configuracion/historial?entityId=20');
+  });
+
+  it('corrige una incomparecencia con el formulario vacío (H40)', async () => {
+    const forfeited: Match = {
+      ...MATCH,
+      status: 'FORFEITED',
+      homeSets: 3,
+      awaySets: 0,
+      forfeitedTeamId: RIVAL.id,
+      sets: [1, 2, 3].map((number) => ({ number, homePoints: 25, awayPoints: 0 })),
+    };
+    const { fixture, page } = await render([{ ...J1, matches: [forfeited] }]);
+
+    button(page, 'Corregir').click();
+    await fixture.whenStable();
+
+    expect(page.querySelector('.result-card')?.textContent).toContain(
+      'ahora incomparecencia de Roque Vóley',
+    );
+    const inputs = page.querySelectorAll<HTMLInputElement>('.sets__input');
+    expect(Array.from(inputs).every((input) => input.value === '')).toBe(true);
+  });
+
+  it('entre dos rivales corrige empezando por el marcador que tiene', async () => {
+    const rivals: Match = {
+      ...MATCH,
+      homeTeam: RIVAL,
+      awayTeam: { ...RIVAL, id: 7, name: 'Anaga Vóley' },
+      status: 'FINISHED',
+      homeSets: 3,
+      awaySets: 1,
+      sets: [],
+    };
+    const { fixture, page } = await render([{ ...J1, matches: [rivals] }]);
+
+    button(page, 'Corregir').click();
+    await fixture.whenStable();
+
+    const selects = page.querySelectorAll<HTMLSelectElement>('.score__select');
+    expect(selects[0].selectedOptions[0].textContent?.trim()).toBe('3');
+    expect(selects[1].selectedOptions[0].textContent?.trim()).toBe('1');
+    expect(page.querySelector('.sets__input')).toBeNull();
   });
 
   it('marca el set imposible sin enviar nada y enseña los errores de la API en su set', async () => {

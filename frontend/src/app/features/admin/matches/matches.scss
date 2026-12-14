@@ -91,6 +91,12 @@
   font-size: var(--font-size-small);
 }
 
+.result-card__note {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
 .sets-detail__set {
   white-space: nowrap;
 }

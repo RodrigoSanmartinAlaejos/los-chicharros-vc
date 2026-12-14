@@ -127,9 +127,11 @@ class MatchController {
       summary = "Registrar o corregir el resultado",
       description =
           "Primera vez: el entrenador de uno de los equipos (solo partidos ya empezados), el"
-              + " coordinador o el administrador. Recalcula la clasificación y anota el historial"
-              + " en la misma transacción (RNF-45). Un set imposible da 400 en `sets[n]`. Hasta"
-              + " H40, un partido que ya tiene resultado da 409 (403 al entrenador).")
+              + " coordinador o el administrador; corregir un resultado finalizado o una"
+              + " incomparecencia, solo el coordinador y el administrador (H40; al entrenador,"
+              + " 403). Recalcula la clasificación y anota el historial en la misma transacción"
+              + " (RNF-45). Un set imposible da 400 en `sets[n]`. 409 si el partido está aplazado"
+              + " o cancelado.")
   @PutMapping("/{id}/result")
   MatchResponse enterResult(@PathVariable Long id, @Valid @RequestBody MatchResultRequest request) {
     return matches.enterResult(id, request);

@@ -2367,10 +2367,11 @@ paths:
       - Partidos
       summary: Registrar o corregir el resultado
       description: 'Primera vez: el entrenador de uno de los equipos (solo partidos ya empezados), el coordinador
-        o el administrador; corregir un resultado finalizado, solo el coordinador y el administrador (H38, H40,
-        H42). Recalcula la clasificación y anota el historial en la misma transacción (RNF-45). Un set imposible
-        da 400 en `sets[n]`. 409 si el partido está aplazado o cancelado y, hasta H40, si ya tiene resultado (al
-        entrenador, 403).'
+        o el administrador; corregir un resultado finalizado o una incomparecencia, solo el coordinador y el administrador
+        (H38, H40, H42; al entrenador, 403). La corrección queda en el historial con el antes y el después; una
+        incomparecencia corregida pasa a finalizado y pierde la sanción. Recalcula la clasificación y anota el historial
+        en la misma transacción (RNF-45). Un set imposible da 400 en `sets[n]`. 409 si el partido está aplazado o
+        cancelado.'
       security:
       - bearerAuth: []
       x-roles:

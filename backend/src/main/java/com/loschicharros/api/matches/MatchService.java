@@ -17,6 +17,7 @@ import com.loschicharros.api.matches.dto.MatchResponse;
 import com.loschicharros.api.matches.dto.MatchResultRequest;
 import com.loschicharros.api.matches.dto.MatchResultSnapshot;
 import com.loschicharros.api.matches.dto.MatchdayWithMatches;
+import com.loschicharros.api.matches.dto.SetScore;
 import com.loschicharros.api.security.Roles;
 import com.loschicharros.api.standings.StandingService;
 import com.loschicharros.api.teams.Coaching;
@@ -223,17 +224,19 @@ public class MatchService {
   }
 
   /**
-   * Registra el primer resultado de un partido con los puntos de cada set (H38): el marcador sale
-   * de los sets, el partido queda finalizado, se recalcula la clasificación y se anota en el
-   * historial, todo en la misma transacción (RNF-45). En un partido entre dos rivales basta el
-   * marcador y los sets son opcionales (H42); si juega un equipo del club, los sets son
-   * obligatorios. El entrenador solo puede en los partidos de sus equipos; corregir un resultado ya
-   * puesto llega con H40.
+   * Registra o corrige el resultado de un partido con los puntos de cada set (H38, H40): el
+   * marcador sale de los sets, el partido queda finalizado, se recalcula la clasificación y se
+   * anota en el historial, todo en la misma transacción (RNF-45). En un partido entre dos rivales
+   * basta el marcador y los sets son opcionales (H42); si juega un equipo del club, los sets son
+   * obligatorios. El entrenador solo puede la primera vez y en los partidos de sus equipos;
+   * corregir un resultado ya puesto, también una incomparecencia, es de la coordinación y la
+   * administración: queda {@code RESULT_CORRECTED} con el antes y el después. Si el resultado nuevo
+   * es igual al que hay, no cambia nada ni se anota.
    *
    * @throws ResourceNotFoundException si no existe
    * @throws AccessDeniedException si es entrenador y no entrena a ninguno de los dos equipos, o el
    *     partido ya tiene resultado (solo la coordinación lo corrige)
-   * @throws ConflictException si el partido ya tiene resultado, o está aplazado o cancelado
+   * @throws ConflictException si el partido está aplazado o cancelado
    * @throws InvalidFieldException si el partido aún no ha empezado, faltan los sets (o el marcador,
    *     entre rivales), un set es imposible o el marcador no coincide con los sets
    */
@@ -244,13 +247,9 @@ public class MatchService {
         List.of(match.getHomeTeam().getId(), match.getAwayTeam().getId()),
         Roles.COORDINATOR,
         Roles.ADMIN);
-    var manager = Coaching.hasAny(Roles.COORDINATOR, Roles.ADMIN);
-    if (match.hasResult()) {
-      if (!manager) {
-        throw new AccessDeniedException("Solo la coordinación puede corregir un resultado");
-      }
-      throw new ConflictException(
-          "Este partido ya tiene resultado: corregirlo todavía no está disponible");
+    var correction = match.hasResult();
+    if (correction && !Coaching.hasAny(Roles.COORDINATOR, Roles.ADMIN)) {
+      throw new AccessDeniedException("Solo la coordinación puede corregir un resultado");
     }
     if (match.getStatus() == MatchStatus.POSTPONED || match.getStatus() == MatchStatus.CANCELLED) {
       throw new ConflictException(
@@ -276,22 +275,33 @@ public class MatchService {
               + "-"
               + score.awaySets());
     }
-    match.finish(
-        score.homeSets(),
-        score.awaySets(),
+    var newSets =
         withSets
             ? request.sets().stream()
                 .map(set -> new MatchSet(set.number(), set.homePoints(), set.awayPoints()))
                 .toList()
-            : List.of());
+            : List.<MatchSet>of();
+    var before = correction ? MatchResultSnapshot.of(match) : null;
+    var after =
+        new MatchResultSnapshot(
+            MatchStatus.FINISHED,
+            score.homeSets(),
+            score.awaySets(),
+            newSets.stream().map(SetScore::from).toList(),
+            null);
+    if (after.equals(before)) {
+      // El mismo resultado que había: nada que recalcular ni que anotar
+      return MatchResponse.from(match);
+    }
+    match.finish(score.homeSets(), score.awaySets(), newSets);
     matches.flush();
     standings.recalculate(competitionOf(match));
     auditLog.record(
         AuditEntityType.MATCH,
         match.getId(),
-        AuditAction.RESULT_ENTERED,
-        null,
-        MatchResultSnapshot.of(match));
+        correction ? AuditAction.RESULT_CORRECTED : AuditAction.RESULT_ENTERED,
+        before,
+        after);
     return MatchResponse.from(match);
   }
 
