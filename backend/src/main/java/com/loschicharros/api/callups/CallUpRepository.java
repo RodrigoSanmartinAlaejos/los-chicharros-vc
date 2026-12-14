@@ -70,6 +70,12 @@ interface CallUpRepository extends JpaRepository<CallUp, Long> {
   int deleteOfOtherTeams(
       @Param("matchId") Long matchId, @Param("teamIds") Collection<Long> teamIds);
 
+  /** Convocatorias de estas personas, de la más próxima a la más lejana (H45). */
+  @Query(
+      "SELECT c FROM CallUp c JOIN FETCH c.match m JOIN FETCH c.person p JOIN FETCH c.team"
+          + " WHERE p.id IN :people ORDER BY m.startsAt, m.id, p.firstName, p.lastName")
+  List<CallUp> findOfPeople(@Param("people") Collection<Long> people);
+
   @Modifying
   @Query("DELETE FROM CallUp c WHERE c.team.id = :teamId")
   int deleteByTeam(@Param("teamId") Long teamId);

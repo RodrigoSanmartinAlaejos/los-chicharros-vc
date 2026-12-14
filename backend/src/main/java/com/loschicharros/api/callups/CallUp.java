@@ -80,6 +80,11 @@ public class CallUp extends Auditable {
     this.respondedAt = now;
   }
 
+  /** Si aún se puede responder: no ha pasado la fecha límite. */
+  public boolean isOpenAt(Instant now) {
+    return now.isBefore(respondBy);
+  }
+
   public Long getId() {
     return id;
   }

@@ -1,0 +1,97 @@
+<section class="call-ups" aria-labelledby="call-ups-title">
+  <h1 id="call-ups-title" class="visually-hidden">Mis convocatorias</h1>
+  @if (notice()) {
+    <p class="notice" role="status">{{ notice() }}</p>
+  }
+  @switch (status()) {
+    @case ('error') {
+      <p class="state">
+        No se han podido cargar tus convocatorias.
+        <button type="button" class="link-button" (click)="load()">Reintentar</button>
+      </p>
+    }
+    @case ('ready') {
+      @if (callUps().length === 0) {
+        <p class="state">No tienes convocatorias próximas.</p>
+      } @else {
+        <ul class="call-ups__list">
+          @for (callUp of callUps(); track callUp.id) {
+            <li class="call-up-card" [class.call-up-card--closed]="!callUp.open">
+              <p class="call-up-card__top">
+                <span
+                  class="badge"
+                  [class.badge--warning]="callUp.open && callUp.response === 'PENDING'"
+                  [class.badge--muted]="!callUp.open || callUp.response === 'NOT_ATTENDING'"
+                  >{{ badge(callUp) }}</span
+                >
+                <span class="call-up-card__who">{{ who(callUp) }}</span>
+              </p>
+              <h2 class="call-up-card__title">{{ title(callUp) }}</h2>
+              <p class="call-up-card__when">{{ when(callUp) }}</p>
+
+              @if (isEditing(callUp)) {
+                <p class="call-up-card__deadline">Responde antes del {{ deadline(callUp) }}</p>
+                <div class="call-up-card__answers" role="group" [attr.aria-label]="title(callUp)">
+                  @for (answer of ['ATTENDING', 'NOT_ATTENDING']; track answer) {
+                    <button
+                      type="button"
+                      class="button call-up-card__answer"
+                      [class.button--primary]="chosen(callUp, $any(answer))"
+                      [attr.aria-pressed]="chosen(callUp, $any(answer))"
+                      (click)="pick(callUp, $any(answer))"
+                    >
+                      {{ label(callUp, $any(answer)) }}
+                    </button>
+                  }
+                </div>
+                @if (editingId() === callUp.id && choice()) {
+                  <div class="field call-up-card__comment">
+                    <label [for]="'comment-' + callUp.id">Comentario (opcional)</label>
+                    <input
+                      [id]="'comment-' + callUp.id"
+                      type="text"
+                      [formControl]="comment"
+                      [attr.maxlength]="commentMax"
+                      [attr.aria-describedby]="'comment-count-' + callUp.id"
+                    />
+                    <p class="field__hint" [id]="'comment-count-' + callUp.id">
+                      {{ commentLength().length }} de {{ commentMax }} caracteres
+                    </p>
+                  </div>
+                  <div class="call-up-card__actions">
+                    <button
+                      type="button"
+                      class="button button--primary"
+                      [disabled]="saving()"
+                      (click)="send(callUp)"
+                    >
+                      {{ saving() ? 'Enviando…' : 'Enviar respuesta' }}
+                    </button>
+                    @if (callUp.response !== 'PENDING') {
+                      <button type="button" class="button" (click)="cancel()">Cancelar</button>
+                    }
+                  </div>
+                }
+              } @else {
+                @if (callUp.comment) {
+                  <p class="call-up-card__comment-text">«{{ callUp.comment }}»</p>
+                }
+                @if (callUp.open) {
+                  <button type="button" class="link-button" (click)="start(callUp)">
+                    Cambiar respuesta (hasta el {{ deadline(callUp) }})
+                  </button>
+                }
+              }
+              @if (error()?.id === callUp.id) {
+                <p class="field__error" role="alert">{{ error()?.message }}</p>
+              }
+            </li>
+          }
+        </ul>
+      }
+    }
+    @default {
+      <p class="state">Cargando tus convocatorias…</p>
+    }
+  }
+</section>

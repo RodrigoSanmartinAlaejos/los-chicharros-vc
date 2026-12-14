@@ -109,3 +109,17 @@ h1 {
 .announcement-row {
   padding: var(--space-3) var(--space-4);
 }
+
+// Convocatorias pendientes (H45): una línea por convocatoria y el enlace para responder
+.pending-call-up {
+  padding: var(--space-3) var(--space-4);
+}
+
+.pending-call-up__title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.pending-call-up .meta {
+  margin: var(--space-1) 0 0;
+}

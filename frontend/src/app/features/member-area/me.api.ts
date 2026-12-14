@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Role } from '../../core/auth/roles';
 import { Announcement } from '../../shared/announcements/announcements.api';
+import { CallUpResponseValue } from '../../shared/call-up/call-up.models';
 import { Page } from '../../shared/page';
 import { Person, Relationship } from '../admin/people/people.models';
 import { DeletionRequest } from '../admin/users/users.models';
@@ -57,6 +58,25 @@ export interface Dependant extends Person {
   teams: DependantTeam[];
 }
 
+/** Una convocatoria mía o de un menor a mi cargo (`MyCallUp`, H45). */
+export interface MyCallUp {
+  id: number;
+  match: Match;
+  team: TeamSummary;
+  person: PublicPerson;
+  /** `true` si me convocan a mí; `false` si es a un menor a mi cargo. */
+  mine: boolean;
+  response: CallUpResponseValue;
+  comment: string | null;
+  respondBy: string;
+  respondedAt: string | null;
+  /** `true` mientras no ha pasado la fecha límite. */
+  open: boolean;
+}
+
+/** `pending`: sin responder y con plazo; `upcoming`: de partidos sin jugar; `all`: todas. */
+export type MyCallUpStatus = 'pending' | 'upcoming' | 'all';
+
 /** Lo que el tutor cambia de un menor (`DependantUpdateRequest`). */
 export type DependantUpdate = MeUpdate;
 
@@ -103,6 +123,20 @@ export class MeApi {
   /** Los próximos partidos de esos equipos, por fecha; como mucho `limit` (de 1 a 50). */
   matches(limit: number): Observable<MyMatch[]> {
     return this.http.get<MyMatch[]>(`${URL}/matches`, { params: { limit } });
+  }
+
+  /** Mis convocatorias y las de mis menores, de la más próxima a la más lejana (H45). */
+  callUps(status: MyCallUpStatus = 'upcoming'): Observable<MyCallUp[]> {
+    return this.http.get<MyCallUp[]>(`${URL}/call-ups`, { params: { status } });
+  }
+
+  /** Responde a una convocatoria o cambia la respuesta, hasta la fecha límite (H45). */
+  answerCallUp(
+    id: number,
+    response: Exclude<CallUpResponseValue, 'PENDING'>,
+    comment: string | null,
+  ): Observable<MyCallUp> {
+    return this.http.put<MyCallUp>(`/api/v1/call-ups/${id}`, { response, comment });
   }
 
   /** Los menores de los que soy tutor (solo con el rol de tutor). */

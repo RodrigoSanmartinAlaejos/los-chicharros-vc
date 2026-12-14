@@ -1,0 +1,93 @@
+// Mis convocatorias (wireframe 25): una tarjeta por convocatoria, pensadas para el móvil.
+.state {
+  color: var(--color-text-secondary);
+}
+
+.notice {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--color-success);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.call-ups__list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.call-up-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.call-up-card--closed {
+  color: var(--color-text-secondary);
+}
+
+.call-up-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.call-up-card__who {
+  color: var(--color-text-secondary);
+}
+
+.call-up-card__title {
+  margin: 0;
+  font-size: var(--font-size-h3);
+}
+
+.call-up-card__when,
+.call-up-card__deadline,
+.call-up-card__comment-text {
+  margin: 0;
+}
+
+.call-up-card__when {
+  color: var(--color-text-secondary);
+}
+
+.call-up-card__deadline {
+  font-weight: 600;
+}
+
+.call-up-card__answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.call-up-card__answer {
+  min-height: 2.75rem;
+}
+
+.call-up-card__comment input {
+  width: 100%;
+}
+
+.call-up-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+
+  .button--primary {
+    flex: 1 1 12rem;
+  }
+}
+
+.call-up-card > .link-button {
+  justify-self: start;
+  text-align: left;
+}
