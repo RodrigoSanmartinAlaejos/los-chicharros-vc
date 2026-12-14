@@ -167,6 +167,12 @@
                     @if (!session.fromSchedule) {
                       <span class="schedule__badge schedule__badge--loose">Fuera del horario</span>
                     }
+                    @if (canTakeAttendance(session)) {
+                      <a class="link-button" [routerLink]="attendanceLink(session)">
+                        {{ session.attendanceTaken ? 'Corregir lista' : 'Pasar lista'
+                        }}<span class="visually-hidden"> {{ sessionDay(session) }}</span>
+                      </a>
+                    }
                     @if (!session.attendanceTaken && sessionEditing() !== session.id) {
                       <button type="button" class="link-button" (click)="startMove(session)">
                         Mover<span class="visually-hidden"> {{ sessionDay(session) }}</span>
@@ -205,6 +211,39 @@
           </button>
         }
       </section>
+
+      @if (attendanceBase() !== null && recent().length > 0) {
+        <section aria-labelledby="recent-title">
+          <h3 id="recent-title" class="schedule__title">Últimos entrenamientos</h3>
+          <ul class="schedule__list">
+            @for (session of recent(); track session.id) {
+              <li class="schedule__row" [class.schedule__row--cancelled]="session.cancelled">
+                <div class="schedule__main">
+                  <span class="schedule__when"
+                    >{{ sessionDay(session) }} · {{ sessionHours(session) }}</span
+                  >
+                  <span class="schedule__where">{{ session.venue.name }}</span>
+                </div>
+                <div class="schedule__actions">
+                  @if (session.cancelled) {
+                    <span class="schedule__badge">Cancelado</span>
+                  } @else {
+                    @if (session.attendanceTaken) {
+                      <span class="schedule__badge schedule__badge--done">Lista pasada</span>
+                    } @else {
+                      <span class="schedule__badge">Sin lista</span>
+                    }
+                    <a class="link-button" [routerLink]="attendanceLink(session)">
+                      {{ session.attendanceTaken ? 'Corregir lista' : 'Pasar lista'
+                      }}<span class="visually-hidden"> {{ sessionDay(session) }}</span>
+                    </a>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      }
     </div>
   }
   @default {

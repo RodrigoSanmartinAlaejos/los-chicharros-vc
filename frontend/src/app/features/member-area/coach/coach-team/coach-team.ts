@@ -205,6 +205,10 @@ export class CoachTeam {
   protected readonly respondingId = signal<number | null>(null);
 
   constructor() {
+    // ?pestana=entrenamientos: al volver del pase de lista (H49)
+    if (inject(ActivatedRoute).snapshot.queryParamMap.get('pestana') === 'entrenamientos') {
+      this.tab.set('trainings');
+    }
     toObservable(computed(() => ({ id: this.teamId(), attempt: this.attempt() })))
       .pipe(
         switchMap(({ id }) => {

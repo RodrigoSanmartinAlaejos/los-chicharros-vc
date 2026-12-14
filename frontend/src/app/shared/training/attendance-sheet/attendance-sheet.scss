@@ -1,0 +1,147 @@
+// Pasar lista (wireframe 27): pensada para el móvil en el pabellón, con zonas táctiles de 44 px
+// (RNF-51).
+:host {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+
+h1 {
+  margin: 0;
+}
+
+.breadcrumb {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.state,
+.attendance__when,
+.attendance__help {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.attendance__help {
+  font-size: var(--font-size-small);
+}
+
+.notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--color-success);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+}
+
+.attendance__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.attendance__count {
+  margin: 0;
+  font-weight: 600;
+}
+
+.attendance__all,
+.attendance__save {
+  min-height: 2.75rem;
+}
+
+.attendance__list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  list-style: none;
+
+  > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.attendance__row {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.attendance__player {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.attendance__shirt {
+  font-weight: 700;
+  text-align: center;
+}
+
+.attendance__toggle {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-control);
+}
+
+.attendance__option {
+  min-width: 5rem;
+  min-height: 2.75rem;
+  padding: 0 var(--space-3);
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+
+  & + & {
+    border-left: 1px solid var(--color-primary);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: -3px;
+  }
+}
+
+.attendance__option--present {
+  background: var(--color-primary);
+  color: var(--color-surface);
+}
+
+.attendance__option--absent {
+  background: var(--color-error);
+  color: var(--color-surface);
+}
+
+.attendance__reason {
+  margin-left: calc(2rem + var(--space-3));
+
+  input {
+    width: 100%;
+  }
+}
+
+@media (max-width: 22rem) {
+  .attendance__player {
+    grid-template-columns: 2rem 1fr;
+  }
+
+  .attendance__toggle {
+    grid-column: 1 / -1;
+
+    .attendance__option {
+      flex: 1;
+    }
+  }
+
+  .attendance__reason {
+    margin-left: 0;
+  }
+}

@@ -102,6 +102,13 @@ public class TrainingSession extends Auditable {
     this.schedule = null;
   }
 
+  /** Anota cuándo se pasó lista, solo la primera vez (H49). */
+  void markAttendanceTaken(Instant now) {
+    if (attendanceTakenAt == null) {
+      attendanceTakenAt = now;
+    }
+  }
+
   public Long getId() {
     return id;
   }

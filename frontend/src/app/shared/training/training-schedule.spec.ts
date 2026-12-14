@@ -1,8 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Venue } from '../../features/configuration/configuration.models';
-import { WeeklySchedule } from './training-schedule';
+import { clubToday } from '../club-time';
+import { RECENT_DAYS, WeeklySchedule } from './training-schedule';
 import { TrainingSchedule, TrainingSession } from './training.models';
 
 const PUERTO: Venue = {
@@ -281,5 +283,66 @@ describe('WeeklySchedule', () => {
     await fixture.whenStable();
 
     expect(page.querySelector('.alert')?.textContent).toContain('no se puede mover, solo cancelar');
+  });
+});
+
+describe('WeeklySchedule: pase de lista (H49)', () => {
+  let http: HttpTestingController;
+  const today = clubToday();
+  const at = (day: string) => `${day}T12:00:00Z`;
+  const shift = (days: number) => {
+    const date = new Date(`${today}T12:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    return date.toISOString().slice(0, 10);
+  };
+
+  async function render(trainings: TrainingSession[]) {
+    TestBed.configureTestingModule({
+      imports: [WeeklySchedule],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    });
+    http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(WeeklySchedule);
+    fixture.componentRef.setInput('teamId', 41);
+    fixture.componentRef.setInput('attendanceBase', '/mi-area/equipos/41/entrenamientos');
+    await fixture.whenStable();
+    http.expectOne('/api/v1/teams/41/training-schedules').flush([MONDAY]);
+    http.expectOne('/api/v1/venues').flush([PUERTO]);
+    const list = http.expectOne((r) => r.url === '/api/v1/teams/41/trainings');
+    expect(list.request.params.get('from')).toBe(shift(-RECENT_DAYS));
+    list.flush(trainings);
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  afterEach(() => http.verify());
+
+  it('ofrece pasar lista hoy, no en los próximos días, y corregir las de los últimos', async () => {
+    const page = await render([
+      session({ id: 1, startsAt: at(shift(-7)), attendanceTaken: true }),
+      session({ id: 2, startsAt: at(shift(-3)) }),
+      session({ id: 3, startsAt: at(shift(-2)), cancelled: true }),
+      session({ id: 4, startsAt: at(today) }),
+      session({ id: 5, startsAt: at(shift(2)) }),
+    ]);
+
+    const [upcoming, recent] = Array.from(
+      page.querySelectorAll<HTMLElement>('section[aria-labelledby$="-title"] .schedule__list'),
+    ).slice(-2);
+    const upcomingLinks = Array.from(upcoming.querySelectorAll('a'));
+    expect(upcomingLinks).toHaveLength(1);
+    expect(upcomingLinks[0].textContent).toContain('Pasar lista');
+    expect(upcomingLinks[0].getAttribute('href')).toBe('/mi-area/equipos/41/entrenamientos/4');
+
+    // Del más reciente al más antiguo; el cancelado, sin lista
+    const rows = Array.from(recent.querySelectorAll('li'));
+    expect(rows.map((row) => row.querySelector('a')?.textContent?.trim() ?? '')).toEqual([
+      '',
+      expect.stringContaining('Pasar lista'),
+      expect.stringContaining('Corregir lista'),
+    ]);
+    expect(rows[0].textContent).toContain('Cancelado');
+    expect(rows[1].textContent).toContain('Sin lista');
+    expect(rows[2].textContent).toContain('Lista pasada');
   });
 });
