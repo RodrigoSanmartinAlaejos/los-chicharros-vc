@@ -79,6 +79,15 @@
 
 .responses__team,
 .responses__contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.responses__no-phone {
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
 }

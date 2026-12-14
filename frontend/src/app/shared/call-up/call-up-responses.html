@@ -42,6 +42,10 @@
                       >{{ contact.label }} ·
                       <a [href]="'tel:' + contact.phone">{{ contact.phone }}</a></span
                     >
+                  } @empty {
+                    @if (entry.response === 'PENDING') {
+                      <span class="responses__no-phone">Sin teléfono registrado</span>
+                    }
                   }
                 </div>
                 <span
@@ -58,9 +62,12 @@
         <button type="button" class="button responses__change" (click)="changeRequested.emit()">
           Cambiar convocatoria
         </button>
-        <p class="responses__note">
-          Los teléfonos de las convocadas de otros equipos dejan de verse cuando empieza el partido.
-        </p>
+        @if (hasOtherTeams()) {
+          <p class="responses__note">
+            Los teléfonos de los convocados de otros equipos dejan de verse cuando empieza el
+            partido.
+          </p>
+        }
       </div>
     } @else {
       <p class="responses__state">Aún no hay convocatoria para este partido.</p>

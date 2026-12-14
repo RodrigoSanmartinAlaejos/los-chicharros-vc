@@ -192,6 +192,28 @@ describe('CallUpResponses', () => {
     expect(page.querySelector('.responses__contact')).toBeNull();
   });
 
+  it('avisa de quien falta por responder y no tiene teléfono', async () => {
+    const { page } = await render({
+      ...SHEET,
+      entries: [entry({ id: 5, shirtNumber: 9, response: 'PENDING' })],
+    });
+
+    expect(page.querySelector('.responses__no-phone')?.textContent).toContain(
+      'Sin teléfono registrado',
+    );
+  });
+
+  it('solo avisa de que caduca el teléfono si hay convocados de otros equipos', async () => {
+    const withOthers = await render();
+    expect(withOthers.page.querySelector('.responses__note')?.textContent).toContain(
+      'los convocados de otros equipos',
+    );
+    TestBed.resetTestingModule();
+
+    const ownOnly = await render({ ...SHEET, entries: SHEET.entries.slice(0, 3) });
+    expect(ownOnly.page.querySelector('.responses__note')).toBeNull();
+  });
+
   it('pide convocar cuando el partido no tiene convocatoria del equipo', async () => {
     const { fixture, page } = await render({ ...SHEET, team: null, entries: [], respondBy: null });
     const requested = vi.fn();

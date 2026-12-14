@@ -52,6 +52,9 @@ export class CallUpResponses implements OnInit {
     this.convened() ? [...this.sheet()!.entries].sort(byRosterThenNumber) : [],
   );
 
+  /** Hay convocados de otros equipos: solo entonces se avisa de que su teléfono caduca (RNF-50). */
+  protected readonly hasOtherTeams = computed(() => this.rows().some((row) => row.fromOtherTeam));
+
   ngOnInit(): void {
     this.load();
   }
