@@ -18,7 +18,7 @@ Las rutas de pantalla y de API son una propuesta: se fijan en el contrato OpenAP
 | H43 | Consultar el historial de cambios | Should | 3 |
 | H44 | Convocar a un partido | Must | 5 |
 | H45 | Responder a una convocatoria | Must | 3 |
-| H46 | Seguir las respuestas de una convocatoria | Must | 3 |
+| H46 | Seguir las respuestas de una convocatoria | Must | 2 |
 | H47 | Horario semanal de entrenamientos | Must | 5 |
 | H48 | Mover, cancelar o añadir un entrenamiento suelto | Should | 3 |
 | H49 | Pasar lista en un entrenamiento | Must | 3 |
@@ -26,7 +26,7 @@ Las rutas de pantalla y de API son una propuesta: se fijan en el contrato OpenAP
 | H51 | Mis convocatorias, entrenamientos y asistencia | Should | 3 |
 | H52 | Racha del equipo | Should | 2 |
 
-Total: 15 historias y 56 puntos (42 de ellos Must).
+Total: 15 historias y 55 puntos (41 de ellos Must). H46 bajó de 3 a 2 al empezar el sprint 21, porque su `GET` llegó con H44.
 
 ## H38. Introducir el resultado set a set
 
@@ -151,7 +151,7 @@ Como **jugador o tutor de un menor** quiero **responder «asisto» o «no asisto
 
 Como **entrenador** quiero **ver quién ha respondido y cómo contactar con los que faltan** para **cerrar la lista antes del partido**.
 
-**MoSCoW:** Must · **Puntos:** 3
+**MoSCoW:** Must · **Puntos:** 2 (eran 3; su `GET` llegó con H44)
 
 **Diseño:** En la convocatoria de H44: recuento (asisten, no asisten, pendientes), lista con respuesta, comentario y teléfono del jugador o de sus tutores si es menor, también de los convocados de otros equipos mientras dura la convocatoria; `GET /api/v1/matches/{id}/call-ups`. Matriz: «Ver las respuestas de una convocatoria» y «Ver los datos de contacto de un jugador de otro equipo mientras está convocado con el suyo» (Ent ●, Coo, Adm).
 
