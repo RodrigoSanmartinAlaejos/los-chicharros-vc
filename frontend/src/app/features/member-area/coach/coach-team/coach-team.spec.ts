@@ -299,8 +299,9 @@ describe('CoachTeam', () => {
     });
 
     const buttons = root.querySelectorAll<HTMLButtonElement>('.upcoming__action');
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(4);
     expect(text(buttons[0])).toContain('Convocatoria');
+    expect(text(buttons[1])).toContain('Respuestas');
     buttons[0].click();
     await harness.fixture.whenStable();
 
@@ -327,8 +328,8 @@ describe('CoachTeam', () => {
 
     expect(text(root.querySelector('.upcoming__title'))).toBe('Convocatoria');
     expect(text(root.querySelector('.call-up legend'))).toContain('De la plantilla · 1 de 1');
-    // Solo un formulario abierto: el otro partido sigue con su botón
-    expect(root.querySelectorAll('.upcoming__action')).toHaveLength(1);
+    // Solo un formulario abierto: el otro partido sigue con sus dos botones
+    expect(root.querySelectorAll('.upcoming__action')).toHaveLength(2);
   });
 
   it('publica al equipo o a una persona de él y enseña solo sus avisos (H34)', async () => {
