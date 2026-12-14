@@ -2,7 +2,8 @@
 <p class="intro">
   El calendario de cada competición, jornada a jornada. Las horas son las de Canarias. Los partidos
   aplazados y cancelados se ven así en la web hasta que se vuelvan a programar. Cuando se juega un
-  partido, pon su resultado en sets.
+  partido, pon su resultado en sets; si había un error, «Corregir» lo cambia y deja el anterior en
+  el historial.
 </p>
 
 <div class="panel__header">
@@ -250,6 +251,10 @@
                               <button type="button" class="link-button" (click)="startScore(match)">
                                 Resultado<span class="visually-hidden"> {{ title(match) }}</span>
                               </button>
+                            } @else if (hasResult(match)) {
+                              <button type="button" class="link-button" (click)="startScore(match)">
+                                Corregir<span class="visually-hidden"> {{ title(match) }}</span>
+                              </button>
                             }
                             @if (canForfeit(match)) {
                               <button
@@ -384,18 +389,44 @@
                     @if (scoringId() === match.id) {
                       <tr class="result-row">
                         <td colspan="5">
+                          @let correcting = hasResult(match);
                           <div
                             class="result-card"
                             role="group"
-                            [attr.aria-label]="'Resultado: ' + title(match)"
+                            [attr.aria-label]="
+                              (correcting ? 'Corregir resultado: ' : 'Resultado: ') + title(match)
+                            "
                           >
-                            <h3 class="result-card__title">Resultado</h3>
-                            <p class="result-card__match">{{ title(match) }}</p>
+                            <h3 class="result-card__title">
+                              {{ correcting ? 'Corregir resultado' : 'Resultado' }}
+                            </h3>
+                            <p class="result-card__match">
+                              {{ title(match) }}
+                              @if (correcting) {
+                                · ahora {{ currentResult(match) }}
+                              }
+                            </p>
                             <cv-set-result-form
                               [match]="match"
-                              (saved)="onResultSaved($event)"
+                              [correction]="correcting"
+                              (saved)="onResultSaved($event, correcting)"
                               (cancelled)="scoringId.set(null)"
                             />
+                            @if (correcting) {
+                              <p class="result-card__note">
+                                Recalcula la clasificación y queda en el
+                                @if (isAdmin()) {
+                                  <a
+                                    routerLink="/gestion/configuracion/historial"
+                                    [queryParams]="{ entityId: match.id }"
+                                    >historial del partido</a
+                                  >
+                                } @else {
+                                  historial del partido
+                                }
+                                con el resultado anterior.
+                              </p>
+                            }
                           </div>
                         </td>
                       </tr>

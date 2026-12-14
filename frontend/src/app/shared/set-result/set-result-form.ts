@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Match, MatchResultRequest, SetScore } from '../../features/matches/matches.models';
@@ -28,6 +28,9 @@ export function shortTeamName(name: string): string {
  *
  * En un partido entre dos rivales (H42) basta el marcador: dos desplegables de 0 a 3, y los puntos
  * de cada set solo si se quieren añadir.
+ *
+ * Para corregir un resultado finalizado (H40, wireframe 21), el formulario empieza con los sets o el
+ * marcador que tiene el partido; una incomparecencia empieza vacía, porque sus 25-0 no se jugaron.
  */
 @Component({
   selector: 'cv-set-result-form',
@@ -35,11 +38,13 @@ export function shortTeamName(name: string): string {
   templateUrl: './set-result-form.html',
   styleUrl: './set-result-form.scss',
 })
-export class SetResultForm {
+export class SetResultForm implements OnInit {
   private readonly api = inject(SetResultApi);
 
   /** El partido al que se le pone el resultado. */
   readonly match = input.required<Match>();
+  /** Corrección de un resultado ya puesto (H40): cambia el texto del botón. */
+  readonly correction = input(false);
   /** El resultado ya guardado: el partido como lo devuelve la API. */
   readonly saved = output<Match>();
   readonly cancelled = output<void>();
@@ -109,6 +114,22 @@ export class SetResultForm {
   protected readonly decided = computed(
     () => this.score().home === SETS_TO_WIN || this.score().away === SETS_TO_WIN,
   );
+
+  ngOnInit(): void {
+    const match = this.match();
+    if (match.status !== 'FINISHED') {
+      return;
+    }
+    if (match.sets.length > 0) {
+      this.setsRequested.set(true);
+      for (const set of match.sets) {
+        this.rows.at(set.number - 1)?.setValue({ home: set.homePoints, away: set.awayPoints });
+      }
+    } else {
+      this.homeSets.setValue(match.homeSets);
+      this.awaySets.setValue(match.awaySets);
+    }
+  }
 
   constructor() {
     this.rows.valueChanges.subscribe(() => {

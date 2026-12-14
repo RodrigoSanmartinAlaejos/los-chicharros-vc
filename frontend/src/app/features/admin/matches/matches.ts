@@ -199,7 +199,7 @@ export class Matches implements OnInit {
 
   /**
    * Se puede poner el resultado de un partido ya empezado que aún no lo tiene y no está aplazado ni
-   * cancelado (H38). Corregir uno ya puesto llega con H40.
+   * cancelado (H38). Uno ya puesto se corrige con «Corregir» (H40).
    */
   protected canScore(match: Match): boolean {
     return (
@@ -218,6 +218,13 @@ export class Matches implements OnInit {
   /** Incomparecencia (H41): un partido ya empezado que no está aplazado ni cancelado. */
   protected canForfeit(match: Match): boolean {
     return !this.isPending(match) && Date.parse(match.startsAt) <= Date.now();
+  }
+
+  /** Texto del resultado actual en la corrección: «3-1» o «incomparecencia de Roque Vóley». */
+  protected currentResult(match: Match): string {
+    return match.status === 'FORFEITED'
+      ? `incomparecencia de ${this.forfeitedName(match)}`
+      : `${match.homeSets}-${match.awaySets}`;
   }
 
   protected hasResult(match: Match): boolean {
@@ -286,10 +293,11 @@ export class Matches implements OnInit {
     });
   }
 
-  protected onResultSaved(match: Match): void {
+  protected onResultSaved(match: Match, correction = false): void {
     this.scoringId.set(null);
     this.notice.set(
-      `Resultado guardado: ${this.title(match)}, ${match.homeSets}-${match.awaySets}.`,
+      `${correction ? 'Resultado corregido' : 'Resultado guardado'}: ${this.title(match)},` +
+        ` ${match.homeSets}-${match.awaySets}.`,
     );
     this.loadSchedule();
   }

@@ -116,7 +116,7 @@
   }
   <div class="sets__actions">
     <button type="submit" class="button button--primary" [disabled]="saving()">
-      {{ saving() ? 'Guardando…' : 'Guardar resultado' }}
+      {{ saving() ? 'Guardando…' : correction() ? 'Guardar corrección' : 'Guardar resultado' }}
     </button>
     <button type="button" class="button" (click)="cancelled.emit()">Cancelar</button>
   </div>

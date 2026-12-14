@@ -25,8 +25,8 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 /**
- * Resultado set a set (issue #281, H38), entre rivales (H42) e incomparecencias (H41): validación,
- * permisos, clasificación e historial.
+ * Resultado set a set (issue #281, H38), entre rivales (H42), incomparecencias (H41) y su
+ * corrección (#283, H40): validación, permisos, clasificación e historial.
  */
 class MatchResultIT extends AbstractIntegrationTest {
 
@@ -179,10 +179,8 @@ class MatchResultIT extends AbstractIntegrationTest {
     result(coach, match, THREE_ONE).andExpect(status().isOk());
 
     // Ya introducido: el entrenador recibe 403 (la web le dice que solo la coordinación lo
-    // corrige) y el coordinador 409 hasta H40
+    // corrige)
     result(coach, match, sets("25-20", "25-20", "25-20")).andExpect(status().isForbidden());
-    result(authTokens.admin(), match, sets("25-20", "25-20", "25-20"))
-        .andExpect(status().isConflict());
 
     // Partido de otros equipos: 403
     var other = create(jornada2, roque, anaga, PLAYED);
@@ -405,11 +403,147 @@ class MatchResultIT extends AbstractIntegrationTest {
   }
 
   @Test
-  void shouldNotAcceptAResultOverAForfeitUntilH40() throws Exception {
+  void shouldCorrectAFinishedResultAndRecordTheOldAndTheNewOne() throws Exception {
+    // Dado: el partido terminó 3-1
+    var match = create(jornada1, chicharros, roque, PLAYED);
+    result(coach, match, THREE_ONE).andExpect(status().isOk());
+
+    // Cuando: la coordinación lo corrige a 3-2 con sus sets
+    var coordinator = coordinator();
+    result(coordinator, match, sets("25-20", "23-25", "20-25", "25-22", "15-12"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("FINISHED"))
+        .andExpect(jsonPath("$.homeSets").value(3))
+        .andExpect(jsonPath("$.awaySets").value(2))
+        .andExpect(jsonPath("$.sets[*].awayPoints", contains(20, 25, 25, 22, 12)));
+
+    // Entonces: la clasificación se recalcula (3-2: 2 puntos y 1 para el que pierde)
+    mockMvc
+        .perform(get("/api/v1/competitions/" + liga + "/standings"))
+        .andExpect(jsonPath("$[0].team.name").value("Los Chicharros V.C."))
+        .andExpect(jsonPath("$[0].points").value(2))
+        .andExpect(jsonPath("$[0].setsLost").value(2))
+        .andExpect(jsonPath("$[1].points").value(1));
+
+    // Y el historial anota quién, cuándo, el 3-1 anterior y el 3-2 nuevo
+    var row =
+        jdbc.queryForMap(
+            "SELECT CAST(old_value AS CHAR) AS old_value, CAST(new_value AS CHAR) AS new_value,"
+                + " changed_by, changed_at FROM audit_log WHERE action = 'RESULT_CORRECTED'");
+    assertThat(row.get("changed_by")).isNotNull();
+    assertThat(row.get("changed_at")).isNotNull();
+    var oldValue = (String) row.get("old_value");
+    var newValue = (String) row.get("new_value");
+    assertThat((Integer) JsonPath.read(oldValue, "$.awaySets")).isEqualTo(1);
+    assertThat((List<Integer>) JsonPath.read(oldValue, "$.sets[*].awayPoints"))
+        .containsExactly(20, 25, 18, 22);
+    assertThat((Integer) JsonPath.read(newValue, "$.awaySets")).isEqualTo(2);
+    assertThat((List<Integer>) JsonPath.read(newValue, "$.sets[*].homePoints"))
+        .containsExactly(25, 23, 20, 25, 15);
+    countRows(5, 2);
+  }
+
+  @Test
+  void shouldNotChangeAnythingWhenTheCorrectionFailsHalfway() throws Exception {
+    // Dado: el partido terminó 3-1 y la cuenta que corrige se borra a medias (la última escritura,
+    // la del historial, falla por su clave ajena después de recalcular la clasificación)
+    var match = create(jornada1, chicharros, roque, PLAYED);
+    result(coach, match, THREE_ONE).andExpect(status().isOk());
+    var account = authTokens.createUser("marta@correo.example", null, true, Role.COORDINATOR);
+    var token = authTokens.bearer(account, List.of("COORDINATOR"));
+    jdbc.update("DELETE FROM user_roles WHERE user_id = ?", account);
+    jdbc.update("DELETE FROM users WHERE id = ?", account);
+
+    // Cuando: guarda la corrección
+    var status =
+        result(token, match, sets("25-20", "23-25", "20-25", "25-22", "15-12"))
+            .andReturn()
+            .getResponse()
+            .getStatus();
+
+    // Entonces: falla y no cambia ni el resultado, ni los sets, ni la clasificación, ni el
+    // historial
+    assertThat(status).isNotEqualTo(200);
+    mockMvc
+        .perform(get(MATCHES + "/" + match))
+        .andExpect(jsonPath("$.awaySets").value(1))
+        .andExpect(jsonPath("$.sets[*].awayPoints", contains(20, 25, 18, 22)));
+    mockMvc
+        .perform(get("/api/v1/competitions/" + liga + "/standings"))
+        .andExpect(jsonPath("$[0].points").value(3))
+        .andExpect(jsonPath("$[0].setsLost").value(1));
+    countRows(4, 1);
+  }
+
+  @Test
+  void shouldNotLetTheCoachCorrectAResultOrAForfeit() throws Exception {
+    var finished = create(jornada1, chicharros, roque, PLAYED);
+    result(authTokens.admin(), finished, THREE_ONE).andExpect(status().isOk());
+    var forfeited = create(jornada2, chicharros, roque, PLAYED);
+    forfeit(authTokens.admin(), forfeited, roque).andExpect(status().isOk());
+
+    result(coach, finished, sets("25-20", "25-20", "25-20")).andExpect(status().isForbidden());
+    result(coach, forfeited, THREE_ONE).andExpect(status().isForbidden());
+    countRows(7, 2);
+  }
+
+  @Test
+  void shouldTurnAForfeitIntoAFinishedMatchWithoutThePenalty() throws Exception {
+    // Dado: Roque no se presentó (1 punto de sanción por defecto)
     var match = create(jornada1, chicharros, roque, PLAYED);
     forfeit(authTokens.admin(), match, roque).andExpect(status().isOk());
 
-    result(authTokens.admin(), match, THREE_ONE).andExpect(status().isConflict());
+    // Cuando: resulta que sí jugó y la coordinación pone el resultado real
+    result(coordinator(), match, THREE_ONE)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("FINISHED"))
+        .andExpect(jsonPath("$.forfeitedTeamId").isEmpty())
+        .andExpect(jsonPath("$.sets", hasSize(4)));
+
+    // Entonces: Roque ya no tiene sanción y el historial guarda quién no se presentó
+    mockMvc
+        .perform(get("/api/v1/competitions/" + liga + "/standings"))
+        .andExpect(jsonPath("$[1].team.name").value("Roque Vóley"))
+        .andExpect(jsonPath("$[1].penaltyPoints").value(0))
+        .andExpect(jsonPath("$[1].points").value(0));
+    var oldValue =
+        jdbc.queryForObject(
+            "SELECT CAST(old_value AS CHAR) FROM audit_log WHERE action = 'RESULT_CORRECTED'",
+            String.class);
+    assertThat((Integer) JsonPath.read(oldValue, "$.forfeitedTeamId")).isEqualTo((int) roque);
+    assertThat((String) JsonPath.read(oldValue, "$.status")).isEqualTo("FORFEITED");
+  }
+
+  @Test
+  void shouldCorrectAMatchBetweenRivalsWithOnlyTheScore() throws Exception {
+    var match = create(jornada1, roque, anaga, PLAYED);
+    result(authTokens.admin(), match, "{\"homeSets\":3,\"awaySets\":1}").andExpect(status().isOk());
+
+    result(coordinator(), match, "{\"homeSets\":1,\"awaySets\":3}")
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.homeSets").value(1))
+        .andExpect(jsonPath("$.awaySets").value(3));
+    mockMvc
+        .perform(get("/api/v1/competitions/" + liga + "/standings"))
+        .andExpect(jsonPath("$[0].team.name").value("Anaga Vóley"));
+    countRows(0, 2);
+  }
+
+  @Test
+  void shouldNotRecordAnythingWhenTheResultDoesNotChange() throws Exception {
+    var match = create(jornada1, chicharros, roque, PLAYED);
+    result(coach, match, THREE_ONE).andExpect(status().isOk());
+
+    result(coordinator(), match, THREE_ONE)
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.awaySets").value(1));
+    countRows(4, 1);
+  }
+
+  private String coordinator() {
+    var account =
+        authTokens.createUser("coordinacion@correo.example", null, true, Role.COORDINATOR);
+    return authTokens.bearer(account, List.of("COORDINATOR"));
   }
 
   private ResultActions forfeit(String token, long match, long team) throws Exception {
