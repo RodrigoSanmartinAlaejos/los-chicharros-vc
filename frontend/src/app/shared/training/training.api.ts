@@ -2,6 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  AttendanceEntryRequest,
+  AttendanceSheet,
   TrainingSchedule,
   TrainingScheduleRequest,
   TrainingSession,
@@ -10,7 +12,7 @@ import {
 } from './training.models';
 
 /**
- * Horario semanal y entrenamientos de un equipo (H47, H48). Los usan el entrenador en su área y la
+ * Horario semanal, entrenamientos y pase de lista de un equipo (H47, H48, H49). Los usan el entrenador en su área y la
  * coordinación y la administración en el panel; la API comprueba quién puede.
  */
 @Injectable({ providedIn: 'root' })
@@ -49,5 +51,18 @@ export class TrainingApi {
   /** Mueve, cancela o reactiva un entrenamiento (H48). */
   changeTraining(id: number, patch: TrainingSessionPatch): Observable<TrainingSession> {
     return this.http.patch<TrainingSession>(`/api/v1/trainings/${id}`, patch);
+  }
+
+  /** La lista de un entrenamiento: la plantilla con su asistencia o sin marcar (H49). */
+  attendance(sessionId: number): Observable<AttendanceSheet> {
+    return this.http.get<AttendanceSheet>(`/api/v1/trainings/${sessionId}/attendance`);
+  }
+
+  /** Pasa o corrige la lista entera (H49). */
+  takeAttendance(
+    sessionId: number,
+    entries: AttendanceEntryRequest[],
+  ): Observable<AttendanceSheet> {
+    return this.http.put<AttendanceSheet>(`/api/v1/trainings/${sessionId}/attendance`, entries);
   }
 }

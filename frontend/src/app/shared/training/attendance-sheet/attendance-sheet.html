@@ -1,0 +1,124 @@
+<nav class="breadcrumb" aria-label="Estás en">
+  @if (admin) {
+    <a routerLink="/gestion/equipos">Equipos</a>
+    @if (teamName()) {
+      <span aria-hidden="true"> › </span><span>{{ teamName() }}</span>
+    }
+  } @else if (session(); as current) {
+    <a [routerLink]="['/mi-area/equipos', current.teamId]">{{ teamName() || 'Mi equipo' }}</a>
+    <span aria-hidden="true"> › </span>
+    <a [routerLink]="back().link" [queryParams]="back().query">Entrenamientos</a>
+  }
+</nav>
+
+<p class="visually-hidden" aria-live="polite">{{ notice() }}</p>
+
+@switch (status()) {
+  @case ('loading') {
+    <p class="state">Cargando la lista…</p>
+  }
+  @case ('error') {
+    <p class="state">
+      No se ha podido cargar la lista.
+      <button type="button" class="link-button" (click)="reload()">Reintentar</button>
+    </p>
+  }
+  @case ('forbidden') {
+    <h1>Lista no disponible</h1>
+    <p class="state">Solo pasas lista en los entrenamientos de los equipos que entrenas.</p>
+  }
+  @case ('missing') {
+    <h1>Entrenamiento no encontrado</h1>
+    <p class="state">Puede que se haya quitado del horario.</p>
+  }
+  @case ('ready') {
+    <h1>{{ session()?.attendanceTaken ? 'Corregir lista' : 'Pasar lista' }}</h1>
+    <p class="attendance__when">{{ line() }}</p>
+
+    @if (blocked(); as reason) {
+      <p class="alert" role="status">{{ reason }}</p>
+      <a class="button" [routerLink]="back().link" [queryParams]="back().query">
+        Volver a {{ back().label.toLowerCase() }}
+      </a>
+    } @else if (rows().length === 0) {
+      <p class="state">La plantilla no tiene jugadores: añádelos antes de pasar lista.</p>
+    } @else {
+      @if (notice()) {
+        <p class="notice">{{ notice() }}</p>
+      }
+      <div class="attendance__summary">
+        <p class="attendance__count">{{ attended() }} de {{ rows().length }} asistieron</p>
+        <button type="button" class="button attendance__all" (click)="allAttended()">
+          Todos asistieron
+        </button>
+      </div>
+
+      <ul class="attendance__list">
+        @for (row of rows(); track row.personId) {
+          <li class="attendance__row">
+            <div class="attendance__player">
+              <span class="attendance__shirt" aria-hidden="true">{{ row.shirtNumber ?? '–' }}</span>
+              <span class="attendance__name" [id]="'player-' + row.personId">{{ row.name }}</span>
+              <div
+                class="attendance__toggle"
+                role="group"
+                [attr.aria-labelledby]="'player-' + row.personId"
+              >
+                <button
+                  type="button"
+                  class="attendance__option"
+                  [class.attendance__option--present]="row.present === true"
+                  [attr.aria-pressed]="row.present === true"
+                  (click)="mark(row.personId, true)"
+                >
+                  Asistió
+                </button>
+                <button
+                  type="button"
+                  class="attendance__option"
+                  [class.attendance__option--absent]="row.present === false"
+                  [attr.aria-pressed]="row.present === false"
+                  (click)="mark(row.personId, false)"
+                >
+                  Ausente
+                </button>
+              </div>
+            </div>
+            @if (row.present === false) {
+              <div class="field attendance__reason">
+                <label [for]="'reason-' + row.personId">Motivo (opcional)</label>
+                <input
+                  [id]="'reason-' + row.personId"
+                  type="text"
+                  [value]="row.reason"
+                  [attr.maxlength]="reasonMax"
+                  [attr.aria-describedby]="'reason-hint-' + row.personId"
+                  (input)="setReason(row.personId, $any($event.target).value)"
+                />
+                <p class="field__hint" [id]="'reason-hint-' + row.personId">
+                  No escribas datos médicos.
+                </p>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (error(); as message) {
+        <p class="alert" role="alert">{{ message }}</p>
+      }
+      <button
+        type="button"
+        class="button button--primary attendance__save"
+        [disabled]="saving()"
+        (click)="save()"
+      >
+        {{ saving() ? 'Guardando…' : 'Guardar lista' }}
+      </button>
+      <p class="attendance__help">
+        Se puede pasar desde el día del entrenamiento y corregir después. Lo ven el cuerpo técnico,
+        la coordinación y cada jugador (o su tutor) lo suyo.
+      </p>
+    }
+  }
+}

@@ -77,6 +77,11 @@
   font-size: var(--font-size-small);
 }
 
+.schedule__badge--done {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
 .schedule__badge--loose {
   border-color: var(--color-border);
   color: var(--color-text-secondary);

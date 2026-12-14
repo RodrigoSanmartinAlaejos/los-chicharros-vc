@@ -1,4 +1,5 @@
 import { Venue } from '../../features/configuration/configuration.models';
+import { PublicPerson } from '../../features/teams/teams.models';
 
 /** Día de la semana ISO 8601: 1 lunes … 7 domingo. */
 export type DayOfWeek = 1 | 2 | 3 | 4 | 5 | 6 | 7;
@@ -57,4 +58,26 @@ export interface TrainingSessionPatch {
   durationMinutes?: number;
   venueId?: number;
   cancelled?: boolean;
+}
+
+/** Un jugador de la plantilla en la lista de un entrenamiento (H49). */
+export interface AttendanceEntry {
+  person: PublicPerson;
+  shirtNumber: number | null;
+  /** `null` si aún no se ha pasado lista para él. */
+  present: boolean | null;
+  absenceReason: string | null;
+}
+
+/** La lista de un entrenamiento, con la plantilla por dorsal (H49). */
+export interface AttendanceSheet {
+  session: TrainingSession;
+  entries: AttendanceEntry[];
+}
+
+/** Un jugador al pasar lista; el motivo, solo si no asistió (H49). */
+export interface AttendanceEntryRequest {
+  personId: number;
+  present: boolean;
+  absenceReason: string | null;
 }

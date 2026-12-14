@@ -2,11 +2,19 @@ import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { Venue } from '../../features/configuration/configuration.models';
 import { PublicMatchesApi } from '../../features/matches/matches.api';
 import { applyProblem, errorMessage } from '../admin/problem';
-import { formatClubTime, formatClubWeekdayShort, fromClubInput, toClubInput } from '../club-time';
+import {
+  clubDay,
+  clubToday,
+  formatClubTime,
+  formatClubWeekdayShort,
+  fromClubInput,
+  toClubInput,
+} from '../club-time';
 import { TrainingApi } from './training.api';
 import {
   DAY_NAMES,
@@ -19,6 +27,16 @@ import {
 
 /** Próximos entrenamientos que se enseñan debajo del horario. */
 const NEXT_TRAININGS = 8;
+
+/** Días hacia atrás de «Últimos entrenamientos», para pasar o corregir la lista (H49). */
+export const RECENT_DAYS = 14;
+
+/** El día `days` antes de `day` («2026-12-14» → «2026-11-30» con 14). */
+function daysBefore(day: string, days: number): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - days);
+  return date.toISOString().slice(0, 10);
+}
 
 /** Duraciones que ofrece el formulario, en minutos (la API admite de 15 a 300). */
 const DURATIONS = [45, 60, 75, 90, 105, 120, 150, 180] as const;
@@ -35,12 +53,13 @@ function endTime(start: string, minutes: number): string {
  * una y los próximos entrenamientos que generan. Cada franja crea los entrenamientos de ese día
  * hasta el final de la temporada; cambiarla o quitarla solo toca los que aún no han empezado y no
  * tienen la lista pasada. Cada entrenamiento se puede mover, cancelar o reactivar, y se añaden
- * entrenamientos sueltos fuera del horario (H48). Lo usan el entrenador en su área y la coordinación
- * y la administración en el panel.
+ * entrenamientos sueltos fuera del horario (H48). Desde el día de cada entrenamiento se pasa o se
+ * corrige su lista, también en los de las dos últimas semanas (H49). Lo usan el entrenador en su
+ * área y la coordinación y la administración en el panel.
  */
 @Component({
   selector: 'cv-weekly-schedule',
-  imports: [ReactiveFormsModule, NgTemplateOutlet],
+  imports: [ReactiveFormsModule, NgTemplateOutlet, RouterLink],
   templateUrl: './training-schedule.html',
   styleUrl: './training-schedule.scss',
 })
@@ -50,6 +69,8 @@ export class WeeklySchedule implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
 
   readonly teamId = input.required<number>();
+  /** Ruta del pase de lista sin el id del entrenamiento; sin ella no se ofrece (H49). */
+  readonly attendanceBase = input<string | null>(null);
 
   protected readonly days = (Object.keys(DAY_NAMES) as unknown as string[]).map(
     (key) => Number(key) as DayOfWeek,
@@ -60,6 +81,8 @@ export class WeeklySchedule implements OnInit {
   protected readonly slots = signal<Slot[]>([]);
   protected readonly venues = signal<Venue[]>([]);
   protected readonly upcoming = signal<TrainingSession[]>([]);
+  /** Entrenamientos de los últimos días, del más reciente al más antiguo (H49). */
+  protected readonly recent = signal<TrainingSession[]>([]);
   /** Franja que se está cambiando; `null` si el formulario añade una nueva. */
   protected readonly editing = signal<Slot | null>(null);
   /** Franja que pide confirmar antes de quitarse. */
@@ -99,12 +122,16 @@ export class WeeklySchedule implements OnInit {
     forkJoin({
       slots: this.api.schedule(this.teamId()),
       venues: this.matches.venues(),
-      trainings: this.api.trainings(this.teamId()),
+      trainings: this.api.trainings(this.teamId(), daysBefore(clubToday(), RECENT_DAYS)),
     }).subscribe({
       next: ({ slots, venues, trainings }) => {
         this.slots.set(slots);
         this.venues.set(venues);
-        this.upcoming.set(trainings.slice(0, NEXT_TRAININGS));
+        const today = clubToday();
+        this.upcoming.set(
+          trainings.filter((one) => clubDay(one.startsAt) >= today).slice(0, NEXT_TRAININGS),
+        );
+        this.recent.set(trainings.filter((one) => clubDay(one.startsAt) < today).reverse());
         if (this.form.controls.venueId.value === null && venues.length > 0) {
           this.form.controls.venueId.setValue(venues[0].id);
         }
@@ -130,6 +157,19 @@ export class WeeklySchedule implements OnInit {
   protected sessionHours(session: TrainingSession): string {
     const start = formatClubTime(session.startsAt);
     return `${start}–${endTime(start, session.durationMinutes)}`;
+  }
+
+  /** Si se puede pasar lista: no está cancelado y ya ha llegado su día (H49). */
+  protected canTakeAttendance(session: TrainingSession): boolean {
+    return (
+      this.attendanceBase() !== null &&
+      !session.cancelled &&
+      clubDay(session.startsAt) <= clubToday()
+    );
+  }
+
+  protected attendanceLink(session: TrainingSession): string {
+    return `${this.attendanceBase()}/${session.id}`;
   }
 
   protected error(name: 'startTime' | 'venueId'): string | null {
@@ -283,7 +323,10 @@ export class WeeklySchedule implements OnInit {
     this.api.changeTraining(session.id, patch).subscribe({
       next: (changed) => {
         this.saving.set(false);
-        this.upcoming.update((list) => list.map((one) => (one.id === changed.id ? changed : one)));
+        const replace = (list: TrainingSession[]) =>
+          list.map((one) => (one.id === changed.id ? changed : one));
+        this.upcoming.update(replace);
+        this.recent.update(replace);
         this.notice.set(
           `${cancelled ? 'Entrenamiento cancelado' : 'Entrenamiento reactivado'}: ${this.sessionDay(changed)}.`,
         );

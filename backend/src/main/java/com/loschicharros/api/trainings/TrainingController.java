@@ -1,6 +1,8 @@
 package com.loschicharros.api.trainings;
 
 import com.loschicharros.api.security.Roles;
+import com.loschicharros.api.trainings.dto.AttendanceEntryRequest;
+import com.loschicharros.api.trainings.dto.AttendanceSheet;
 import com.loschicharros.api.trainings.dto.TrainingScheduleRequest;
 import com.loschicharros.api.trainings.dto.TrainingScheduleResponse;
 import com.loschicharros.api.trainings.dto.TrainingSessionPatchRequest;
@@ -45,9 +47,11 @@ class TrainingController {
   private static final String CONFLICT = "#/components/responses/Conflict";
 
   private final TrainingService trainings;
+  private final AttendanceService attendance;
 
-  TrainingController(TrainingService trainings) {
+  TrainingController(TrainingService trainings, AttendanceService attendance) {
     this.trainings = trainings;
+    this.attendance = attendance;
   }
 
   @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
@@ -164,5 +168,38 @@ class TrainingController {
   TrainingSessionResponse change(
       @PathVariable Long id, @Valid @RequestBody TrainingSessionPatchRequest request) {
     return trainings.change(id, request);
+  }
+
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
+  @Operation(
+      summary = "Lista de un entrenamiento",
+      description =
+          "Los jugadores de la plantilla con su asistencia, o sin marcar si aún no se ha pasado"
+              + " (H49).")
+  @ApiResponse(responseCode = "200", description = "OK")
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @ApiResponse(responseCode = "404", ref = NOT_FOUND)
+  @GetMapping("/trainings/{id}/attendance")
+  AttendanceSheet attendance(@PathVariable Long id) {
+    return attendance.sheet(id);
+  }
+
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
+  @Operation(
+      summary = "Pasar lista",
+      description =
+          "Sustituye la lista entera. Solo desde el día del entrenamiento y si no está cancelado"
+              + " (409); cada persona tiene que ser jugador de la plantilla (400) (H49).")
+  @ApiResponse(responseCode = "200", description = "OK")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @ApiResponse(responseCode = "404", ref = NOT_FOUND)
+  @ApiResponse(responseCode = "409", ref = CONFLICT)
+  @PutMapping("/trainings/{id}/attendance")
+  AttendanceSheet takeAttendance(
+      @PathVariable Long id, @RequestBody List<AttendanceEntryRequest> request) {
+    return attendance.take(id, request);
   }
 }

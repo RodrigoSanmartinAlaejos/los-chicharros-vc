@@ -246,6 +246,6 @@
         <button type="button" class="button" (click)="training.set(null)">Cerrar</button>
       </div>
     </div>
-    <cv-weekly-schedule [teamId]="team.id" />
+    <cv-weekly-schedule [teamId]="team.id" attendanceBase="/gestion/equipos/entrenamientos" />
   </section>
 }

@@ -1,6 +1,6 @@
 # Wireframes y guía visual
 
-Última revisión: 2026-12-12.
+Última revisión: 2026-12-14.
 
 Bocetos de las pantallas clave de las fases 1, 2 y 3 y la tipografía de la web. Es el entregable del paso 11 de la planificación de cada fase. Los colores son los de la [paleta Atlántico y arena](paleta-colores.md) y los textos y datos son de ejemplo ([ficha del club](../01-vision/club.md)). Son bocetos de alta fidelidad hechos en HTML con los colores y las fuentes reales: muestran la estructura y la jerarquía, pero el diseño final se ajusta al programar cada pantalla.
 
@@ -180,7 +180,7 @@ Las franjas del horario semanal, el formulario para añadir un día y la lista d
 
 ### Pasar lista (H49)
 
-«Vino / Faltó» por jugador, con «Todas vinieron» para empezar; el motivo de ausencia es opcional y recuerda que no lleva datos médicos (RNF-49).
+«Asistió / Ausente» por jugador, con «Todos asistieron» para empezar; el motivo de ausencia es opcional y recuerda que no lleva datos médicos (RNF-49). El boceto aún dice «Vino / Faltó»: los textos se cambiaron al empezar el sprint 22 (decisión del usuario, 2026-12-14). Se llega desde el horario del equipo (boceto 26), en los entrenamientos de hoy y de las dos últimas semanas.
 
 <img src="../assets/wireframes/27-pase-de-lista.png" width="320" alt="Boceto: pase de lista">
 

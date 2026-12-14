@@ -405,7 +405,10 @@
         }
         @case ('trainings') {
           <section id="panel-trainings" role="tabpanel" aria-labelledby="tab-trainings">
-            <cv-weekly-schedule [teamId]="teamId()" />
+            <cv-weekly-schedule
+              [teamId]="teamId()"
+              [attendanceBase]="'/mi-area/equipos/' + teamId() + '/entrenamientos'"
+            />
           </section>
         }
       }

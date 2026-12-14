@@ -435,6 +435,63 @@ writeSeed(
   [...scheduleRows, ...sessionRows],
 );
 
+// ---------- attendances (H49) ----------
+// La lista pasada de los entrenamientos de cada equipo del club ya hechos antes del corte de los
+// datos de ejemplo (o de hoy, si la semilla se aplica antes del corte): toda la plantilla, con
+// alrededor de un 90 % de asistencia y una jugadora o jugador por equipo por debajo del 70 % para
+// la demo de H50. Quién falta sale de un CRC32 del nombre y la fecha (determinista en cualquier
+// base); la mitad de las ausencias lleva un motivo, nunca médico (RNF-49). Un entrenamiento que ya
+// tiene la lista pasada no se toca: el entrenador la corrige en la web.
+const ABSENCE_REASONS = ['Viaje familiar', 'Examen', 'Trabajo', 'Asuntos familiares'];
+const attendanceRows = [];
+for (const team of teamRows.filter((t) => t.own_club === 'true')) {
+  const players = membershipRows.filter((r) => r.team === team.code && r.type === 'PLAYER');
+  if (players.length === 0 || !TRAINING_SLOTS[team.category]) continue;
+  const low = Math.floor(seededRandom(`asistencia-${team.code}`)() * players.length);
+  const selects = players.map((m, index) => {
+    const p = personByCode[m.person];
+    return (
+      `SELECT ${text(p.first_name)} AS first_name, ${text(p.last_name)} AS last_name,` +
+      ` ${text(p.birth_date)} AS birth_date, ${index === low ? 45 : 10} AS absent_pct`
+    );
+  });
+  const roll = "CRC32(CONCAT(s.first_name, ' ', s.last_name, ' ', ts.starts_at))";
+  attendanceRows.push(
+    'INSERT INTO attendances (session_id, person_id, present, absence_reason, created_at,' +
+      ' updated_at)\n' +
+      `  SELECT ts.id, p.id, ${roll} % 100 >= s.absent_pct,\n` +
+      `    CASE WHEN ${roll} % 100 < s.absent_pct AND ${roll} % 2 = 0` +
+      ` THEN ELT(1 + (${roll} DIV 2) % ${ABSENCE_REASONS.length}, ${ABSENCE_REASONS.map(text).join(', ')})` +
+      ' END,\n' +
+      '    UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)\n' +
+      `  FROM (${selects.join(' UNION ALL ')}) s\n` +
+      '  JOIN people p ON p.first_name = s.first_name AND p.last_name = s.last_name' +
+      ' AND p.birth_date <=> s.birth_date AND p.deleted_at IS NULL\n' +
+      `  JOIN team_memberships tm ON tm.person_id = p.id AND tm.team_id = ${teamId(team.code)}` +
+      " AND tm.type = 'PLAYER'\n" +
+      '  JOIN training_sessions ts ON ts.team_id = tm.team_id AND ts.cancelled = FALSE' +
+      ' AND ts.attendance_taken_at IS NULL\n' +
+      `    AND ts.starts_at < LEAST(${text(`${CUTOFF} 00:00:00`)}, UTC_TIMESTAMP(6));`,
+  );
+}
+// Las sesiones con filas quedan como «lista pasada», al acabar el entrenamiento
+attendanceRows.push(
+  'UPDATE training_sessions ts SET ts.attendance_taken_at =' +
+    ' DATE_ADD(ts.starts_at, INTERVAL ts.duration_minutes MINUTE)\n' +
+    '  WHERE ts.attendance_taken_at IS NULL' +
+    ' AND EXISTS (SELECT 1 FROM attendances a WHERE a.session_id = ts.id);',
+);
+writeSeed(
+  'R__seed_14_attendances.sql',
+  [
+    'Semilla de dev y staging: la lista pasada de los entrenamientos de cada equipo del club ya hechos',
+    'antes del corte de los datos de ejemplo, con una persona por equipo por debajo del 70 % (H49).',
+    'No se edita a mano: la escribe scripts/datos-ejemplo/semillas.mjs.',
+    'Es repetible e idempotente: un entrenamiento con la lista pasada no se toca.',
+  ],
+  attendanceRows,
+);
+
 // ---------- standings (H21, H39) ----------
 // Desde H39 la clasificación se calcula con los partidos al arrancar la API y con cada resultado:
 // la semilla se queda sin filas (Flyway no deja quitar una migración repetible ya aplicada).
