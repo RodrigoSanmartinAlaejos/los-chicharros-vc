@@ -23,6 +23,8 @@ on:
     paths-ignore:
       - "docs/**"
       - "**/*.md"
+      # Los E2E no cambian nada de lo desplegado: corren en el PR de la release (#351)
+      - "frontend/e2e/**"
   workflow_dispatch:
 
 permissions:
@@ -63,9 +65,26 @@ jobs:
         with:
           distribution: temurin
           java-version: "25" # la misma que java.version en backend/pom.xml
-          cache: maven
+
+      # Caché de Maven propia de los despliegues (#351): la de setup-java (`cache: maven`) se guardó
+      # una vez con ~9 MB, sin flyway-maven-plugin, y no se renueva mientras no cambie el pom, así que
+      # cada despliegue lo pedía a Maven Central, que da 429 a los runners de GitHub (con los
+      # reintentos de .mvn/maven.config, 45 min y cancelado). Sin caché propia, parte de la de la CI
+      # (#271) y guarda la suya con el plugin.
+      - uses: actions/cache@v6
+        if: steps.ready.outputs.ok == 'true'
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-deploy-${{ runner.os }}-${{ hashFiles('backend/pom.xml', 'backend/.mvn/**') }}
+          restore-keys: |
+            maven-deploy-${{ runner.os }}-
+            maven-${{ runner.os }}-
 
       - name: Migraciones
+        # Si Maven Central vuelve a dar 429, que falle pronto en vez de agotar el job (#351)
+        timeout-minutes: 10
         if: steps.ready.outputs.ok == 'true'
         id: migrate
         working-directory: backend
