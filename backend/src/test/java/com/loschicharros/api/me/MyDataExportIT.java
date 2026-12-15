@@ -2,7 +2,9 @@ package com.loschicharros.api.me;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -11,7 +13,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.loschicharros.api.support.AbstractIntegrationTest;
 import com.loschicharros.api.users.Role;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +27,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Exportar mis datos (H36, #200, RNF-20): mi cuenta, mis pertenencias y las de mis menores de todas
- * las temporadas, mis menores y mis avisos; nunca la contraseña, los tokens ni a otras personas.
+ * las temporadas, mis menores, mis avisos y, desde T22 (#309), mis convocatorias y mi asistencia y
+ * las de mis menores; nunca la contraseña, los tokens ni a otras personas.
  */
 class MyDataExportIT extends AbstractIntegrationTest {
 
@@ -69,6 +75,21 @@ class MyDataExportIT extends AbstractIntegrationTest {
     // Con contraseña, para que puedan entrar (la de Ana no debe salir en el fichero)
     jdbc.update("UPDATE users SET password_hash = '$2a$10$secreto'");
 
+    // Convocatorias de un partido del Cadete: Ana (rellena el equipo), Lucía con comentario y
+    // Daniela con el suyo, que no debe salir
+    var match = match(season, cadete);
+    callUp(match, cadete, ana, "PENDING", null);
+    callUp(match, cadete, lucia, "ATTENDING", "Llego a la segunda hora");
+    callUp(match, cadete, daniela, "NOT_ATTENDING", "Sin coche ese día");
+    // Dos entrenamientos con lista: hace una semana Lucía vino y Daniela faltó con su motivo; ayer
+    // Lucía faltó con el suyo
+    var venue = insert("venues", "name, address", "'Pabellón del Puerto', 'Calle Mayor, 1'");
+    var lastWeek = session(cadete, venue, 7);
+    var yesterday = session(cadete, venue, 1);
+    attendance(lastWeek, lucia, true, null);
+    attendance(lastWeek, daniela, false, "Dentista");
+    attendance(yesterday, lucia, false, "Examen de matemáticas");
+
     publish(withoutPerson, "\"audience\":\"CLUB\"", "Asamblea");
     publish(withoutPerson, "\"audience\":\"PERSON\",\"recipientId\":" + lucia, "Para Lucía");
     publish(withoutPerson, "\"audience\":\"PERSON\",\"recipientId\":" + daniela, "Para Daniela");
@@ -99,6 +120,30 @@ class MyDataExportIT extends AbstractIntegrationTest {
   }
 
   @Test
+  void shouldExportTheCallUpsAndTheAttendanceOfMeAndMyMinors() throws Exception {
+    mockMvc
+        .perform(get(URL).header(HttpHeaders.AUTHORIZATION, guardian))
+        .andExpect(status().isOk())
+        // Convocatorias: la mía y la de mi hija, con su comentario; la de Daniela no
+        .andExpect(jsonPath("$.callUps", hasSize(2)))
+        .andExpect(
+            jsonPath("$.callUps[*].person.displayName", containsInAnyOrder("Ana M.", "Lucía M.")))
+        .andExpect(jsonPath("$.callUps[?(@.mine == true)].response", contains("PENDING")))
+        .andExpect(jsonPath("$.callUps[?(@.mine == false)].response", contains("ATTENDING")))
+        .andExpect(
+            jsonPath("$.callUps[?(@.mine == false)].comment", contains("Llego a la segunda hora")))
+        .andExpect(jsonPath("$.callUps[0].team.name").value("Los Chicharros V.C."))
+        // Asistencia de mi hija entrenamiento a entrenamiento, del más reciente al más antiguo
+        .andExpect(jsonPath("$.attendance", hasSize(2)))
+        .andExpect(jsonPath("$.attendance[*].present", contains(false, true)))
+        .andExpect(jsonPath("$.attendance[0].person.displayName").value("Lucía M."))
+        .andExpect(jsonPath("$.attendance[0].absenceReason").value("Examen de matemáticas"))
+        .andExpect(jsonPath("$.attendance[0].team.name").value("Los Chicharros V.C."))
+        .andExpect(jsonPath("$.attendance[0].startsAt").exists())
+        .andExpect(jsonPath("$.attendance[1].absenceReason").value(nullValue()));
+  }
+
+  @Test
   void shouldLeaveOutSecretsAndOtherPeople() throws Exception {
     var json =
         mockMvc
@@ -109,7 +154,8 @@ class MyDataExportIT extends AbstractIntegrationTest {
 
     assertThat(json.toLowerCase())
         .doesNotContain("password", "hash", "token", "secreto")
-        .doesNotContain("daniela", "garcía", "612345678");
+        .doesNotContain("daniela", "garcía", "612345678")
+        .doesNotContain("sin coche", "dentista");
   }
 
   @Test
@@ -120,7 +166,9 @@ class MyDataExportIT extends AbstractIntegrationTest {
         .andExpect(jsonPath("$.account.person").doesNotExist())
         .andExpect(jsonPath("$.memberships", hasSize(0)))
         .andExpect(jsonPath("$.dependants", hasSize(0)))
-        .andExpect(jsonPath("$.announcements[*].title", contains("Asamblea")));
+        .andExpect(jsonPath("$.announcements[*].title", contains("Asamblea")))
+        .andExpect(jsonPath("$.callUps", hasSize(0)))
+        .andExpect(jsonPath("$.attendance", hasSize(0)));
     mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
   }
 
@@ -142,6 +190,66 @@ class MyDataExportIT extends AbstractIntegrationTest {
         "teams",
         "season_id, category_id, name, own_club",
         seasonId + ", " + categoryId + ", 'Los Chicharros V.C.', TRUE");
+  }
+
+  /** Un partido del equipo dentro de dos semanas contra un rival, en una competición nueva. */
+  private long match(long seasonId, long teamId) {
+    var categoryId =
+        jdbc.queryForObject("SELECT category_id FROM teams WHERE id = ?", Long.class, teamId);
+    var rival =
+        insert(
+            "teams",
+            "season_id, category_id, name, own_club",
+            seasonId + ", " + categoryId + ", 'CV Rival', FALSE");
+    var competition =
+        insert(
+            "competitions",
+            "season_id, category_id, name",
+            seasonId + ", " + categoryId + ", 'Liga Insular'");
+    var matchday = insert("matchdays", "competition_id, number", competition + ", 1");
+    jdbc.update(
+        "INSERT INTO matches (matchday_id, home_team_id, away_team_id, starts_at, created_at,"
+            + " updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP(6) + INTERVAL 14 DAY,"
+            + " UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+        matchday,
+        teamId,
+        rival);
+    return jdbc.queryForObject("SELECT MAX(id) FROM matches", Long.class);
+  }
+
+  private void callUp(long matchId, long teamId, long personId, String response, String comment) {
+    jdbc.update(
+        "INSERT INTO call_ups (match_id, team_id, person_id, response, comment, respond_by,"
+            + " created_at, updated_at) VALUES (?, ?, ?, ?, ?, UTC_TIMESTAMP(6) + INTERVAL 10 DAY,"
+            + " UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+        matchId,
+        teamId,
+        personId,
+        response,
+        comment);
+  }
+
+  /** Un entrenamiento suelto de hace unos días, con la lista pasada. */
+  private long session(long teamId, long venueId, int daysAgo) {
+    var start = Instant.now().minus(daysAgo, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
+    jdbc.update(
+        "INSERT INTO training_sessions (team_id, venue_id, starts_at, duration_minutes, cancelled,"
+            + " attendance_taken_at, created_at, updated_at) VALUES (?, ?, ?, 90, FALSE,"
+            + " UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+        teamId,
+        venueId,
+        Timestamp.from(start));
+    return jdbc.queryForObject("SELECT MAX(id) FROM training_sessions", Long.class);
+  }
+
+  private void attendance(long sessionId, long personId, boolean present, String reason) {
+    jdbc.update(
+        "INSERT INTO attendances (session_id, person_id, present, absence_reason, created_at,"
+            + " updated_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+        sessionId,
+        personId,
+        present,
+        reason);
   }
 
   private void membership(long teamId, long personId, String type, Integer shirtNumber) {
