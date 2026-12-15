@@ -1,5 +1,6 @@
 package com.loschicharros.api.trainings;
 
+import com.loschicharros.api.callups.CallUpResponseValue;
 import com.loschicharros.api.common.error.ConflictException;
 import com.loschicharros.api.common.error.InvalidFieldException;
 import com.loschicharros.api.common.error.ResourceNotFoundException;
@@ -11,7 +12,10 @@ import com.loschicharros.api.teams.MembershipType;
 import com.loschicharros.api.teams.TeamMembership;
 import com.loschicharros.api.trainings.dto.AttendanceEntry;
 import com.loschicharros.api.trainings.dto.AttendanceEntryRequest;
+import com.loschicharros.api.trainings.dto.AttendanceRate;
 import com.loschicharros.api.trainings.dto.AttendanceSheet;
+import com.loschicharros.api.trainings.dto.PlayerStats;
+import com.loschicharros.api.trainings.dto.TeamStats;
 import com.loschicharros.api.trainings.dto.TrainingSessionResponse;
 import java.time.Clock;
 import java.util.HashMap;
@@ -24,11 +28,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Pase de lista de los entrenamientos (H49). El entrenador del equipo, la coordinación o la
- * administración marcan quién de la plantilla vino y, si faltó, un motivo opcional. Se pasa desde
- * el día del entrenamiento (hora de Canarias) y se puede corregir después; un entrenamiento
- * cancelado no tiene lista. Quien no está en la lista (entró en la plantilla después) no tiene fila
- * y no cuenta para la asistencia.
+ * Pase de lista de los entrenamientos (H49) y estadísticas de asistencia (H50). El entrenador del
+ * equipo, la coordinación o la administración marcan quién de la plantilla vino y, si faltó, un
+ * motivo opcional. Se pasa desde el día del entrenamiento (hora de Canarias) y se puede corregir
+ * después; un entrenamiento cancelado no tiene lista. Quien no está en la lista (entró en la
+ * plantilla después) no tiene fila y no cuenta para la asistencia. El porcentaje sale de las filas
+ * de los entrenamientos no cancelados: los cancelados después de pasar lista tampoco cuentan.
  */
 @Service
 @Transactional(readOnly = true)
@@ -41,23 +46,69 @@ public class AttendanceService {
   private final TrainingSessionRepository sessions;
   private final AttendanceRepository attendances;
   private final Coaching coaching;
+  private final TrainingService trainings;
   private final Clock clock;
 
   @Autowired
   AttendanceService(
-      TrainingSessionRepository sessions, AttendanceRepository attendances, Coaching coaching) {
-    this(sessions, attendances, coaching, Clock.systemUTC());
+      TrainingSessionRepository sessions,
+      AttendanceRepository attendances,
+      Coaching coaching,
+      TrainingService trainings) {
+    this(sessions, attendances, coaching, trainings, Clock.systemUTC());
   }
 
   AttendanceService(
       TrainingSessionRepository sessions,
       AttendanceRepository attendances,
       Coaching coaching,
+      TrainingService trainings,
       Clock clock) {
     this.sessions = sessions;
     this.attendances = attendances;
     this.coaching = coaching;
+    this.trainings = trainings;
     this.clock = clock;
+  }
+
+  /**
+   * Asistencia de cada jugador de la plantilla actual, por dorsal, y la del equipo, con las
+   * convocatorias que cada uno tiene con este equipo y cuántas aceptó (H50).
+   *
+   * @throws ResourceNotFoundException si el equipo no existe o no es del club
+   * @throws org.springframework.security.access.AccessDeniedException si es entrenador y no lo
+   *     entrena
+   */
+  public TeamStats teamStats(Long teamId) {
+    trainings.clubTeam(teamId);
+    var attendance =
+        attendances.attendanceByPerson(teamId).stream()
+            .collect(Collectors.toMap(AttendanceTally::personId, Function.identity()));
+    var callUps =
+        attendances.callUpsByPerson(teamId, CallUpResponseValue.ATTENDING).stream()
+            .collect(Collectors.toMap(AttendanceTally::personId, Function.identity()));
+    var none = new AttendanceTally(null, 0L, 0L);
+    var players =
+        attendances.findPlayers(teamId, MembershipType.PLAYER).stream()
+            .map(membership -> {
+              var id = membership.getPerson().getId();
+              var rate = attendance.getOrDefault(id, none);
+              var calls = callUps.getOrDefault(id, none);
+              return new PlayerStats(
+                  PublicPerson.from(membership.getPerson()),
+                  membership.getShirtNumber(),
+                  AttendanceRate.of(rate.total(), rate.yes()),
+                  calls.total(),
+                  calls.yes());
+            })
+            .toList();
+    var counted = attendance.values().stream().mapToLong(AttendanceTally::total).sum();
+    var attended = attendance.values().stream().mapToLong(AttendanceTally::yes).sum();
+    return new TeamStats(
+        teamId,
+        attendances.countTakenSessions(teamId),
+        AttendanceRate.of(counted, attended),
+        players);
   }
 
   /**

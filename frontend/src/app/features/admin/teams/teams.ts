@@ -13,6 +13,7 @@ import { applyProblem, errorMessage } from '../../../shared/admin/problem';
 import { ConfigurationApi } from '../configuration/configuration.api';
 import { categoryName, Category, Season } from '../../configuration/configuration.models';
 import { Roster } from './roster/roster';
+import { TeamAttendance } from '../../../shared/training/team-attendance/team-attendance';
 import { WeeklySchedule } from '../../../shared/training/training-schedule';
 import { TeamsApi } from './teams.api';
 import { TeamRequest, TeamSummary } from '../../teams/teams.models';
@@ -23,7 +24,7 @@ import { TeamRequest, TeamSummary } from '../../teams/teams.models';
  */
 @Component({
   selector: 'cv-teams',
-  imports: [ReactiveFormsModule, Roster, ImagePicker, WeeklySchedule],
+  imports: [ReactiveFormsModule, Roster, ImagePicker, WeeklySchedule, TeamAttendance],
   templateUrl: './teams.html',
   styleUrls: ['../../../shared/admin/crud-panel.scss', './teams.scss'],
 })

@@ -246,7 +246,7 @@ public class TrainingService {
   }
 
   /** Equipo del club de la ruta, si quien llama lo entrena o es de la coordinación o admin. */
-  private Team clubTeam(Long teamId) {
+  Team clubTeam(Long teamId) {
     var team = entityManager.find(Team.class, teamId);
     if (team == null) {
       throw new ResourceNotFoundException(TEAM, teamId);

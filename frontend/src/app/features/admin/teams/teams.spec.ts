@@ -139,6 +139,12 @@ describe('Teams', () => {
     http.expectOne('/api/v1/teams/5/training-schedules').flush([]);
     http.expectOne('/api/v1/venues').flush([]);
     http.expectOne((r) => r.url === '/api/v1/teams/5/trainings').flush([]);
+    http.expectOne('/api/v1/teams/5/stats').flush({
+      teamId: 5,
+      sessions: 0,
+      attendance: { counted: 0, attended: 0, rate: null },
+      players: [],
+    });
     await fixture.whenStable();
 
     expect(page.querySelector('#trainings-title')?.textContent).toContain(

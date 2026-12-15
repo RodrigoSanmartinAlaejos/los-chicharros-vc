@@ -1,0 +1,112 @@
+// Asistencia del equipo (wireframe 28).
+:host {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+
+.state,
+.attendance__note,
+.attendance__help {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.attendance__help {
+  font-size: var(--font-size-small);
+}
+
+.attendance__team,
+.attendance__list {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.attendance__team {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+
+.attendance__head {
+  display: flex;
+  gap: var(--space-3);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.attendance__label {
+  font-weight: 600;
+}
+
+.attendance__total {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.attendance__rate {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.attendance__bar {
+  overflow: hidden;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-border);
+
+  span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--color-primary);
+  }
+}
+
+.attendance__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.attendance__player {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.attendance__shirt {
+  font-weight: 700;
+  text-align: center;
+}
+
+.attendance__body {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.attendance__name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.attendance__badge {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-control);
+  color: var(--color-warning);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+}
+
+.attendance__player--low .attendance__bar span {
+  background: var(--color-warning);
+}

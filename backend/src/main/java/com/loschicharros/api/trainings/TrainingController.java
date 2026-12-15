@@ -3,6 +3,7 @@ package com.loschicharros.api.trainings;
 import com.loschicharros.api.security.Roles;
 import com.loschicharros.api.trainings.dto.AttendanceEntryRequest;
 import com.loschicharros.api.trainings.dto.AttendanceSheet;
+import com.loschicharros.api.trainings.dto.TeamStats;
 import com.loschicharros.api.trainings.dto.TrainingScheduleRequest;
 import com.loschicharros.api.trainings.dto.TrainingScheduleResponse;
 import com.loschicharros.api.trainings.dto.TrainingSessionPatchRequest;
@@ -201,5 +202,19 @@ class TrainingController {
   AttendanceSheet takeAttendance(
       @PathVariable Long id, @RequestBody List<AttendanceEntryRequest> request) {
     return attendance.take(id, request);
+  }
+
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
+  @Operation(
+      summary = "Estadísticas de asistencia de un equipo",
+      description =
+          "Porcentaje de cada jugador y del equipo, y sus convocatorias aceptadas (H50, RNF-49).")
+  @ApiResponse(responseCode = "200", description = "OK")
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @ApiResponse(responseCode = "404", ref = NOT_FOUND)
+  @GetMapping("/teams/{id}/stats")
+  TeamStats stats(@PathVariable Long id) {
+    return attendance.teamStats(id);
   }
 }

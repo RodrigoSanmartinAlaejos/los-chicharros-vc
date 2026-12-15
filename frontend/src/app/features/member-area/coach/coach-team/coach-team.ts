@@ -18,6 +18,7 @@ import { MatchItem } from '../../../matches/match-item/match-item';
 import { SetResultForm } from '../../../../shared/set-result/set-result-form';
 import { CallUpForm } from '../../../../shared/call-up/call-up-form';
 import { CallUpResponses } from '../../../../shared/call-up/call-up-responses';
+import { TeamAttendance } from '../../../../shared/training/team-attendance/team-attendance';
 import { WeeklySchedule } from '../../../../shared/training/training-schedule';
 import { CallUpSheet } from '../../../../shared/call-up/call-up.models';
 import { PublicMatchesApi } from '../../../matches/matches.api';
@@ -32,7 +33,7 @@ import { AnnouncementList } from '../../../../shared/announcements/announcement-
 import { Announcement, AnnouncementsApi } from '../../../../shared/announcements/announcements.api';
 import { CoachApi, PrivateRosterEntry } from '../coach.api';
 
-type Tab = 'roster' | 'announcements' | 'matches' | 'trainings';
+type Tab = 'roster' | 'matches' | 'trainings' | 'attendance' | 'announcements';
 
 /** Mis avisos que se piden para quedarse con los de este equipo. */
 const MY_ANNOUNCEMENTS = 100;
@@ -48,9 +49,10 @@ const LAST_RESULTS = 3;
 
 const TABS: readonly { id: Tab; label: string }[] = [
   { id: 'roster', label: 'Plantilla' },
-  { id: 'announcements', label: 'Avisos' },
   { id: 'matches', label: 'Partidos' },
   { id: 'trainings', label: 'Entrenamientos' },
+  { id: 'attendance', label: 'Asistencia' },
+  { id: 'announcements', label: 'Avisos' },
 ];
 
 /** Cómo llamar a alguien de la plantilla: su teléfono o los de sus tutores. */
@@ -107,6 +109,7 @@ function telLink(phone: string): string {
     CallUpForm,
     CallUpResponses,
     WeeklySchedule,
+    TeamAttendance,
     AnnouncementForm,
     AnnouncementList,
   ],
