@@ -5088,15 +5088,20 @@ components:
       type: object
       required:
       - teamId
+      - sessions
       - attendance
       - players
       properties:
         teamId:
           type: integer
           format: int64
+        sessions:
+          type: integer
+          description: Entrenamientos no cancelados con lista pasada (H50)
         attendance:
           $ref: '#/components/schemas/AttendanceRate'
         players:
+          description: La plantilla actual, por dorsal
           type: array
           items:
             $ref: '#/components/schemas/PlayerStats'

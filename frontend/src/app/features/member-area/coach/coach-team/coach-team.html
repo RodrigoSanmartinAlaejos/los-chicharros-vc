@@ -411,6 +411,11 @@
             />
           </section>
         }
+        @case ('attendance') {
+          <section id="panel-attendance" role="tabpanel" aria-labelledby="tab-attendance">
+            <cv-team-attendance [teamId]="teamId()" />
+          </section>
+        }
       }
     }
   }

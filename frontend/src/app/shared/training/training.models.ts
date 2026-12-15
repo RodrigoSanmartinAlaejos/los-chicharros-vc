@@ -81,3 +81,29 @@ export interface AttendanceEntryRequest {
   present: boolean;
   absenceReason: string | null;
 }
+
+/** Asistencia a entrenamientos no cancelados con lista pasada (H50, H51). */
+export interface AttendanceRate {
+  counted: number;
+  attended: number;
+  /** De 0 a 1; `null` si aún no cuenta ninguno. */
+  rate: number | null;
+}
+
+/** Asistencia y convocatorias de un jugador de la plantilla (H50). */
+export interface PlayerStats {
+  person: PublicPerson;
+  shirtNumber: number | null;
+  attendance: AttendanceRate;
+  callUps: number;
+  callUpsAccepted: number;
+}
+
+/** Estadísticas de asistencia de un equipo (H50). */
+export interface TeamStats {
+  teamId: number;
+  /** Entrenamientos no cancelados con lista pasada. */
+  sessions: number;
+  attendance: AttendanceRate;
+  players: PlayerStats[];
+}

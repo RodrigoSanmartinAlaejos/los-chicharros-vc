@@ -26,7 +26,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-/** Pasar lista en un entrenamiento (issue #292, H49). */
+/** Pasar lista en un entrenamiento (issue #292, H49) y estadísticas de asistencia (#293, H50). */
 class AttendanceIT extends AbstractIntegrationTest {
 
   private static final String TRAININGS = "/api/v1/trainings/";
@@ -44,6 +44,7 @@ class AttendanceIT extends AbstractIntegrationTest {
   private long nerea;
   private long irene;
   private long outsider;
+  private long matchday;
 
   @BeforeEach
   void createTeamPlayersAndCoaches() throws Exception {
@@ -194,6 +195,100 @@ class AttendanceIT extends AbstractIntegrationTest {
     mockMvc
         .perform(as(coordination, get(TRAININGS + "999999/attendance")))
         .andExpect(status().isNotFound());
+  }
+
+  @Test
+  void shouldCountSeventyPercentAndLeaveCancelledTrainingsOut() throws Exception {
+    // Dado: 10 entrenamientos con lista; Lucía viene a 7, Nerea a todos, Irene a ninguno con fila
+    for (var day = 10; day >= 1; day--) {
+      var session = session(today.minusDays(day), false);
+      take(
+              coach,
+              session,
+              "[%s,%s]".formatted(entry(lucia, day > 3, null), entry(nerea, true, null)))
+          .andExpect(status().isOk());
+    }
+    // y uno más con lista que luego se cancela: no cuenta
+    var cancelled = session(today, false);
+    take(coach, cancelled, "[%s]".formatted(entry(lucia, false, null))).andExpect(status().isOk());
+    jdbc.update("UPDATE training_sessions SET cancelled = TRUE WHERE id = ?", cancelled);
+    callUp(lucia, "ATTENDING");
+    callUp(lucia, "NOT_ATTENDING");
+    callUp(nerea, "PENDING");
+
+    mockMvc
+        .perform(as(coach, get("/api/v1/teams/" + team + "/stats")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.teamId").value(team))
+        .andExpect(jsonPath("$.sessions").value(10))
+        .andExpect(jsonPath("$.attendance.counted").value(20))
+        .andExpect(jsonPath("$.attendance.attended").value(17))
+        .andExpect(jsonPath("$.attendance.rate").value(0.85))
+        .andExpect(jsonPath("$.players.length()").value(3))
+        .andExpect(jsonPath("$.players[0].shirtNumber").value(1))
+        .andExpect(jsonPath("$.players[0].attendance.counted").value(10))
+        .andExpect(jsonPath("$.players[0].attendance.attended").value(7))
+        .andExpect(jsonPath("$.players[0].attendance.rate").value(0.7))
+        .andExpect(jsonPath("$.players[0].callUps").value(2))
+        .andExpect(jsonPath("$.players[0].callUpsAccepted").value(1))
+        .andExpect(jsonPath("$.players[1].attendance.rate").value(1.0))
+        .andExpect(jsonPath("$.players[1].callUps").value(1))
+        .andExpect(jsonPath("$.players[1].callUpsAccepted").value(0))
+        .andExpect(jsonPath("$.players[2].attendance.counted").value(0))
+        .andExpect(jsonPath("$.players[2].attendance.rate").isEmpty());
+  }
+
+  @Test
+  void shouldShowTheStatsOnlyToTheCoachOfTheTeamAndTheManagers() throws Exception {
+    var stats = "/api/v1/teams/" + team + "/stats";
+    var treasurer =
+        authTokens.bearer(
+            authTokens.createUser("tesoreria@correo.example", null, true, Role.TREASURER),
+            List.of("TREASURER"));
+    var coordination =
+        authTokens.bearer(
+            authTokens.createUser("coordinacion@correo.example", null, true, Role.COORDINATOR),
+            List.of("COORDINATOR"));
+
+    mockMvc.perform(as(treasurer, get(stats))).andExpect(status().isForbidden());
+    mockMvc.perform(as(otherCoach, get(stats))).andExpect(status().isForbidden());
+    mockMvc
+        .perform(as(coordination, get(stats)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.sessions").value(0))
+        .andExpect(jsonPath("$.attendance.rate").isEmpty());
+    mockMvc
+        .perform(as(coordination, get("/api/v1/teams/999999/stats")))
+        .andExpect(status().isNotFound());
+  }
+
+  /** Una convocatoria con este equipo a un partido nuevo, con esa respuesta. */
+  private void callUp(long person, String response) {
+    if (matchday == 0) {
+      jdbc.update(
+          "INSERT INTO competitions (season_id, category_id, name, created_at, updated_at)"
+              + " SELECT ?, category_id, 'Liga Insular', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6)"
+              + " FROM teams WHERE id = ?",
+          season,
+          team);
+      jdbc.update(
+          "INSERT INTO matchdays (competition_id, number, created_at, updated_at)"
+              + " SELECT MAX(id), 1, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6) FROM competitions");
+      matchday = jdbc.queryForObject("SELECT MAX(id) FROM matchdays", Long.class);
+    }
+    jdbc.update(
+        "INSERT INTO matches (matchday_id, home_team_id, away_team_id, starts_at, created_at,"
+            + " updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+        matchday,
+        team,
+        otherTeam);
+    jdbc.update(
+        "INSERT INTO call_ups (match_id, team_id, person_id, response, respond_by, created_at,"
+            + " updated_at) SELECT MAX(id), ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6),"
+            + " UTC_TIMESTAMP(6) FROM matches",
+        team,
+        person,
+        response);
   }
 
   private ResultActions take(String token, long session, String body) throws Exception {

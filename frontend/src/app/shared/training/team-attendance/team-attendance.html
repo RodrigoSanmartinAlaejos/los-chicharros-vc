@@ -1,0 +1,78 @@
+@switch (status()) {
+  @case ('loading') {
+    <p class="state">Cargando la asistencia…</p>
+  }
+  @case ('error') {
+    <p class="state">
+      No se ha podido cargar la asistencia.
+      <button type="button" class="link-button" (click)="reload()">Reintentar</button>
+    </p>
+  }
+  @case ('ready') {
+    @if (stats(); as team) {
+      <div class="attendance__team">
+        <div class="attendance__head">
+          <span class="attendance__label">Equipo</span>
+          <span class="attendance__total">{{ percent(team.attendance) }}</span>
+        </div>
+        <div
+          class="attendance__bar"
+          role="img"
+          [attr.aria-label]="'Asistencia del equipo: ' + percent(team.attendance)"
+        >
+          <span [style.width.%]="width(team.attendance)"></span>
+        </div>
+        <p class="attendance__note">{{ sessionsText() }}</p>
+      </div>
+
+      @if (team.players.length === 0) {
+        <p class="state">La plantilla no tiene jugadores.</p>
+      } @else {
+        <ul class="attendance__list">
+          @for (player of team.players; track player.person.id) {
+            <li
+              class="attendance__player"
+              [class.attendance__player--low]="isLow(player.attendance)"
+            >
+              <span class="attendance__shirt" aria-hidden="true">{{
+                player.shirtNumber ?? '–'
+              }}</span>
+              <div class="attendance__body">
+                <div class="attendance__head">
+                  <span class="attendance__name">
+                    {{ player.person.displayName }}
+                    @if (isLow(player.attendance)) {
+                      <span class="attendance__badge">Baja asistencia</span>
+                    }
+                  </span>
+                  <span class="attendance__rate">{{ percent(player.attendance) }}</span>
+                </div>
+                <div
+                  class="attendance__bar"
+                  role="img"
+                  [attr.aria-label]="
+                    player.person.displayName +
+                    ': ' +
+                    player.attendance.attended +
+                    ' de ' +
+                    player.attendance.counted +
+                    ' entrenamientos'
+                  "
+                >
+                  <span [style.width.%]="width(player.attendance)"></span>
+                </div>
+                <p class="attendance__note">
+                  Convocatorias aceptadas: {{ player.callUpsAccepted }} de {{ player.callUps }}
+                </p>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+      <p class="attendance__help">
+        Por debajo del 70 % se marca en ámbar. Son datos privados: los ven el cuerpo técnico, la
+        coordinación y la administración.
+      </p>
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import {
   AttendanceEntryRequest,
   AttendanceSheet,
+  TeamStats,
   TrainingSchedule,
   TrainingScheduleRequest,
   TrainingSession,
@@ -12,7 +13,7 @@ import {
 } from './training.models';
 
 /**
- * Horario semanal, entrenamientos y pase de lista de un equipo (H47, H48, H49). Los usan el entrenador en su área y la
+ * Horario semanal, entrenamientos, pase de lista y asistencia de un equipo (H47-H50). Los usan el entrenador en su área y la
  * coordinación y la administración en el panel; la API comprueba quién puede.
  */
 @Injectable({ providedIn: 'root' })
@@ -64,5 +65,10 @@ export class TrainingApi {
     entries: AttendanceEntryRequest[],
   ): Observable<AttendanceSheet> {
     return this.http.put<AttendanceSheet>(`/api/v1/trainings/${sessionId}/attendance`, entries);
+  }
+
+  /** Asistencia de cada jugador y del equipo, con sus convocatorias aceptadas (H50). */
+  stats(teamId: number): Observable<TeamStats> {
+    return this.http.get<TeamStats>(`/api/v1/teams/${teamId}/stats`);
   }
 }

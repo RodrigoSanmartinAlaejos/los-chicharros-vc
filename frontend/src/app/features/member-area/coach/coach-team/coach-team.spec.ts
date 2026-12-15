@@ -210,7 +210,7 @@ describe('CoachTeam', () => {
     root: HTMLElement,
     data: { upcoming?: Match[]; pending?: Match[]; results?: Match[] },
   ) {
-    root.querySelectorAll<HTMLButtonElement>('[role="tab"]')[2].click();
+    root.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
     await harness.fixture.whenStable();
     const requests = http.match((r) => r.url === '/api/v1/matches');
     expect(requests).toHaveLength(3);
@@ -236,13 +236,14 @@ describe('CoachTeam', () => {
     const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
     expect(Array.from(tabs).map((t) => text(t))).toEqual([
       'Plantilla',
-      'Avisos',
       'Partidos',
       'Entrenamientos',
+      'Asistencia',
+      'Avisos',
     ]);
     await openMatches(harness, root, {});
 
-    expect(tabs[2].getAttribute('aria-selected')).toBe('true');
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
     expect(text(root.querySelector('#panel-matches .state'))).toBe(
       'No hay partidos programados por ahora.',
     );
@@ -340,7 +341,7 @@ describe('CoachTeam', () => {
   it('publica al equipo o a una persona de él y enseña solo sus avisos (H34)', async () => {
     const { harness, page } = await render();
 
-    page.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
+    page.querySelectorAll<HTMLButtonElement>('[role="tab"]')[4].click();
     await harness.fixture.whenStable();
     const mine = (id: number, teamId: number | null, recipientId: number | null) => ({
       id,
@@ -383,7 +384,7 @@ describe('CoachTeam', () => {
   it('enseña el horario semanal en «Entrenamientos» (H47)', async () => {
     const { harness, page } = await render();
 
-    page.querySelectorAll<HTMLButtonElement>('[role="tab"]')[3].click();
+    page.querySelectorAll<HTMLButtonElement>('[role="tab"]')[2].click();
     harness.detectChanges();
     await harness.fixture.whenStable();
     http.expectOne('/api/v1/teams/41/training-schedules').flush([]);
