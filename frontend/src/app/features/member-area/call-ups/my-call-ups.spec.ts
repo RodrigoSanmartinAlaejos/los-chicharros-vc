@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { TeamSummary } from '../../teams/teams.models';
-import { MyCallUp } from '../me.api';
+import { MyAttendance, MyCallUp, MyTraining } from '../me.api';
 import { MyCallUps } from './my-call-ups';
 
 const OWN: TeamSummary = {
@@ -54,7 +54,11 @@ function callUp(id: number, overrides: Partial<MyCallUp> = {}): MyCallUp {
 describe('MyCallUps', () => {
   let http: HttpTestingController;
 
-  async function render(list: MyCallUp[]) {
+  async function render(
+    list: MyCallUp[],
+    trainings: MyTraining[] = [],
+    attendance: MyAttendance[] = [],
+  ) {
     TestBed.configureTestingModule({
       imports: [MyCallUps],
       providers: [provideHttpClient(), provideHttpClientTesting()],
@@ -64,6 +68,9 @@ describe('MyCallUps', () => {
     const request = http.expectOne((r) => r.url === '/api/v1/me/call-ups');
     expect(request.request.params.get('status')).toBe('upcoming');
     request.flush(list);
+    await fixture.whenStable();
+    http.expectOne((r) => r.url === '/api/v1/me/trainings').flush(trainings);
+    http.expectOne('/api/v1/me/attendance').flush(attendance);
     await fixture.whenStable();
     return { fixture, page: fixture.nativeElement as HTMLElement };
   }
@@ -177,5 +184,86 @@ describe('MyCallUps', () => {
     const { page } = await render([]);
 
     expect(page.textContent).toContain('No tienes convocatorias próximas.');
+  });
+
+  it('trae también las convocatorias pasadas con «Ver las pasadas» (H51)', async () => {
+    const { fixture, page } = await render([callUp(1)]);
+
+    const past = Array.from(page.querySelectorAll('button')).find(
+      (one) => one.textContent?.trim() === 'Ver las pasadas',
+    ) as HTMLButtonElement;
+    past.click();
+    const request = http.expectOne((r) => r.url === '/api/v1/me/call-ups');
+    expect(request.request.params.get('status')).toBe('all');
+    request.flush([callUp(1), callUp(3, { open: false, response: 'NOT_ATTENDING', mine: false })]);
+    await fixture.whenStable();
+
+    expect(cards(page)).toHaveLength(2);
+    expect(cards(page)[1].textContent).toContain('Plazo cerrado · No asiste');
+    expect(past.textContent?.trim()).toBe('Ver solo las próximas');
+    expect(past.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('enseña mis próximos entrenamientos y la asistencia mía y de mi menor (H51)', async () => {
+    const SENIOR: TeamSummary = {
+      ...OWN,
+      id: 7,
+      category: { id: 9, name: 'Sénior', gender: 'FEMALE', sortOrder: 9 },
+    };
+    const me = { id: 4, displayName: 'Rosa R.', photoUrl: null };
+    const lucia = { id: 9, displayName: 'Lucía M.', photoUrl: null };
+    const session = (id: number, startsAt: string, cancelled = false) => ({
+      id,
+      teamId: 5,
+      scheduleId: 1,
+      startsAt,
+      durationMinutes: 90,
+      venue: {
+        id: 1,
+        name: 'Pabellón del Puerto',
+        address: '',
+        latitude: null,
+        longitude: null,
+      },
+      cancelled,
+      fromSchedule: true,
+      attendanceTaken: false,
+    });
+    const { page } = await render(
+      [],
+      [
+        { session: session(1, '2027-01-12T18:00:00Z'), team: OWN, people: [lucia] },
+        { session: session(2, '2027-01-13T20:00:00Z'), team: SENIOR, people: [me] },
+        { session: session(3, '2027-01-14T18:00:00Z', true), team: OWN, people: [lucia] },
+      ],
+      [
+        {
+          person: me,
+          mine: true,
+          team: SENIOR,
+          attendance: { counted: 18, attended: 13, rate: 13 / 18 },
+        },
+        {
+          person: lucia,
+          mine: false,
+          team: OWN,
+          attendance: { counted: 20, attended: 17, rate: 0.85 },
+        },
+      ],
+    );
+
+    const trainings = Array.from(page.querySelectorAll('.training'));
+    expect(trainings[0].textContent).toContain('Mar 12 ene · 18:00–19:30');
+    expect(trainings[0].textContent).toContain('Cadete femenina (Lucía) · Pabellón del Puerto');
+    expect(trainings[1].textContent).toContain('Sénior femenina (tú)');
+    expect(trainings[2].classList).toContain('training--cancelled');
+    expect(trainings[2].textContent).toContain('Cancelado');
+
+    const rows = Array.from(page.querySelectorAll('.attendance__row'));
+    expect(rows[0].textContent).toContain('Tú · Sénior femenina');
+    expect(rows[0].textContent).toContain('72 %');
+    expect(rows[1].textContent).toContain('Lucía · Cadete femenina');
+    expect(rows[1].textContent).toContain('17 de 20 entrenamientos con lista pasada');
+    expect(page.textContent).toContain('Solo lo ves tú.');
   });
 });

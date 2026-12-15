@@ -12,7 +12,13 @@
     }
     @case ('ready') {
       @if (callUps().length === 0) {
-        <p class="state">No tienes convocatorias próximas.</p>
+        <p class="state">
+          {{
+            showPast()
+              ? 'No tienes convocatorias esta temporada.'
+              : 'No tienes convocatorias próximas.'
+          }}
+        </p>
       } @else {
         <ul class="call-ups__list">
           @for (callUp of callUps(); track callUp.id) {
@@ -89,9 +95,19 @@
           }
         </ul>
       }
+      <button
+        type="button"
+        class="link-button call-ups__past"
+        [attr.aria-pressed]="showPast()"
+        (click)="togglePast()"
+      >
+        {{ showPast() ? 'Ver solo las próximas' : 'Ver las pasadas' }}
+      </button>
     }
     @default {
       <p class="state">Cargando tus convocatorias…</p>
     }
   }
 </section>
+
+<cv-my-trainings />
