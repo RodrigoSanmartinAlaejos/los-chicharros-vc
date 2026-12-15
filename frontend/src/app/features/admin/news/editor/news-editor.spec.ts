@@ -213,7 +213,10 @@ describe('NewsEditor', () => {
   });
 
   it('quita la imagen y avisa abajo, y el aviso se va solo', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    // Desde jsdom 31.2 (#325), con el reloj quieto el primer whenStable() no termina: espera a un
+    // temporizador falso que nadie avanza. Con shouldAdvanceTime el reloj falso avanza con el real
+    // y además a saltos con advanceTimersByTime (como en call-up-form.spec.ts)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
     try {
       const { fixture, page } = await render('7', { ...DRAFT, imageUrl: '/api/images/news/x.png' });
 
