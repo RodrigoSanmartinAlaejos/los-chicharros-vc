@@ -8,6 +8,7 @@ import { Page } from '../../shared/page';
 import { Person, Relationship } from '../admin/people/people.models';
 import { DeletionRequest } from '../admin/users/users.models';
 import { Match } from '../matches/matches.models';
+import { AttendanceRate, TrainingSession } from '../../shared/training/training.models';
 import { MembershipType, PublicPerson, TeamSummary } from '../teams/teams.models';
 
 /** Mi cuenta (contrato OpenAPI, `MeResponse`). */
@@ -19,6 +20,22 @@ export interface Me {
   person: Person | null;
   /** Cuándo pedí el borrado de mis datos, si la petición sigue pendiente (H37). */
   deletionRequestedAt: string | null;
+}
+
+/** Un próximo entrenamiento mío o de mis menores (`MyTraining`, H51). */
+export interface MyTraining {
+  session: TrainingSession;
+  team: TeamSummary;
+  /** Quién entrena en esa sesión: yo o mis menores. */
+  people: PublicPerson[];
+}
+
+/** Mi asistencia o la de un menor en un equipo (`MyAttendance`, H51). */
+export interface MyAttendance {
+  person: PublicPerson;
+  mine: boolean;
+  team: TeamSummary;
+  attendance: AttendanceRate;
 }
 
 /** Lo que cada uno cambia de su persona (`MeUpdateRequest`). */
@@ -128,6 +145,16 @@ export class MeApi {
   /** Mis convocatorias y las de mis menores, de la más próxima a la más lejana (H45). */
   callUps(status: MyCallUpStatus = 'upcoming'): Observable<MyCallUp[]> {
     return this.http.get<MyCallUp[]>(`${URL}/call-ups`, { params: { status } });
+  }
+
+  /** Mis próximos entrenamientos y los de mis menores, desde hoy (H51). */
+  trainings(limit = 10): Observable<MyTraining[]> {
+    return this.http.get<MyTraining[]>(`${URL}/trainings`, { params: { limit } });
+  }
+
+  /** Mi asistencia y la de mis menores en cada equipo; nunca la de otros (H51). */
+  attendance(): Observable<MyAttendance[]> {
+    return this.http.get<MyAttendance[]>(`${URL}/attendance`);
   }
 
   /** Responde a una convocatoria o cambia la respuesta, hasta la fecha límite (H45). */

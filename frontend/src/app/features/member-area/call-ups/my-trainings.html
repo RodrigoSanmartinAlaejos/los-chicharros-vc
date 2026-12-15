@@ -1,0 +1,68 @@
+@switch (status()) {
+  @case ('loading') {
+    <p class="state">Cargando tus entrenamientos…</p>
+  }
+  @case ('error') {
+    <p class="state">
+      No se han podido cargar tus entrenamientos ni tu asistencia.
+      <button type="button" class="link-button" (click)="load()">Reintentar</button>
+    </p>
+  }
+  @case ('ready') {
+    <section aria-labelledby="my-trainings-title">
+      <h2 id="my-trainings-title" class="section-title">Próximos entrenamientos</h2>
+      @if (trainings().length === 0) {
+        <p class="state">No hay entrenamientos próximos.</p>
+      } @else {
+        <ul class="list">
+          @for (training of trainings(); track training.session.id) {
+            <li class="training" [class.training--cancelled]="training.session.cancelled">
+              <div class="training__main">
+                <span class="training__when">{{ when(training) }}</span>
+                <span class="training__where">{{ where(training) }}</span>
+              </div>
+              @if (training.session.cancelled) {
+                <span class="badge badge--warning">Cancelado</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    @if (attendance().length > 0) {
+      <section aria-labelledby="my-attendance-title">
+        <h2 id="my-attendance-title" class="section-title">Asistencia</h2>
+        <div class="attendance">
+          @for (row of attendance(); track row.person.id + '-' + row.team.id) {
+            <div class="attendance__row">
+              <div class="attendance__head">
+                <span>{{ attendanceWho(row) }}</span>
+                <span class="attendance__rate">{{ percent(row.attendance) }}</span>
+              </div>
+              <div
+                class="attendance__bar"
+                role="img"
+                [attr.aria-label]="
+                  attendanceWho(row) +
+                  ': ' +
+                  row.attendance.attended +
+                  ' de ' +
+                  row.attendance.counted +
+                  ' entrenamientos'
+                "
+              >
+                <span [style.width.%]="width(row)"></span>
+              </div>
+              <p class="attendance__note">
+                {{ row.attendance.attended }} de {{ row.attendance.counted }} entrenamientos con
+                lista pasada
+              </p>
+            </div>
+          }
+          <p class="attendance__note">Los cancelados no cuentan. Solo lo ves tú.</p>
+        </div>
+      </section>
+    }
+  }
+}

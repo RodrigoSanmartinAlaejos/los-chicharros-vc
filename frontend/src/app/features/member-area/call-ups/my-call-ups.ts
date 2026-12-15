@@ -6,6 +6,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { formatClubTime, formatClubWeekdayShort } from '../../../shared/club-time';
 import { categoryName } from '../../configuration/configuration.models';
 import { MeApi, MyCallUp } from '../me.api';
+import { MyTrainings } from './my-trainings';
 
 type Answer = 'ATTENDING' | 'NOT_ATTENDING';
 
@@ -39,12 +40,12 @@ export function callUpWho(callUp: MyCallUp): string {
 /**
  * Mis convocatorias (H45, wireframe 25): las mías y las de mis menores, de la más próxima a la más
  * lejana. Se responde «asisto» o «no asisto» con un comentario opcional, y se cambia hasta la fecha
- * límite; después la tarjeta queda cerrada. Los entrenamientos y la asistencia del boceto llegan
- * con H51.
+ * límite; después la tarjeta queda cerrada. Por defecto, las de partidos sin jugar; «Ver las
+ * pasadas» trae también las demás (H51). Debajo, mis próximos entrenamientos y mi asistencia (H51).
  */
 @Component({
   selector: 'cv-my-call-ups',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, MyTrainings],
   templateUrl: './my-call-ups.html',
   styleUrl: './my-call-ups.scss',
 })
@@ -58,6 +59,8 @@ export class MyCallUps {
   protected readonly commentMax = COMMENT_MAX;
 
   protected readonly status = signal<'loading' | 'ready' | 'error'>('loading');
+  /** Si se ven también las convocatorias de partidos ya jugados (H51). */
+  protected readonly showPast = signal(false);
   protected readonly callUps = signal<MyCallUp[]>([]);
   /** Convocatoria que se está respondiendo (o cambiando), con lo elegido. */
   protected readonly editingId = signal<number | null>(null);
@@ -78,7 +81,7 @@ export class MyCallUps {
 
   protected load(): void {
     this.status.set('loading');
-    this.api.callUps('upcoming').subscribe({
+    this.api.callUps(this.showPast() ? 'all' : 'upcoming').subscribe({
       next: (callUps) => {
         this.callUps.set(callUps);
         this.status.set('ready');
@@ -90,6 +93,12 @@ export class MyCallUps {
       },
       error: () => this.status.set('error'),
     });
+  }
+
+  /** Alterna entre solo las próximas y todas, también las pasadas (H51). */
+  protected togglePast(): void {
+    this.showPast.update((show) => !show);
+    this.load();
   }
 
   /** Abre los botones: en una pendiente, sin elegir; al cambiar, con lo que había. */
