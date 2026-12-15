@@ -8,6 +8,7 @@ import com.loschicharros.api.teams.MembershipType;
 import com.loschicharros.api.teams.TeamMembership;
 import com.loschicharros.api.teams.dto.TeamSummary;
 import com.loschicharros.api.trainings.dto.AttendanceRate;
+import com.loschicharros.api.trainings.dto.ExportedAttendance;
 import com.loschicharros.api.trainings.dto.MyAttendance;
 import com.loschicharros.api.trainings.dto.MyTraining;
 import com.loschicharros.api.trainings.dto.TrainingSessionResponse;
@@ -146,6 +147,29 @@ public class MyTrainingService {
             Comparator.comparing((MyAttendance one) -> !one.mine())
                 .thenComparing(one -> one.person().displayName())
                 .thenComparing(one -> one.team().name()))
+        .toList();
+  }
+
+  /**
+   * Toda mi asistencia y la de mis menores, una fila por entrenamiento con la lista pasada, de
+   * todas las temporadas y del más reciente al más antiguo, para la exportación de mis datos (T22,
+   * RNF-20). Con el motivo de cada ausencia; nunca la de otros (RNF-49).
+   */
+  public List<ExportedAttendance> export(long userId) {
+    var me = personOf(userId);
+    if (me == null) {
+      return List.of();
+    }
+    return entityManager
+        .createQuery(
+            "SELECT a FROM Attendance a JOIN FETCH a.person p JOIN FETCH a.session s"
+                + " JOIN FETCH s.team t JOIN FETCH t.category JOIN FETCH t.season"
+                + " WHERE p.id IN :people ORDER BY s.startsAt DESC, p.firstName, p.lastName",
+            Attendance.class)
+        .setParameter("people", people(me))
+        .getResultList()
+        .stream()
+        .map(ExportedAttendance::from)
         .toList();
   }
 

@@ -1,9 +1,11 @@
 package com.loschicharros.api.me;
 
+import com.loschicharros.api.callups.MyCallUpService;
 import com.loschicharros.api.common.error.UnauthorizedException;
 import com.loschicharros.api.me.dto.ExportedMembership;
 import com.loschicharros.api.me.dto.MyDataExport;
 import com.loschicharros.api.teams.TeamMembership;
+import com.loschicharros.api.trainings.MyTrainingService;
 import com.loschicharros.api.users.User;
 import com.loschicharros.api.users.UserRepository;
 import jakarta.persistence.EntityManager;
@@ -22,8 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Exportar mis datos (H36, RNF-20, derecho de acceso): mi cuenta y mi persona, mis pertenencias y
- * las de mis menores de todas las temporadas, mis menores y los avisos que me llegan. Nunca la
- * contraseña, los tokens ni los datos privados de otras personas.
+ * las de mis menores de todas las temporadas, mis menores, los avisos que me llegan y, desde la
+ * fase 3 (T22), las convocatorias y la asistencia mías y de mis menores. Nunca la contraseña, los
+ * tokens ni los datos privados de otras personas.
  */
 @Service
 @Transactional(readOnly = true)
@@ -33,6 +36,8 @@ public class MyDataExportService {
   private final MeService me;
   private final DependantService dependants;
   private final MyAnnouncementsService announcements;
+  private final MyCallUpService callUps;
+  private final MyTrainingService trainings;
   private final EntityManager entityManager;
   private final Clock clock;
 
@@ -42,8 +47,11 @@ public class MyDataExportService {
       MeService me,
       DependantService dependants,
       MyAnnouncementsService announcements,
+      MyCallUpService callUps,
+      MyTrainingService trainings,
       EntityManager entityManager) {
-    this(users, me, dependants, announcements, entityManager, Clock.systemUTC());
+    this(
+        users, me, dependants, announcements, callUps, trainings, entityManager, Clock.systemUTC());
   }
 
   MyDataExportService(
@@ -51,12 +59,16 @@ public class MyDataExportService {
       MeService me,
       DependantService dependants,
       MyAnnouncementsService announcements,
+      MyCallUpService callUps,
+      MyTrainingService trainings,
       EntityManager entityManager,
       Clock clock) {
     this.users = users;
     this.me = me;
     this.dependants = dependants;
     this.announcements = announcements;
+    this.callUps = callUps;
+    this.trainings = trainings;
     this.entityManager = entityManager;
     this.clock = clock;
   }
@@ -77,7 +89,9 @@ public class MyDataExportService {
         account,
         personId == null ? List.of() : memberships(personId),
         dependants.findMine(userId),
-        announcements.mine(userId, PageRequest.of(0, Integer.MAX_VALUE)).content());
+        announcements.mine(userId, PageRequest.of(0, Integer.MAX_VALUE)).content(),
+        callUps.mine(userId, "all"),
+        trainings.export(userId));
   }
 
   /**

@@ -13,10 +13,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.jayway.jsonpath.JsonPath;
 import com.loschicharros.api.support.AbstractIntegrationTest;
 import com.loschicharros.api.support.AuthTokens;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +29,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Pedir y atender el borrado de mis datos (H37, #201, RNF-20): la petición con su plazo de 30 días,
- * la lista del administrador y lo que pasa al atenderla.
+ * la lista del administrador y lo que pasa al atenderla; desde T22 (#309), también con las
+ * convocatorias, la asistencia y el historial de resultados.
  */
 class DeletionRequestIT extends AbstractIntegrationTest {
 
@@ -40,6 +44,7 @@ class DeletionRequestIT extends AbstractIntegrationTest {
   private long ana;
   private long anaUser;
   private long lucia;
+  private long cadete;
   private String anaToken;
   private String admin;
 
@@ -54,7 +59,7 @@ class DeletionRequestIT extends AbstractIntegrationTest {
     var categoryId =
         jdbc.queryForObject(
             "SELECT id FROM categories WHERE name = 'Cadete' AND gender = 'FEMALE'", Long.class);
-    var cadete =
+    cadete =
         insert(
             "teams",
             "season_id, category_id, name, own_club",
@@ -197,6 +202,60 @@ class DeletionRequestIT extends AbstractIntegrationTest {
   }
 
   @Test
+  void shouldEraseTheFreeTextButKeepCallUpsAttendanceAndHistoryForTheTeam() throws Exception {
+    // Dado: Marta juega en el Cadete; Ana respondió por su hija Lucía a la convocatoria
+    var marta = person("Marta", "Pérez Luis", LocalDate.of(1990, 6, 1), null);
+    membership(cadete, marta, "PLAYER");
+    var martaUser =
+        authTokens.createUser("marta@correo.example", AuthTokens.PASSWORD, true, Role.MEMBER);
+    jdbc.update("UPDATE users SET person_id = ? WHERE id = ?", marta, martaUser);
+    var match = match();
+    callUp(match, marta, martaUser, "Llevo el coche");
+    callUp(match, lucia, anaUser, "Contesta su madre");
+    var venue = insert("venues", "name, address", "'Pabellón del Puerto', 'Calle Mayor, 1'");
+    var lastWeek = session(venue, 7);
+    var yesterday = session(venue, 1);
+    attendance(lastWeek, marta, false, "Turno de trabajo");
+    attendance(lastWeek, lucia, true, null);
+    attendance(yesterday, marta, true, null);
+    attendance(yesterday, lucia, false, "Examen");
+    // y Marta puso el resultado de un partido
+    jdbc.update(
+        "INSERT INTO audit_log (entity_type, entity_id, action, new_value, changed_by,"
+            + " changed_at) VALUES ('MATCH', ?, 'RESULT_ENTERED',"
+            + " '{\"status\":\"FINISHED\",\"homeSets\":3,\"awaySets\":1}', ?,"
+            + " UTC_TIMESTAMP(6))",
+        match,
+        martaUser);
+    var statsBefore = stats();
+
+    // Cuando: se atienden las peticiones de Marta y de Ana
+    complete(martaUser);
+    complete(anaUser);
+
+    // Entonces: las filas se quedan, sin el texto libre de las dos
+    assertThat(
+            jdbc.queryForList(
+                "SELECT CONCAT(person_id, ':', COALESCE(comment, '-')) FROM call_ups ORDER BY id",
+                String.class))
+        .as("el comentario que Ana escribió por Lucía es de la convocatoria de Lucía y se queda")
+        .containsExactly(marta + ":-", lucia + ":Contesta su madre");
+    assertThat(
+            jdbc.queryForList(
+                "SELECT CONCAT(person_id, ':', present, ':', COALESCE(absence_reason, '-'))"
+                    + " FROM attendances ORDER BY id",
+                String.class))
+        .containsExactly(marta + ":0:-", lucia + ":1:-", marta + ":1:-", lucia + ":0:Examen");
+    // Las estadísticas del equipo no cambian
+    assertThat(stats()).isEqualTo(statsBefore);
+    // y el historial dice «Persona eliminada»
+    mockMvc
+        .perform(get("/api/v1/admin/audit-log").header(HttpHeaders.AUTHORIZATION, admin))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content[*].changedBy", contains("Persona eliminada")));
+  }
+
+  @Test
   void shouldNotCompleteTheRequestOfTheOnlyActiveAdmin() throws Exception {
     mockMvc
         .perform(post(REQUEST).header(HttpHeaders.AUTHORIZATION, admin))
@@ -210,6 +269,102 @@ class DeletionRequestIT extends AbstractIntegrationTest {
     mockMvc
         .perform(post(ADMIN_LIST + "/999999/complete").header(HttpHeaders.AUTHORIZATION, admin))
         .andExpect(status().isNotFound());
+  }
+
+  /** Crea la petición de la cuenta y la atiende como administrador. */
+  private void complete(long userId) throws Exception {
+    jdbc.update(
+        "INSERT INTO deletion_requests (user_id, requested_at, due_at) VALUES"
+            + " (?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6) + INTERVAL 30 DAY)",
+        userId);
+    var id =
+        jdbc.queryForObject(
+            "SELECT id FROM deletion_requests WHERE user_id = ?", Long.class, userId);
+    mockMvc
+        .perform(post(ADMIN_LIST + "/" + id + "/complete").header(HttpHeaders.AUTHORIZATION, admin))
+        .andExpect(status().isOk());
+  }
+
+  /** Las cifras de asistencia y convocatorias del Cadete, sin los nombres. */
+  private Map<String, Object> stats() throws Exception {
+    var json =
+        mockMvc
+            .perform(
+                get("/api/v1/teams/" + cadete + "/stats").header(HttpHeaders.AUTHORIZATION, admin))
+            .andExpect(status().isOk())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    return Map.of(
+        "sessions", JsonPath.read(json, "$.sessions"),
+        "attendance", JsonPath.read(json, "$.attendance"),
+        "players", JsonPath.read(json, "$.players[*].attendance"),
+        "callUps", JsonPath.read(json, "$.players[*].callUps"),
+        "accepted", JsonPath.read(json, "$.players[*].callUpsAccepted"));
+  }
+
+  /** Un partido del Cadete dentro de dos semanas contra un rival, en una competición nueva. */
+  private long match() {
+    var season =
+        jdbc.queryForObject("SELECT season_id FROM teams WHERE id = ?", Long.class, cadete);
+    var category =
+        jdbc.queryForObject("SELECT category_id FROM teams WHERE id = ?", Long.class, cadete);
+    var rival =
+        insert(
+            "teams",
+            "season_id, category_id, name, own_club",
+            season + ", " + category + ", 'CV Rival', FALSE");
+    var competition =
+        insert(
+            "competitions",
+            "season_id, category_id, name",
+            season + ", " + category + ", 'Liga Insular'");
+    var matchday = insert("matchdays", "competition_id, number", competition + ", 1");
+    jdbc.update(
+        "INSERT INTO matches (matchday_id, home_team_id, away_team_id, starts_at, created_at,"
+            + " updated_at) VALUES (?, ?, ?, UTC_TIMESTAMP(6) + INTERVAL 14 DAY,"
+            + " UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+        matchday,
+        cadete,
+        rival);
+    return jdbc.queryForObject("SELECT MAX(id) FROM matches", Long.class);
+  }
+
+  /** Convocatoria con el Cadete, respondida «asisto» por esa cuenta con un comentario. */
+  private void callUp(long match, long person, long respondedBy, String comment) {
+    jdbc.update(
+        "INSERT INTO call_ups (match_id, team_id, person_id, response, comment, respond_by,"
+            + " responded_at, responded_by, created_at, updated_at) VALUES (?, ?, ?, 'ATTENDING',"
+            + " ?, UTC_TIMESTAMP(6) + INTERVAL 10 DAY, UTC_TIMESTAMP(6), ?, UTC_TIMESTAMP(6),"
+            + " UTC_TIMESTAMP(6))",
+        match,
+        cadete,
+        person,
+        comment,
+        respondedBy);
+  }
+
+  /** Un entrenamiento suelto del Cadete de hace unos días, con la lista pasada. */
+  private long session(long venue, int daysAgo) {
+    var start = Instant.now().minus(daysAgo, ChronoUnit.DAYS).truncatedTo(ChronoUnit.HOURS);
+    jdbc.update(
+        "INSERT INTO training_sessions (team_id, venue_id, starts_at, duration_minutes, cancelled,"
+            + " attendance_taken_at, created_at, updated_at) VALUES (?, ?, ?, 90, FALSE,"
+            + " UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+        cadete,
+        venue,
+        Timestamp.from(start));
+    return jdbc.queryForObject("SELECT MAX(id) FROM training_sessions", Long.class);
+  }
+
+  private void attendance(long session, long person, boolean present, String reason) {
+    jdbc.update(
+        "INSERT INTO attendances (session_id, person_id, present, absence_reason, created_at,"
+            + " updated_at) VALUES (?, ?, ?, ?, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6))",
+        session,
+        person,
+        present,
+        reason);
   }
 
   private void login(String email) throws Exception {
