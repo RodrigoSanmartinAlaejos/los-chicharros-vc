@@ -1,6 +1,6 @@
 # Plan de sprints de la fase 3
 
-Última revisión: 2026-12-14.
+Última revisión: 2026-12-15.
 
 Cómo se reparte el trabajo de la fase 3 (funciones de equipo) en sprints de dos semanas, sin fechas. Es el entregable del paso 12 de la planificación de la fase 3. Las historias están en [historias de la fase 3](../02-requisitos/historias-fase-3.md); las tareas técnicas, que no son historias, se describen [más abajo](#tareas-técnicas) y se crean como issues con la plantilla de tarea técnica. La numeración de los sprints sigue la de la [fase 2](sprints-fase-2.md).
 
@@ -255,6 +255,44 @@ Terminado el 2026-12-14 con 10 de 10 puntos (H46 bajó de 3 a 2 al empezar). Obj
     - El cambio de hora se comprobó en los tests y en la semilla: las 18:00 de Canarias son las 17:00 UTC en verano y las 18:00 en invierno.
     - Tests: de 957 a 1023 en el backend y de 367 a 387 en el frontend; los 14 E2E pasaron en el sandbox antes de H47 y de H48.
 
+### Sprint 22: pase de lista y asistencia
+
+Terminado el 2026-12-15 con 9 de 9 puntos. Objetivo cumplido: se pasa lista en el pabellón y cada uno ve la asistencia que le toca.
+
+- **Demo** (en local con los datos de ejemplo y las cuentas de demo; las tres historias también están en `staging`):
+  - **Pasar lista (H49):** en la pestaña «Entrenamientos», los entrenamientos de hoy tienen «Pasar lista» (o «Corregir lista»), y la sección nueva «Últimos entrenamientos» trae los de las dos últimas semanas con «Lista pasada», «Sin lista» o «Cancelado».
+    - La página (boceto 27) enseña la plantilla por dorsal con «Asistió» y «Ausente», el contador «11 de 12 asistieron» y el botón «Todos asistieron» para empezar. Al marcar «Ausente» sale un motivo opcional con el aviso «No escribas datos médicos» (RNF-49).
+    - Pide marcar a todos antes de guardar. Se pasa desde el día del entrenamiento, en hora de Canarias, y se corrige después; uno cancelado o de otro día no tiene lista.
+    - La coordinación y la administración la abren desde el horario de cada equipo en `/gestion/equipos`. La semilla trae la lista pasada de los entrenamientos ya hechos.
+  - **Estadísticas de asistencia (H50):** pestaña «Asistencia» en el área del entrenador (las pestañas quedan Plantilla, Partidos, Entrenamientos, Asistencia y Avisos, como en el boceto 28) y debajo del horario en el panel.
+    - El porcentaje del equipo y cuántos entrenamientos tienen la lista pasada; por jugador, por dorsal, su porcentaje, una barra y «Convocatorias aceptadas: X de Y».
+    - Por debajo del 70 %, la barra en ámbar y la etiqueta «Baja asistencia». Los cancelados no cuentan, aunque se cancelaran después de pasar lista.
+  - **Mi área (H51):** en la pestaña «Convocatorias» (boceto 25), «Ver las pasadas» trae también las convocatorias de partidos ya jugados.
+    - Debajo, «Próximos entrenamientos» de la persona y de sus menores, con quién entrena («Infantil femenina (Nerea)», «Sénior masculina (tú)») y los cancelados tachados.
+    - Al final, «Asistencia»: el porcentaje de cada uno en cada equipo, con «Solo lo ves tú». Los equipos que se entrenan no salen aquí: están en su pestaña.
+
+  <img src="../assets/demos/sprint-22-pase-de-lista-movil.png" width="320" alt="Demo del sprint 22: pasar lista en el móvil, con 11 de 12 asistieron y una ausencia por viaje familiar">
+  <img src="../assets/demos/sprint-22-lista-guardada-movil.png" width="320" alt="Demo del sprint 22: la lista guardada, que pasa a «Corregir lista»">
+  <img src="../assets/demos/sprint-22-entrenamientos-escritorio.png" width="640" alt="Demo del sprint 22: la pestaña «Entrenamientos» con «Pasar lista» en el entrenamiento de hoy y los últimos entrenamientos con su lista">
+  <img src="../assets/demos/sprint-22-corregir-lista-panel-escritorio.png" width="640" alt="Demo del sprint 22: la coordinación corrige la lista desde el panel">
+  <img src="../assets/demos/sprint-22-asistencia-movil.png" width="320" alt="Demo del sprint 22: la pestaña «Asistencia» del entrenador en el móvil, con el porcentaje del equipo y el de cada jugador">
+  <img src="../assets/demos/sprint-22-asistencia-panel-escritorio.png" width="640" alt="Demo del sprint 22: la asistencia de Cadete femenina en el panel, con una jugadora en «Baja asistencia»">
+  <img src="../assets/demos/sprint-22-mi-area-movil.png" width="320" alt="Demo del sprint 22: la pestaña «Convocatorias» de un tutor, con sus convocatorias, los próximos entrenamientos suyos y de sus menores y su asistencia">
+  <img src="../assets/demos/sprint-22-mi-area-escritorio.png" width="640" alt="Demo del sprint 22: la pestaña «Convocatorias» de Mi área en escritorio">
+
+- **Qué mejorar:**
+  - **La semilla de asistencia no garantiza la «baja asistencia» en todos los equipos:** quién falta sale de un CRC32, y en el Juvenil masculino y el Sénior masculino el jugador previsto se quedó en el 71 % y el 73 %. La etiqueta se enseña con Cadete femenina desde el panel; no compensa cambiar la semilla, que ya está aplicada en `staging`.
+  - **Los datos de ejemplo no tienen convocatorias de partidos ya jugados**, así que «Ver las pasadas» solo se comprobó con el test, no a mano.
+  - **Una captura salió mal:** la del panel de H50 era la página entera de `/gestion/equipos` y no se leía; se rehízo capturando solo la sección.
+  - **`backend-test` tardó 13 minutos en el PR de H50** (lo normal son 3 o 4). Pasó en verde y en H51 volvió a tardar 3: fue puntual.
+  - **El boceto 27 sigue diciendo «Vino / Faltó»**; el texto de `wireframes.md` ya explica el cambio.
+  - **Los PR de Dependabot siguen abiertos.**
+- **Lo que salió bien:**
+  - La V26 y la semilla 14 entraron a la primera en TiDB, con el ADR-005 repasado: una tabla nueva, sin `ALTER`.
+  - La CI pasó a la primera en los tres PR, y los tres despliegues a `staging` también.
+  - La prueba manual de H49 dio justo el criterio de aceptación: 11 presentes y una ausente por «Viaje familiar».
+  - Tests: de 1023 a 1070 en el backend y de 387 a 397 en el frontend; los 14 E2E pasaron en el sandbox antes de H49 y de H51.
+
 ## Decisiones
 
 - **La clasificación se recalcula al arrancar la API** (el usuario, 2026-12-12), además de con cada cambio de un partido. Rellena las tablas de `dev` y `staging` con los datos de ejemplo y sustituye en `prod` las que se escribieron a mano, en el primer arranque de la v0.3.0.
@@ -284,3 +322,10 @@ Terminado el 2026-12-14 con 10 de 10 puntos (H46 bajó de 3 a 2 al empezar). Obj
 - **Dónde se gestiona el horario** (H47, propuesta de Claude): un solo componente (`shared/training`) en la pestaña «Entrenamientos» del entrenador y en el botón «Entrenamientos» de los equipos del club en `/gestion/equipos`. Debajo del horario salen los 8 próximos entrenamientos.
 - **Mover o añadir un entrenamiento** (H48, propuestas de Claude): la fecha nueva tiene que ser futura y caer dentro de la temporada del equipo (400 en `startsAt`). Cualquier cambio a mano, también cancelar, separa el entrenamiento del horario, para que cambiar la franja no lo rehaga; en la lista sale «Fuera del horario».
 - **La velocidad sigue en 13**: el sprint 21 también terminó todo lo planificado.
+- **Botones del pase de lista «Asistió» y «Ausente»** (el usuario, 2026-12-14), en lugar del «Vino / Faltó» del boceto 27; el contador dice «N de M asistieron» y el botón para empezar, «Todos asistieron».
+- **Quién cuenta en la asistencia** (H49, propuestas de Claude): quien no está en la lista de un entrenamiento (porque entró en la plantilla después) no tiene fila y no cuenta ni a favor ni en contra. Pasar lista sustituye la lista entera; al corregir, solo quedan filas de quien sigue en la plantilla. `attendance_taken_at` guarda la primera vez que se pasó.
+- **Cuándo se pasa lista** (H49, propuestas de Claude): desde el día del entrenamiento en hora de Canarias, y nunca en uno cancelado (409). Un motivo con «Asistió» da 400. La pantalla pide marcar a todos antes de guardar, y el horario enseña los entrenamientos de las dos últimas semanas para poder corregirlos.
+- **Las estadísticas, por dorsal** (el usuario, 2026-12-14); la etiqueta «Baja asistencia» ya destaca a quien baja del 70 %. `TeamStats` gana `sessions` (entrenamientos con lista pasada) para el texto del boceto 28, y la coordinación y la administración ven la asistencia debajo del horario en `/gestion/equipos` (propuestas de Claude).
+- **Mi área** (el usuario, 2026-12-14): las convocatorias pasadas se ven con el botón «Ver las pasadas»; los próximos entrenamientos y la asistencia van en la pestaña «Convocatorias», como en el boceto 25, e Inicio no cambia. `GET /me/trainings` y `GET /me/attendance` son solo como jugador o tutor: los equipos que se entrenan se ven en su pestaña. La asistencia de Mi área es la de los equipos de la temporada activa (propuesta de Claude).
+- **La semilla de asistencia llega hasta el corte de los datos de ejemplo o hasta hoy, si es antes** (H49, propuesta de Claude), para que `staging` no tenga listas pasadas de entrenamientos que aún no se han hecho.
+- **La velocidad sigue en 13**: el sprint 22 también terminó todo lo planificado.
