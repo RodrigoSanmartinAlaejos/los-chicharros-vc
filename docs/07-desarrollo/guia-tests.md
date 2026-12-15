@@ -306,11 +306,13 @@ pnpm test --coverage         # con informe de cobertura en frontend/coverage/
 | --- | --- | --- |
 | `login.spec.ts` | Entrar en el panel, verlo y salir; con una contraseña mala no entra | 1 |
 | `publicar-noticia.spec.ts` | Publicar una noticia en el panel y verla en `/noticias` y en su página | 1 |
-| `resultado.spec.ts` | Poner el marcador de un partido en `/gestion/partidos` y verlo en los resultados de su jornada en `/clasificacion` (en la fase 3, además, la tabla calculada) | 1 |
+| `resultado.spec.ts` | Criterio de salida de la fase 3: el entrenador pone el resultado set a set de un partido de su equipo en «Mis equipos» y la tabla de `/clasificacion` sale calculada (en las fases 1 y 2, el marcador en `/gestion/partidos`) | 1 |
 | `ssr.spec.ts` | Con `javaScriptEnabled: false`, la portada y `/noticias` llegan renderizadas desde el servidor, y una ruta que no existe da 404 | 1 |
 | `roles.spec.ts` | Cada rol (socio, tutor, entrenador, coordinación, comunicación y administrador) entra con su cuenta de demo, llega a su área, ve solo sus secciones y, al escribir la ruta de otra, ve que no tiene acceso; las cuentas sin rol de gestión vuelven a «Mi área» si abren el panel | 2 |
 | `invitacion.spec.ts` | El administrador crea una cuenta, la invitación llega a Mailpit y, con su enlace, la persona crea su contraseña y entra en «Mi área»; el enlace no sirve dos veces | 2 |
-| `convocatoria.spec.ts` | Responder a una convocatoria | 3 |
+| `correccion.spec.ts` | Coordinación corrige un resultado en `/gestion/partidos`, la clasificación cambia y el administrador ve la corrección, con el resultado anterior y quién la hizo, en el historial del partido | 3 |
+| `convocatoria.spec.ts` | El entrenador convoca a su plantilla y a una jugadora de otro equipo del club, el tutor responde por ella con un comentario en «Convocatorias» y el entrenador ve la respuesta | 3 |
+| `pase-de-lista.spec.ts` | El entrenador pasa lista en un entrenamiento de su equipo con una ausencia y su motivo; al volver a abrirla está guardada | 3 |
 
 **Montaje** (#93): `@playwright/test` en `frontend`. `frontend/playwright.config.ts` lee la URL de `E2E_BASE_URL` (por defecto `http://localhost:4000`), usa solo Chromium con la zona horaria de Canarias, guarda la traza en el primer reintento (`trace: 'on-first-retry'`) y pone `retries: 0` en local y `1` en la CI. Un test que solo pasa al reintentar sale como *flaky* en el informe y se abre un issue. Los E2E tienen su propio `e2e/tsconfig.json` para que Vitest no los recoja; `pnpm lint` y Prettier sí los revisan.
 
@@ -321,6 +323,8 @@ pnpm test --coverage         # con informe de cobertura en frontend/coverage/
 - Se importan `test` y `expect` de `e2e/fixtures.ts`, que añade dos fixtures:
   - `admin`: la página con la sesión del administrador abierta. Cada test hace su propio login por la API (una petición) y **no se reutiliza un `storageState` guardado**: el refresh token rota en cada renovación, y dos tests con la misma cookie harían que la API la viera reutilizada y cerrara todas las sesiones (H10).
   - `api`: llamadas a la API como administrador (un login por worker) para preparar los datos; lo registrado con `api.cleanup(ruta)` se borra al acabar, aunque el test falle.
+- `loginAs(page, cuenta)` (T23) abre en la página la sesión de cualquier cuenta de demo y sustituye la que hubiera: así un mismo test pasa por varios roles (el entrenador convoca, el tutor responde, el entrenador lo ve). Cada paso entra con la cuenta del rol que lo hace en la web; la API del administrador solo prepara y limpia.
+- `e2e/liga.ts` (T23) prepara los datos de la fase 3: `league(api, request)` crea una liga de la temporada activa con el equipo del entrenador de demo y un rival nuevo con un nombre único (para encontrar sus partidos en las listas), y `match(...)` un partido; todo se borra al acabar. La API no borra entrenamientos: `pase-de-lista.spec.ts` cancela el suyo en un `finally`.
 - Cada test crea lo que necesita con un nombre único (con `Date.now()`), no depende de otros tests y deja la base como estaba: se puede ejecutar contra la base de `dev` de cada uno.
 - Usuarios: las cuentas de demo de cada rol (T18), `<cuenta>@demo.loschicharros.test` (`socio`, `tutor`, `entrenador`, `coordinacion`, `comunicacion`, `tesoreria` y `admin`), con la contraseña de `DEMO_PASSWORD` (en local, del `.env` de la raíz); `demoCredentials(cuenta)` de `fixtures.ts` las da. **El administrador de los E2E es `admin@demo…`, no el de `ADMIN_EMAIL`**: en una base nueva con el perfil `dev`, la semilla de demo crea antes un administrador y `AdminBootstrap` ya no crea el de `ADMIN_EMAIL` (lo descubrió T21; hasta entonces los E2E de la fase 1 no habrían pasado en una base nueva). Las cuentas de demo no existen en `prod`.
 - Las cuentas no se pueden borrar por la API: un test que crea una la desactiva al acabar (`PATCH /admin/users/{id}` con `active: false`), en un `finally`.
