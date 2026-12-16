@@ -27,6 +27,7 @@ Fase 3: funciones de equipo. Sprints 18 a 23 ([plan de sprints](docs/00-plan/spr
 
 ### Corregido
 
+- En TiDB (`staging` y `prod`) fallaban con 500 la renovación de la sesión, aceptar una invitación o recuperar la contraseña, quitar el rol de administrador y atender una petición de borrado: Hibernate bloqueaba las filas con `FOR UPDATE OF <alias>`, que TiDB no entiende. Ahora usa `FOR UPDATE` a secas (#356).
 - La migración V22 no entraba en TiDB por un `CHECK` sobre una columna recién añadida (#322).
 - Los despliegues se colgaban cuando Maven Central respondía 429: ahora tienen su propia caché de Maven (#351). La CI ya tenía reintentos y caché desde #271.
 
