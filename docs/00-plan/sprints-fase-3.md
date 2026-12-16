@@ -1,6 +1,6 @@
 # Plan de sprints de la fase 3
 
-Última revisión: 2026-12-15.
+Última revisión: 2026-12-16.
 
 Cómo se reparte el trabajo de la fase 3 (funciones de equipo) en sprints de dos semanas, sin fechas. Es el entregable del paso 12 de la planificación de la fase 3. Las historias están en [historias de la fase 3](../02-requisitos/historias-fase-3.md); las tareas técnicas, que no son historias, se describen [más abajo](#tareas-técnicas) y se crean como issues con la plantilla de tarea técnica. La numeración de los sprints sigue la de la [fase 2](sprints-fase-2.md).
 
@@ -293,6 +293,27 @@ Terminado el 2026-12-15 con 9 de 9 puntos. Objetivo cumplido: se pasa lista en e
   - La prueba manual de H49 dio justo el criterio de aceptación: 11 presentes y una ausente por «Viaje familiar».
   - Tests: de 1023 a 1070 en el backend y de 387 a 397 en el frontend; los 14 E2E pasaron en el sandbox antes de H49 y de H51.
 
+### Sprint 23: datos personales y E2E
+
+Terminado el 2026-12-16 con 5 de 5 puntos. Objetivo cumplido en lo que es del sprint: la exportación y el borrado incluyen lo nuevo y los E2E comprueban el criterio de salida. La release v0.3.0 va después del cierre, en #348.
+
+- **Demo** (sin pantallas nuevas, así que sin capturas):
+  - **Datos personales (T22, #309):** «Descargar mis datos» trae ahora `callUps` (las convocatorias de la persona y de sus menores, también las pasadas, con el comentario) y `attendance` (una fila por entrenamiento con lista pasada, con el motivo de la ausencia), nunca las de otros. Atender una petición de borrado deja sin texto los comentarios y los motivos de esa persona; sus convocatorias y su asistencia siguen contando para el equipo, sin nombre, y el historial dice «Persona eliminada».
+  - **E2E de la fase 3 (T23, #310):** cuatro flujos, cada paso con la cuenta de demo de su rol: el entrenador pone el resultado set a set y la clasificación sale calculada (el criterio de salida); coordinación corrige un resultado y el administrador lo ve en el historial; el entrenador convoca a una jugadora de otro equipo y su tutor responde por ella; el entrenador pasa lista con una ausencia. Cada test crea su propia liga con un rival de nombre único y la borra al acabar.
+  - **Antes de la release:** los siete PR de Dependabot (Maven 3.10.3, lint-staged, Angular 22.3.3, Playwright 1.66, jsdom 31.2 y dos menores) y el arreglo de la caché de Maven de los despliegues (#351).
+- **Qué mejorar:**
+  - **Maven Central volvió a dar 429, ahora en los despliegues:** el `deploy-staging` de T23 se colgó 45 minutos en «Migraciones» y GitHub lo canceló. La caché de `setup-java` de los despliegues no tenía el plugin de Flyway y no se renovaba; #271 solo había arreglado la CI. Arreglado en #351 con una caché propia y un límite de 10 minutos.
+  - **jsdom 31.2 colgó un test del editor de noticias** que congela el reloj (`whenStable()` esperaba un temporizador falso). Se arregló con `shouldAdvanceTime: true` en un commit propio en la rama de Dependabot, que ya no puede rehacerla.
+  - **Dependabot guardó `backend/mvnw.cmd` con CRLF** (#320), contra el `.gitattributes`: en Windows salía como modificado e impedía cambiar de rama. Se guarda con LF en este cierre.
+  - **Un E2E tenía una carrera:** el de `resultado` se iba a la clasificación antes de que la API guardara el resultado (falló 1 de 34 con 4 workers). Ahora espera la respuesta del `PUT`.
+  - **El job `e2e` no corre desde la v0.2.0:** los E2E de las fases 1 y 2 se pasaron en el sandbox, pero la CI solo los verá en el PR de la release, con Angular y Playwright recién actualizados.
+  - **La API no borra entrenamientos**, así que el E2E del pase de lista deja uno cancelado en cada pasada contra `dev`.
+- **Lo que salió bien:**
+  - La CI pasó a la primera en T22, T23 y #351; los despliegues de T22 y #351 también.
+  - Los tests de T22 fallan sin el cambio en `erase`; los cuatro E2E nuevos pasaron 51 de 51 con 4 workers y cada uno repetido tres veces.
+  - El bloque de Dependabot fusionó siete PR seguidos, pidiendo `@dependabot rebase` a cada uno porque `develop` exige la rama al día.
+  - Tests: de 1070 a 1072 en el backend, 397 en el frontend y de 14 a 17 E2E.
+
 ## Decisiones
 
 - **La clasificación se recalcula al arrancar la API** (el usuario, 2026-12-12), además de con cada cambio de un partido. Rellena las tablas de `dev` y `staging` con los datos de ejemplo y sustituye en `prod` las que se escribieron a mano, en el primer arranque de la v0.3.0.
@@ -329,3 +350,9 @@ Terminado el 2026-12-15 con 9 de 9 puntos. Objetivo cumplido: se pasa lista en e
 - **Mi área** (el usuario, 2026-12-14): las convocatorias pasadas se ven con el botón «Ver las pasadas»; los próximos entrenamientos y la asistencia van en la pestaña «Convocatorias», como en el boceto 25, e Inicio no cambia. `GET /me/trainings` y `GET /me/attendance` son solo como jugador o tutor: los equipos que se entrenan se ven en su pestaña. La asistencia de Mi área es la de los equipos de la temporada activa (propuesta de Claude).
 - **La semilla de asistencia llega hasta el corte de los datos de ejemplo o hasta hoy, si es antes** (H49, propuesta de Claude), para que `staging` no tenga listas pasadas de entrenamientos que aún no se han hecho.
 - **La velocidad sigue en 13**: el sprint 22 también terminó todo lo planificado.
+- **En el borrado de datos se quedan los comentarios que un tutor escribió por su menor** (el usuario, 2026-12-15): son de la convocatoria del menor, que sigue en el club. Solo se borran el comentario y el motivo de ausencia de las filas de la persona borrada (T22).
+- **La exportación trae todas las convocatorias, también las pasadas, y la asistencia entrenamiento a entrenamiento** de la persona y de sus menores (T22, propuesta de Claude), con `ExportedAttendance` del contrato.
+- **Cada paso de los E2E entra con la cuenta de su rol** (el usuario, 2026-12-15); la API del administrador solo prepara y limpia. Cada test crea su liga con un rival de nombre único; el entrenamiento del pase de lista se cancela al acabar, porque la API no los borra (T23, propuestas de Claude).
+- **Dependabot se fusiona antes de la release** (el usuario, 2026-12-15), de uno en uno, para que el job `e2e` del PR a `main` pruebe todo junto.
+- **Los despliegues tienen su propia caché de Maven y un límite de 10 minutos en «Migraciones»**, y `deploy-staging` no se lanza con cambios solo en `frontend/e2e/**` (#351, el usuario aprobó la propuesta de Claude el 2026-12-15).
+- **La velocidad sigue en 13**: el sprint 23 también terminó todo lo planificado. La fase 3 terminó sus 61 puntos en los seis sprints previstos.
