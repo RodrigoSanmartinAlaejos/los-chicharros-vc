@@ -4,6 +4,40 @@ Los cambios de cada versión de la web de Los Chicharros V.C. La lista de PRs de
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), y las versiones, [versionado semántico](https://semver.org/lang/es/). Mientras la versión sea 0.x, cada fase del [plan](docs/00-plan/plan-proyecto.md) sube el número del medio y los arreglos entre fases, el último.
 
+## [0.3.0] - 2026-12-16
+
+Fase 3: funciones de equipo. Sprints 18 a 23 ([plan de sprints](docs/00-plan/sprints-fase-3.md)).
+
+### Añadido
+
+- **Clasificación automática.** La tabla de cada competición se calcula sola con cada resultado, y nadie la edita a mano (H39). Cada equipo enseña su racha (H52).
+- **Resultado set a set.** El entrenador y la coordinación introducen los puntos de cada set (H38). Los partidos entre dos rivales admiten solo el marcador de sets (H42).
+- **Incomparecencias**, con la sanción de puntos de la competición (H41).
+- **Corregir un resultado**, con el valor anterior y el nuevo en el historial de cambios (H40). El administrador consulta el historial en `/gestion/configuracion/historial` (H43).
+- **Convocatorias.** El entrenador convoca a un partido, también a jugadores de otros equipos del club, con una fecha límite (H44). Los jugadores o sus tutores responden con un comentario (H45) y el entrenador sigue las respuestas (H46).
+- **Entrenamientos.** Horario semanal que genera las sesiones (H47); mover, cancelar o añadir un entrenamiento suelto (H48).
+- **Asistencia.** Pasar lista en un entrenamiento (H49), las estadísticas de asistencia del equipo (H50) y, en Mi área, mis convocatorias, mis próximos entrenamientos y mi asistencia (H51).
+- E2E de la fase 3 con Playwright, cada paso con la cuenta de su rol (T23).
+
+### Cambiado
+
+- La exportación de mis datos incluye las convocatorias y la asistencia, y el borrado deja sin texto los comentarios y los motivos de ausencia (T22).
+- La clasificación ya no se escribe a mano: `PUT /competitions/{id}/standings` desaparece (H39).
+- Dependencias al día: Maven 3.10.3, Angular 22.3.3, Playwright 1.66, jsdom 31.2 y otras menores.
+
+### Corregido
+
+- La migración V22 no entraba en TiDB por un `CHECK` sobre una columna recién añadida (#322).
+- Los despliegues se colgaban cuando Maven Central respondía 429: ahora tienen su propia caché de Maven (#351). La CI ya tenía reintentos y caché desde #271.
+
+### Migraciones
+
+V21 a V26: las columnas calculadas de la clasificación, los sets de cada partido, el historial de cambios, las convocatorias, los horarios y sesiones de entrenamiento y la asistencia.
+
+### Para desplegar
+
+Sin variables nuevas. En el primer arranque, la API recalcula la clasificación de todas las competiciones y sustituye las tablas que se escribieron a mano en `prod`: comprobarlas después del despliegue.
+
 ## [0.2.0] - 2026-12-10
 
 Fase 2: cuentas para cada persona del club, roles y áreas privadas. Sprints 11 a 17 ([plan de sprints](docs/00-plan/sprints-fase-2.md)).
