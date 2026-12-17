@@ -1,6 +1,6 @@
 # Plan de proyecto: Web del club de voleibol
 
-Última revisión: 2026-12-11.
+Última revisión: 2026-12-17.
 
 ## Visión general
 
@@ -328,22 +328,24 @@ La clasificación deja de ser una tabla que se edita: pasa a calcularse en un `S
 
 ### Tareas
 
-- [ ] Validar resultados: el ganador llega a 3 sets, sets a 25 (el quinto a 15) con diferencia de 2
-- [ ] Registrar incomparecencias y aplicar la sanción de la competición
-- [ ] Resultados de partidos entre rivales solo con marcador de sets
-- [ ] `StandingService` con tests unitarios para cada caso (3-0, 3-2, empates, incomparecencia, partidos sin puntos por set)
-- [ ] Recalcular la clasificación al corregir un resultado
-- [ ] `AuditLog` en resultados
-- [ ] Retirar la edición a mano de la clasificación y recalcular la de los datos ya guardados
-- [ ] Convocatorias con fecha límite, también de jugadores de otros equipos del club, y respuestas, también por el tutor de un menor
-- [ ] Horario semanal de entrenamientos que genera las sesiones; mover o cancelar una sesión suelta
-- [ ] Pase de lista y estadísticas de asistencia
-- [ ] Racha del equipo en su página pública y en la clasificación
-- [ ] Frontend: formulario de resultado set a set
-- [ ] Frontend: convocatoria en el área del entrenador y respuesta en el área del socio
-- [ ] E2E con Playwright: introducir un resultado y ver la clasificación; responder una convocatoria
+- [x] Validar resultados: el ganador llega a 3 sets, sets a 25 (el quinto a 15) con diferencia de 2
+- [x] Registrar incomparecencias y aplicar la sanción de la competición
+- [x] Resultados de partidos entre rivales solo con marcador de sets
+- [x] `StandingService` con tests unitarios para cada caso (3-0, 3-2, empates, incomparecencia, partidos sin puntos por set)
+- [x] Recalcular la clasificación al corregir un resultado
+- [x] `AuditLog` en resultados
+- [x] Retirar la edición a mano de la clasificación y recalcular la de los datos ya guardados
+- [x] Convocatorias con fecha límite, también de jugadores de otros equipos del club, y respuestas, también por el tutor de un menor
+- [x] Horario semanal de entrenamientos que genera las sesiones; mover o cancelar una sesión suelta
+- [x] Pase de lista y estadísticas de asistencia
+- [x] Racha del equipo en su página pública y en la clasificación
+- [x] Frontend: formulario de resultado set a set
+- [x] Frontend: convocatoria en el área del entrenador y respuesta en el área del socio
+- [x] E2E con Playwright: introducir un resultado y ver la clasificación; responder una convocatoria
 
 **Criterio de salida:** al introducir un resultado, la clasificación pública cambia sola y los tests del cálculo pasan.
+
+**Terminada el 2026-12-17** con la versión **v0.3.0**, en 6 sprints y 61 puntos ([plan de sprints](sprints-fase-3.md)). El criterio de salida lo comprueba el E2E `resultado.spec.ts`, en el que el entrenador pone un resultado set a set y la clasificación pública sale calculada, más los tests de `StandingService`; los dos pasaron en la CI de la release. En producción, la API recalculó al arrancar la clasificación de las 10 competiciones. La prueba a mano de la release en `staging` encontró que, en TiDB, renovar la sesión daba 500 desde la v0.2.0 (`FOR UPDATE OF <alias>`); se arregló antes de publicar (#356).
 
 ### Planificación de la fase 3
 
