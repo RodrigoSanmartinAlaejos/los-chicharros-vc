@@ -1,6 +1,6 @@
 # Glosario
 
-Última revisión: 2026-12-12.
+Última revisión: 2026-12-17.
 
 Términos del dominio del club y su nombre en el código. Cada palabra tiene un solo significado en todo el proyecto: si aparece un término nuevo, se añade aquí en el mismo PR. Las tablas, rutas y reglas de nombres están en las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md).
 
@@ -12,6 +12,7 @@ Términos del dominio del club y su nombre en el código. Cada palabra tiene un 
 | Categoría | Grupo de edad: alevín, infantil, cadete, juvenil o sénior, masculina o femenina. Solo se usa con este sentido | `Category` |
 | Equipo | Equipo de una categoría en una temporada; puede ser del club o rival | `Team` (`ownClub`) |
 | Instalación | Pabellón donde se juega o se entrena | `Venue` |
+| Geocodificar | Obtener las coordenadas de una instalación a partir de su dirección, para situarla en el mapa | `latitude`, `longitude` |
 
 ## Personas y cuentas
 
@@ -31,6 +32,7 @@ Términos del dominio del club y su nombre en el código. Cada palabra tiene un 
 | Plantilla | Conjunto de pertenencias de un equipo | `/teams/{id}/roster` |
 | Dorsal | Número de camiseta de un jugador en un equipo | `shirtNumber` |
 | Consentimiento de imagen | Permiso para mostrar la foto de una persona; si es menor, lo da su tutor | `imageConsent` |
+| Registro de actividad | Anotación de quién hizo algo en la web, qué, cuándo y desde dónde (IP recortada), sin valores; solo lo consulta el administrador. No es el historial de cambios | `ActivityLog` |
 
 ## Competición
 
@@ -73,8 +75,12 @@ Términos del dominio del club y su nombre en el código. Cada palabra tiene un 
 | Crónica / evento / comunicado | Tipos de noticia | `MATCH_REPORT`, `EVENT`, `STATEMENT` |
 | Aviso | Mensaje privado al club, a un equipo o a una persona. Solo se usa con este sentido | `Announcement` |
 | Destinatario de un aviso | El club entero, un equipo (sus jugadores, los tutores de sus menores y sus entrenadores) o una persona (o sus tutores, si es menor) | `audience`: `CLUB`, `TEAM`, `PERSON` |
-| Cuota | Importe que debe pagar una persona en una temporada | `MembershipFee` |
+| Cuota | Importe que debe pagar una persona en una temporada; si es menor, la ve y la paga su tutor | `MembershipFee` |
+| Estado de la cuota | Pendiente, pagada, vencida (pasó la fecha sin pagar y aún se puede pagar) o anulada (baja o error, sin borrarla) | `PENDING`, `PAID`, `OVERDUE`, `CANCELLED` |
 | Pago | Abono de una cuota, online o manual | `Payment` |
+| Pago manual / online | Pago en efectivo o por transferencia que registra el tesorero / pago con tarjeta desde la web, confirmado por Stripe | `method` del pago |
+| Recordatorio de cuota | Email a quien tiene una cuota pendiente o vencida | `Notification` |
+| Calendario iCal | Enlace al que se suscribe el calendario del móvil para ver los partidos de un equipo | `/teams/{id}/calendar.ics` |
 
 ## Entornos
 

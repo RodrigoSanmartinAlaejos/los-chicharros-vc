@@ -1,6 +1,6 @@
 # Visión y alcance
 
-Última revisión: 2026-12-12.
+Última revisión: 2026-12-17.
 
 Los Chicharros V.C. es la web completa de un club de voleibol: una parte pública para aficionados y familias, y áreas privadas para que jugadores, tutores, entrenadores y la junta gestionen el día a día. El club es ficticio, pero la web se diseña como si fuera para uno real.
 
@@ -47,7 +47,7 @@ El proyecto avanza por fases; cada una termina con una versión que se puede ens
 | 1. MVP público | v0.1.0 | Web pública desplegada (noticias, equipos, calendario, clasificación) y panel del administrador |
 | 2. Autenticación y roles | v0.2.0 | Cuentas, invitaciones y recuperación de contraseña por email, roles, tutores y áreas privadas |
 | 3. Funciones de equipo | v0.3.0 | Convocatorias, horario de entrenamientos y pase de lista, resultados set a set, clasificación automática, historial de cambios y estadísticas básicas |
-| 4. Extras e integraciones | v0.4.0 | Convocatorias y recordatorios por email, calendario iCal, mapa de pabellones, cuotas y pago online |
+| 4. Extras e integraciones | v0.4.0 | Registro de actividad, convocatorias y recordatorios por email, calendario iCal, mapa de pabellones, cuotas, pago online y listados en CSV |
 | 5. Pulido y despliegue final | v1.0.0 | Calidad, accesibilidad, SEO y material para el portfolio |
 
 ### Fuera de alcance
@@ -68,5 +68,6 @@ El proyecto avanza por fases; cada una termina con una versión que se puede ens
 | Portfolio | Hay usuarios de demo por rol y una explicación de 2 minutos del problema, la solución y las decisiones |
 | Club real | Un socio recibe su convocatoria y su recordatorio de cuota por email y se suscribe al calendario de su equipo |
 | Club real | La clasificación pública cambia sola al introducir un resultado |
+| Club real | El administrador sabe quién hizo cada cambio en la web, cuándo y desde dónde |
 | Club real | Ningún dato privado de un menor es visible sin sesión, y su foto solo aparece con consentimiento de imagen |
 | Club real | Cambiar de club solo exige sustituir datos y configuración, no tocar el código |

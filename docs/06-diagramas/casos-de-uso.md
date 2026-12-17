@@ -1,6 +1,6 @@
 # Casos de uso por rol
 
-Última revisión: 2026-12-12.
+Última revisión: 2026-12-17.
 
 Qué puede hacer cada rol en la web, en todo el proyecto. Cada caso de uso indica la fase en la que se implementa (F1 a F4). Los permisos exactos, incluida la diferencia entre «sobre cualquier registro» y «solo sobre lo suyo», están en la [matriz de permisos](../02-requisitos/matriz-permisos.md); si este documento y la matriz no coinciden, manda la matriz.
 
@@ -24,6 +24,7 @@ flowchart LR
         V5["Ver páginas del club · F1"]
         V6["Suscribirse al calendario iCal de un equipo · F4"]
         V7["Ver la racha de un equipo · F3"]
+        V8["Ver dónde está cada instalación en un mapa · F4"]
     end
     V --> PUB
 ```
@@ -112,6 +113,7 @@ flowchart LR
         A4["Consultar el historial de cambios · F3"]
         A5["Atender peticiones de exportación o borrado · F2"]
         A6["Editar la clasificación a mano (se retira en F3) · F1"]
+        A7["Consultar el registro de actividad · F4"]
     end
     M --> COM
     TS --> TES

@@ -366,12 +366,23 @@ Los 12 pasos de las pautas, ahora para la fase 3. Los pasos 1, 2, 3, 4 y 8 solo 
 
 ## Fase 4: Extras e integraciones
 
-**Objetivo:** conectar la web con servicios externos para que sea útil en el día a día del club. Cada extra es independiente: se pueden hacer en cualquier orden o dejar alguno fuera.
+**Objetivo:** conectar la web con servicios externos para que sea útil en el día a día del club, y saber qué pasa en ella en producción. La fase empieza por el registro de actividad, para que todo lo que llegue después ya quede registrado. El resto de extras son independientes entre sí: se pueden hacer en cualquier orden. Entran todos en la v0.4.0.
+
+### Registro de actividad
+
+Los logs de Render duran poco y el historial de cambios (`AuditLog`) solo guarda resultados de partidos, con valor anterior y nuevo. El registro de actividad anota **quién, qué, cuándo y desde dónde** en toda la web:
+
+- **Qué se registra:** toda petición que cambia algo (`POST`, `PUT`, `PATCH`, `DELETE`), el inicio y el cierre de sesión (también los inicios fallidos) y las respuestas 401 y 403.
+- **Cómo:** un mecanismo transversal (filtro o interceptor) después de la autenticación, no una llamada en cada servicio. Se guarda en la base de datos, en una tabla aparte de `audit_log`: allí el autor es obligatorio y un inicio de sesión fallido no tiene usuario.
+- **Qué no se registra:** cuerpos de las peticiones, contraseñas, tokens ni datos personales de más. La IP se guarda **recortada** (último bloque a 0 en IPv4, prefijo /48 en IPv6).
+- **Rodaje en `staging`:** comprobar que no se cuela nada de lo anterior, que no pesa en el tiempo de respuesta y cuánto crece la tabla en TiDB.
+- **Fase 5:** tiempo de conservación, borrado programado de lo antiguo y último repaso.
 
 ### Integraciones
 
 | Extra              | Qué aporta                                            | Tecnología                                             | Prioridad |
 |--------------------|-------------------------------------------------------|--------------------------------------------------------|-----------|
+| Registro de actividad | Saber quién hizo qué, cuándo y desde dónde en producción | Filtro o interceptor de Spring y tabla propia       | Alta (la primera) |
 | Emails             | Avisos de convocatoria y recordatorios de cuota       | Brevo, con la base de envío de la fase 2               | Alta      |
 | Calendario iCal    | Suscribirse al calendario de un equipo desde el móvil | Generar `.ics` (librería ical4j)                       | Alta      |
 | Mapa de pabellones | Ver dónde se juega cada partido                       | Leaflet + OpenStreetMap, geocodificación con Nominatim | Media     |
@@ -386,6 +397,9 @@ Los 12 pasos de las pautas, ahora para la fase 3. Los pasos 1, 2, 3, 4 y 8 solo 
 | `MembershipFee` (cuota)       | concept, amount, dueDate, status (PENDING, PAID, OVERDUE, CANCELLED), paidAt | N:1 Person, N:1 Season |
 | `Payment` (pago)              | amount, method, externalReference (id de Stripe), paidAt                     | N:1 MembershipFee      |
 | `Notification` (notificación) | type, sentAt, status                                                         | N:1 User               |
+| `ActivityLog` (registro de actividad) | occurredAt, method, path, action, status, ip (recortada)              | N:1 User (opcional)    |
+
+Las instalaciones ya tienen `latitude` y `longitude` desde la fase 1; en esta fase se rellenan al geocodificar su dirección.
 
 Estados de la cuota: nace `PENDING`; pasa a `PAID` al registrarse el pago; una tarea programada la pasa a `OVERDUE` cuando vence sin pagar (y aún puede pagarse); `CANCELLED` cubre bajas y errores sin borrar el registro. La cuota es de la persona (el jugador); si es menor, la ve y la paga su tutor.
 
@@ -399,18 +413,41 @@ Estados de la cuota: nace `PENDING`; pasa a `PAID` al registrarse el pago; una t
 | POST   | `/api/v1/fees/{id}/payments`      | El titular, su tutor, tesorero o admin       |
 | POST   | `/api/v1/webhooks/stripe`         | Stripe (firma verificada)                    |
 | GET    | `/api/v1/exports/members`         | Tesorero o admin                             |
+| GET    | `/api/v1/exports/attendance`      | Entrenador del equipo, coordinador o admin   |
+| GET    | `/api/v1/admin/activity-log`      | Admin                                        |
 
 ### Tareas
 
+- [ ] Registro de actividad: tabla propia, mecanismo transversal, IP recortada, consulta para el admin y rodaje en `staging`; comprobar que en `prod` llega la IP real del cliente detrás de Render
 - [ ] Emails de convocatoria y de recordatorio de cuota, reutilizando las plantillas de la fase 2 y el envío asíncrono de `MailService`
 - [ ] Endpoint iCal y botón «Añadir a mi calendario»
 - [ ] Geocodificar la dirección de cada instalación al guardarla y mostrar el mapa
 - [ ] Gestión de cuotas con sus cuatro estados, tarea diaria de vencimiento y recordatorio semanal
 - [ ] `AuditLog` en cuotas y pagos
 - [ ] Integración con Stripe y webhook de confirmación de pago
+- [ ] Exportar listados de socios y de asistencia en CSV
+- [ ] Tareas programadas idempotentes que se ponen al día al despertar la API (el plan gratuito de Render la duerme sin tráfico)
 - [ ] Claves de APIs en variables de entorno, nunca en el repositorio
+- [ ] Datos de ejemplo: las respuestas a convocatorias no pueden tener una fecha futura (ahora hay alguna con `respondedAt` en 2027)
 
-**Criterio de salida:** un socio recibe por email su convocatoria y su recordatorio de cuota, y puede suscribirse al calendario de su equipo.
+**Criterio de salida:** un socio recibe por email su convocatoria y su recordatorio de cuota, y puede suscribirse al calendario de su equipo; el administrador puede consultar quién hizo cada cambio, cuándo y desde dónde.
+
+### Planificación de la fase 4
+
+Los 12 pasos de las pautas, ahora para la fase 4. Los pasos 1, 2, 3, 4 y 8 solo se revisan.
+
+- [x] 1. Visión y alcance: revisada el 2026-12-17 (registro de actividad y exportaciones en el alcance de la v0.4.0)
+- [x] 2. Club ficticio y glosario: revisados el 2026-12-17 (registro de actividad, estados de la cuota, pago manual y online, recordatorio, calendario iCal y geocodificación)
+- [x] 3. Roles y permisos: matriz revisada el 2026-12-17 (registro de actividad solo para el admin, mapa público y quién recibe los emails)
+- [x] 4. Casos de uso por rol: revisados el 2026-12-17
+- [ ] 5. Historias de usuario de la fase 4 con criterios de aceptación y prioridad MoSCoW, empezando por el registro de actividad
+- [ ] 6. Requisitos no funcionales: revisar los de la fase 4 (qué no se registra, pagos, webhooks, emails programados, claves de APIs) y añadir los que falten
+- [ ] 7. Diccionario de datos de la fase 4 y diagrama ER al día (registro de actividad, cuotas, pagos y notificaciones)
+- [x] 8. Arquitectura: revisada el 2026-12-17 (registro de actividad fuera de la transacción del negocio, servicios externos detrás de una interfaz y tareas programadas que se ponen al día)
+- [ ] 9. Contrato OpenAPI de la fase 4
+- [ ] 10. Flujos de la fase 4: pago online con webhook, estados de la cuota y envío de emails programados
+- [ ] 11. Wireframes: registro de actividad, cuotas (tesorero y socio), pago, mapa, «Añadir a mi calendario» y exportaciones
+- [ ] 12. Plan de sprints de la fase 4 y revisión completa (cada historia con su pantalla, su endpoint, sus tablas y su fila en la matriz)
 
 ## Fase 5: Pulido y despliegue final
 
@@ -424,6 +461,7 @@ Estados de la cuota: nace `PENDING`; pasa a `PAID` al registrarse el pago; una t
 - [ ] Revisar consultas N+1 en JPA (`@EntityGraph` o `JOIN FETCH`)
 - [ ] Logs con niveles correctos y sin datos personales
 - [ ] Captura de errores con Sentry en backend y frontend
+- [ ] Registro de actividad: tiempo de conservación, borrado programado de lo antiguo y último repaso
 
 ### Experiencia de usuario
 
@@ -466,6 +504,7 @@ Un club de voleibol tiene jugadores menores. Aunque los datos sean de ejemplo, e
 - Las tablas de negocio llevan `created_at`, `updated_at`, `created_by` y `updated_by` desde la fase 1 (auditoría de Spring Data). La tabla de roles de usuario solo guarda quién y cuándo se creó cada fila, y el historial de cambios y las tablas de tokens tienen sus propias fechas.
 - Borrado lógico (`deleted_at`) solo en personas, usuarios, noticias y cuotas. El resto se borra de verdad y la base de datos lo impide si hay dependencias.
 - Historial de cambios (`AuditLog`, con valor anterior y nuevo) en resultados desde la fase 3 y en cuotas y pagos desde la fase 4.
+- Registro de actividad (`ActivityLog`) desde la fase 4: quién, qué, cuándo y desde dónde (IP recortada) en toda petición que cambia algo, en el inicio y cierre de sesión y en los 401 y 403. Es distinto del historial de cambios: no guarda valores, solo que la acción ocurrió.
 
 ### Monitorización
 
@@ -494,6 +533,7 @@ Un club de voleibol tiene jugadores menores. Aunque los datos sean de ejemplo, e
 | La demo tarda en responder tras estar parada (arranque en frío de cerca de 1 minuto, hasta 2 si están dormidos los dos servicios) | Aviso en el README; abrirla un par de minutos antes de enseñarla en una entrevista                                                       |
 | Con staging desplegado hay 4 servicios repartiendo las 750 horas gratuitas al mes de Render                                       | Revisar el consumo en el panel de Render a mitad de mes; el monitor solo vigila prod                                                     |
 | Sin dominio propio, los emails salen desde una dirección verificada (por ejemplo, un Gmail) y pueden llegar a spam                | Avisarlo en el README y probar la demo con cuentas propias; con dominio propio, configurar SPF, DKIM y DMARC                             |
+| Render duerme la API sin tráfico y una tarea programada no se ejecuta a su hora                                                    | Tareas idempotentes que se ponen al día al arrancar y cada hora; en `prod` el monitor horario la despierta                              |
 | Un plan gratuito cambia de condiciones o desaparece                                                                               | Configuración solo por variables de entorno y Docker, para poder cambiar de proveedor sin tocar el código                                |
 
 ### Registro de decisiones
@@ -502,6 +542,8 @@ Anoto aquí cada decisión importante, la más reciente arriba.
 
 | Fecha      | Decisión                                                                                                                         | Motivo                                                                                                                                                  |
 |------------|----------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 2026-12-17 | Todos los extras de la fase 4 entran en la v0.4.0: emails, iCal, cuotas, mapa, pago con Stripe y exportar en CSV                 | Ninguno depende de otro y el registro de actividad va delante; el orden lo decide el plan de sprints                                                   |
+| 2026-12-17 | Registro de actividad al principio de la fase 4, en una tabla aparte de `audit_log` y con la IP recortada                        | Los logs de Render duran poco; `audit_log` exige autor y guarda valores; la IP completa es un dato personal que no hace falta para saber desde dónde |
 | 2026-12-12 | Desempate final de la RFEVB: cocientes entre los empatados y, si persiste, misma posición con aviso                              | Seguir la normativa que aplica la Federación Canaria; el partido único de desempate lo decide la federación, no la web                                  |
 | 2026-12-12 | Racha del equipo pública; asistencia por jugador privada                                                                         | La racha sale de resultados que ya son públicos; la asistencia es un dato personal                                                                      |
 | 2026-12-12 | Convocatoria con fecha límite que pone el entrenador; se puede cambiar la respuesta hasta esa fecha                              | El entrenador necesita saber con tiempo con quién cuenta                                                                                                |
