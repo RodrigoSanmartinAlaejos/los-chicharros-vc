@@ -4,11 +4,13 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormControl,
+  FormGroup,
   NonNullableFormBuilder,
   ReactiveFormsModule,
   ValidationErrors,
   Validators,
 } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { formatClubDateTime, fromClubInput, toClubInput } from '../../../shared/club-time';
 import { applyProblem, errorMessage } from '../../../shared/admin/problem';
@@ -19,6 +21,11 @@ import { Season, Venue } from '../../configuration/configuration.models';
 import { TeamsApi } from '../teams/teams.api';
 import { TeamSummary } from '../../teams/teams.models';
 import { MatchesApi } from './matches.api';
+import { AuthService } from '../../../core/auth/auth.service';
+import { SetResultForm } from '../../../shared/set-result/set-result-form';
+import { CallUpForm } from '../../../shared/call-up/call-up-form';
+import { CallUpResponses } from '../../../shared/call-up/call-up-responses';
+import { CallUpSheet } from '../../../shared/call-up/call-up.models';
 import {
   Match,
   MatchRequest,
@@ -42,24 +49,14 @@ function differentTeams(group: AbstractControl): ValidationErrors | null {
   return null;
 }
 
-/** Marcador posible: uno de los dos llega a 3 sets y el otro se queda por debajo. */
-function validScore(group: AbstractControl): ValidationErrors | null {
-  const home = group.get('homeSets')?.value;
-  const away = group.get('awaySets')?.value;
-  if (home === null || away === null) {
-    return null;
-  }
-  return (home === 3 && away < 3) || (away === 3 && home < 3) ? null : { impossibleScore: true };
-}
-
 /**
  * Calendario de una competición (H19): sus jornadas con los partidos, el alta y la edición de
- * partidos, aplazarlos, cancelarlos o volver a programarlos, y su resultado en sets (H20). Las
- * horas son las de Canarias.
+ * partidos, aplazarlos, cancelarlos o volver a programarlos, y su resultado set a set (H38,
+ * wireframe 21). Corregir un resultado ya introducido llega con H40. Las horas son las de Canarias.
  */
 @Component({
   selector: 'cv-matches',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink, SetResultForm, CallUpForm, CallUpResponses],
   templateUrl: './matches.html',
   styleUrls: ['../../../shared/admin/crud-panel.scss', './matches.scss'],
 })
@@ -98,23 +95,26 @@ export class Matches implements OnInit {
   });
   protected readonly rescheduleError = signal<string | null>(null);
   /** Partido al que se le está poniendo el resultado. */
+  /** «Ver historial» de cada partido, solo para el administrador (H43). */
+  private readonly auth = inject(AuthService);
+  protected readonly isAdmin = computed(() => this.auth.roles().includes('ADMIN'));
   protected readonly scoringId = signal<number | null>(null);
-  protected readonly scoreForm = inject(NonNullableFormBuilder).group(
-    {
-      homeSets: new FormControl<number | null>(null, [
-        Validators.required,
-        Validators.min(0),
-        Validators.max(3),
-      ]),
-      awaySets: new FormControl<number | null>(null, [
-        Validators.required,
-        Validators.min(0),
-        Validators.max(3),
-      ]),
-    },
-    { validators: validScore },
-  );
-  protected readonly scoreError = signal<string | null>(null);
+  /** Partido y equipo del club con la convocatoria abierta (H44). */
+  protected readonly callingUp = signal<{ matchId: number; teamId: number } | null>(null);
+  /** Respuestas de la convocatoria abiertas (H46): partido y equipo del club. */
+  protected readonly responding = signal<{
+    matchId: number;
+    teamId: number;
+    team: TeamSummary;
+  } | null>(null);
+  /** Partido con la tarjeta «Incomparecencia» abierta (H41). */
+  protected readonly forfeitingId = signal<number | null>(null);
+  protected readonly forfeitTeam = new FormControl<number | null>(null);
+  protected readonly forfeitForm = new FormGroup({ team: this.forfeitTeam });
+  protected readonly forfeitError = signal<string | null>(null);
+  /** Pidiendo confirmación para sustituir el resultado que ya tenía. */
+  protected readonly forfeitConfirming = signal(false);
+  protected readonly forfeitSaving = signal(false);
   /** Aviso para lectores de pantalla tras cada cambio. */
   protected readonly notice = signal('');
 
@@ -208,47 +208,150 @@ export class Matches implements OnInit {
     return match.status === 'POSTPONED' || match.status === 'CANCELLED';
   }
 
-  /** Se puede poner el resultado de un partido ya empezado que no esté cancelado. */
+  /**
+   * Se puede poner el resultado de un partido ya empezado que aún no lo tiene y no está aplazado ni
+   * cancelado (H38). Uno ya puesto se corrige con «Corregir» (H40).
+   */
   protected canScore(match: Match): boolean {
-    return match.status !== 'CANCELLED' && Date.parse(match.startsAt) <= Date.now();
+    return (
+      (match.status === 'SCHEDULED' || match.status === 'IN_PROGRESS') &&
+      Date.parse(match.startsAt) <= Date.now()
+    );
   }
 
   protected startScore(match: Match): void {
     this.confirming.set(null);
     this.reschedulingId.set(null);
-    this.scoreError.set(null);
-    this.scoreForm.reset({ homeSets: match.homeSets, awaySets: match.awaySets });
+    this.forfeitingId.set(null);
     this.scoringId.set(match.id);
   }
 
-  protected saveScore(match: Match): void {
-    if (this.scoreForm.invalid) {
-      this.scoreForm.markAllAsTouched();
-      this.scoreError.set(
-        this.scoreForm.hasError('impossibleScore')
-          ? 'Uno de los dos tiene que llegar a 3 sets y el otro quedarse en menos de 3'
-          : 'Indica los sets de los dos equipos, de 0 a 3',
-      );
+  /** Incomparecencia (H41): un partido ya empezado que no está aplazado ni cancelado. */
+  protected canForfeit(match: Match): boolean {
+    return !this.isPending(match) && Date.parse(match.startsAt) <= Date.now();
+  }
+
+  /** Texto del resultado actual en la corrección: «3-1» o «incomparecencia de Roque Vóley». */
+  protected currentResult(match: Match): string {
+    return match.status === 'FORFEITED'
+      ? `incomparecencia de ${this.forfeitedName(match)}`
+      : `${match.homeSets}-${match.awaySets}`;
+  }
+
+  /**
+   * Equipos del club con los que se puede convocar (H44): los de un partido programado que aún no
+   * ha empezado.
+   */
+  protected callUpTeams(match: Match): TeamSummary[] {
+    if (match.status !== 'SCHEDULED' || Date.parse(match.startsAt) <= Date.now()) {
+      return [];
+    }
+    return [match.homeTeam, match.awayTeam].filter((team) => team.ownClub);
+  }
+
+  protected startCallUp(match: Match, team: TeamSummary): void {
+    this.confirming.set(null);
+    this.reschedulingId.set(null);
+    this.forfeitingId.set(null);
+    this.scoringId.set(null);
+    this.responding.set(null);
+    this.callingUp.set({ matchId: match.id, teamId: team.id });
+  }
+
+  protected startResponses(match: Match, team: TeamSummary): void {
+    this.confirming.set(null);
+    this.reschedulingId.set(null);
+    this.forfeitingId.set(null);
+    this.scoringId.set(null);
+    this.callingUp.set(null);
+    this.responding.set({ matchId: match.id, teamId: team.id, team });
+  }
+
+  protected onCalledUp(match: Match, sheet: CallUpSheet): void {
+    this.callingUp.set(null);
+    this.responding.set(null);
+    this.notice.set(
+      `Convocatoria guardada: ${this.title(match)}, ${sheet.entries.length} convocados.`,
+    );
+  }
+
+  protected hasResult(match: Match): boolean {
+    return match.status === 'FINISHED' || match.status === 'FORFEITED';
+  }
+
+  /** Puntos que resta la competición por incomparecencia, con su texto. */
+  protected penaltyText(): string {
+    const points = this.competition()?.forfeitPenaltyPoints ?? 1;
+    return points === 1 ? '1 punto' : `${points} puntos`;
+  }
+
+  /** El equipo que no se presentó en un partido con incomparecencia. */
+  protected forfeitedName(match: Match): string {
+    return match.forfeitedTeamId === match.homeTeam.id ? match.homeTeam.name : match.awayTeam.name;
+  }
+
+  protected startForfeit(match: Match): void {
+    this.confirming.set(null);
+    this.reschedulingId.set(null);
+    this.scoringId.set(null);
+    this.callingUp.set(null);
+    this.responding.set(null);
+    this.forfeitTeam.reset(null);
+    this.forfeitError.set(null);
+    this.forfeitConfirming.set(false);
+    this.forfeitingId.set(match.id);
+  }
+
+  protected cancelForfeit(): void {
+    this.forfeitingId.set(null);
+    this.forfeitConfirming.set(false);
+  }
+
+  protected forfeit(match: Match): void {
+    const teamId = this.forfeitTeam.value;
+    if (teamId === null) {
+      this.forfeitError.set('Elige el equipo que no se presentó.');
       return;
     }
-    const { homeSets, awaySets } = this.scoreForm.getRawValue();
-    this.api
-      .change(match.id, { homeSets: homeSets as number, awaySets: awaySets as number })
-      .subscribe({
-        next: (saved) => {
-          this.scoringId.set(null);
-          this.notice.set(
-            `Resultado guardado: ${this.title(match)}, ${saved.homeSets}-${saved.awaySets}.`,
-          );
-          this.loadSchedule();
-        },
-        error: (error: unknown) => {
-          const problem = error instanceof HttpErrorResponse ? error.error : null;
-          this.scoreError.set(
-            problem?.errors?.[0]?.message ?? problem?.detail ?? 'No se ha podido guardar.',
-          );
-        },
-      });
+    this.forfeitError.set(null);
+    // Si ya tenía resultado, primero se confirma que se sustituye
+    if (this.hasResult(match) && !this.forfeitConfirming()) {
+      this.forfeitConfirming.set(true);
+      return;
+    }
+    this.forfeitSaving.set(true);
+    this.api.forfeit(match.id, { forfeitedTeamId: teamId }).subscribe({
+      next: (saved) => {
+        this.forfeitSaving.set(false);
+        this.cancelForfeit();
+        this.notice.set(
+          `Incomparecencia registrada: ${this.forfeitedName(saved)} no se presentó;` +
+            ` ${this.title(saved)}, ${saved.homeSets}-${saved.awaySets}.`,
+        );
+        this.loadSchedule();
+      },
+      error: (error: unknown) => {
+        this.forfeitSaving.set(false);
+        this.forfeitConfirming.set(false);
+        const problem = error instanceof HttpErrorResponse ? error.error : null;
+        this.forfeitError.set(
+          problem?.errors?.[0]?.message ??
+            problem?.detail ??
+            'No se ha podido registrar la incomparecencia.',
+        );
+      },
+    });
+  }
+
+  protected onResultSaved(match: Match, correction = false): void {
+    this.scoringId.set(null);
+    this.callingUp.set(null);
+    this.responding.set(null);
+    this.notice.set(
+      `${correction ? 'Resultado corregido' : 'Resultado guardado'}: ${this.title(match)},` +
+        ` ${match.homeSets}-${match.awaySets}.`,
+    );
+    this.loadSchedule();
   }
 
   protected startCreate(matchday: MatchdaySchedule): void {
@@ -342,6 +445,9 @@ export class Matches implements OnInit {
   protected startReschedule(match: Match): void {
     this.confirming.set(null);
     this.scoringId.set(null);
+    this.callingUp.set(null);
+    this.responding.set(null);
+    this.forfeitingId.set(null);
     this.rescheduleError.set(null);
     this.rescheduleForm.reset({ startsAt: toClubInput(match.startsAt) });
     this.reschedulingId.set(match.id);
@@ -409,6 +515,9 @@ export class Matches implements OnInit {
     this.confirming.set(null);
     this.reschedulingId.set(null);
     this.scoringId.set(null);
+    this.callingUp.set(null);
+    this.responding.set(null);
+    this.forfeitingId.set(null);
     this.editingId.set(id);
     this.formOpen.set(true);
   }

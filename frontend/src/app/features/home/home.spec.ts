@@ -27,6 +27,8 @@ function match(id: number, overrides: Partial<Match> = {}): Match {
     status: 'SCHEDULED',
     homeSets: null,
     awaySets: null,
+    sets: [],
+    forfeitedTeamId: null,
     ...overrides,
   } as Match;
 }
@@ -80,7 +82,7 @@ describe('Home', () => {
     expect(next.request.params.get('sort')).toBe('startsAt,asc');
     expect(next.request.params.get('size')).toBe('5');
     expect(last.request.params.get('ownClub')).toBe('true');
-    expect(last.request.params.get('status')).toBe('FINISHED');
+    expect(last.request.params.getAll('status')).toEqual(['FINISHED', 'FORFEITED']);
     expect(last.request.params.get('to')).toBe(clubToday());
     expect(last.request.params.get('sort')).toBe('startsAt,desc');
     next.flush(apiPage(upcoming));
@@ -109,6 +111,16 @@ describe('Home', () => {
           awaySets: 3,
           startsAt: '2026-11-14T18:00:00Z',
         }),
+        match(21, {
+          homeTeam: team(1, 'Los Chicharros V.C.', true),
+          awayTeam: team(4, 'Roque Vóley'),
+          venue: null,
+          status: 'FORFEITED',
+          homeSets: 3,
+          awaySets: 0,
+          forfeitedTeamId: 4,
+          startsAt: '2026-11-07T18:00:00Z',
+        }),
       ],
     );
     await fixture.whenStable();
@@ -131,6 +143,11 @@ describe('Home', () => {
     const winner = result.querySelector('.result__row--winner') as HTMLElement;
     expect(winner.textContent?.replace(/\s+/g, ' ').trim()).toBe('Los Chicharros V.C. 3 sets');
     expect(result.textContent).toContain('Cadete femenina · J5 · 14 nov');
+    expect(result.querySelector('.result__forfeit')).toBeNull();
+    // Una incomparecencia dice quién no se presentó (H41)
+    expect(
+      page.querySelectorAll('.result')[1].querySelector('.result__forfeit')?.textContent,
+    ).toContain('Incomparecencia: Roque Vóley no se presentó');
     expect(page.querySelector('.welcome')).toBeNull();
   });
 

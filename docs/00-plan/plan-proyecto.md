@@ -1,6 +1,6 @@
 # Plan de proyecto: Web del club de voleibol
 
-Última revisión: 2026-12-05.
+Última revisión: 2026-12-11.
 
 ## Visión general
 
@@ -227,23 +227,25 @@ Destinatario de un aviso: `CLUB` no lleva equipo ni persona, `TEAM` solo lleva `
 
 ### Tareas
 
-- [ ] Desplegar `staging` y activar el despliegue automático de `develop`
-- [ ] Email de aviso tras varios intentos de login fallidos
-- [ ] Autorización por rol con `@PreAuthorize`, siguiendo la matriz de permisos
-- [ ] Comprobar que un entrenador solo toca sus propios equipos y un tutor solo a sus menores (no basta con el rol)
-- [ ] Flujo de invitación y recuperación de contraseña con `AccountToken`
-- [ ] Envío de emails con la interfaz EmailSender (SMTP a Mailpit en local y API HTTP de Brevo en staging y prod, porque Render gratuito bloquea SMTP): plantillas Thymeleaf, envío asíncrono con un ejecutor propio, clave en `MAIL_API_KEY`, Mailpit en local y sandbox de Brevo en `staging`
-- [ ] Frontend: sesión, rutas protegidas y menú según rol
-- [ ] Frontend: área de socio y área de entrenador
-- [ ] Tests de seguridad: cada endpoint devuelve 401/403 a quien no debe
-- [ ] Gestión de usuarios y roles en el panel: crear, desactivar e invitar usuarios, asignar roles y entrenadores
-- [ ] Panel de gestión por rol: coordinador, comunicación y tesorero ven solo sus secciones
-- [ ] Tutelas: el tutor ve y edita los datos de sus menores y da o retira su consentimiento de imagen
-- [ ] Avisos privados al club, a un equipo o a una persona
-- [ ] Exportación y borrado de los datos de una persona a petición (RNF-20)
-- [ ] E2E con Playwright (ya montado en la fase 1): login de cada rol y acceso solo a su área
+- [x] Desplegar `staging` y activar el despliegue automático de `develop`
+- [x] Email de aviso tras varios intentos de login fallidos
+- [x] Autorización por rol con `@PreAuthorize`, siguiendo la matriz de permisos
+- [x] Comprobar que un entrenador solo toca sus propios equipos y un tutor solo a sus menores (no basta con el rol)
+- [x] Flujo de invitación y recuperación de contraseña con `AccountToken`
+- [x] Envío de emails con la interfaz EmailSender (SMTP a Mailpit en local y API HTTP de Brevo en staging y prod, porque Render gratuito bloquea SMTP): plantillas Thymeleaf, envío asíncrono con un ejecutor propio, clave en `MAIL_API_KEY`, Mailpit en local y sandbox de Brevo en `staging`
+- [x] Frontend: sesión, rutas protegidas y menú según rol
+- [x] Frontend: área de socio y área de entrenador
+- [x] Tests de seguridad: cada endpoint devuelve 401/403 a quien no debe
+- [x] Gestión de usuarios y roles en el panel: crear, desactivar e invitar usuarios, asignar roles y entrenadores
+- [x] Panel de gestión por rol: coordinador, comunicación y tesorero ven solo sus secciones
+- [x] Tutelas: el tutor ve y edita los datos de sus menores y da o retira su consentimiento de imagen
+- [x] Avisos privados al club, a un equipo o a una persona
+- [x] Exportación y borrado de los datos de una persona a petición (RNF-20)
+- [x] E2E con Playwright (ya montado en la fase 1): login de cada rol y acceso solo a su área
 
 **Criterio de salida:** un socio, un tutor, un entrenador y un admin de prueba entran con su cuenta y cada uno ve solo su área.
+
+**Terminada el 2026-12-11** con la versión **v0.2.0**, en 7 sprints y 82 puntos ([plan de sprints](sprints-fase-2.md)). El criterio de salida lo comprueban los E2E de cada rol, que pasaron en la CI de la release, y en producción el administrador entra en su panel con el rol que le dio la migración.
 
 ### Planificación de la fase 2
 
@@ -268,12 +270,13 @@ Los 12 pasos de las pautas, ahora para la fase 2. Los pasos 1, 2, 3, 4 y 8 se hi
 
 ### Qué incluye
 
-- **Convocatorias:** el entrenador convoca jugadores para un partido y cada uno (o su tutor) responde «asisto» o «no asisto»
-- **Entrenamientos:** horario semanal por equipo y pase de lista con estadísticas de asistencia
+- **Convocatorias:** el entrenador convoca para un partido a jugadores de su plantilla o de otros equipos del club, con una fecha límite; cada uno (o su tutor) responde «asisto» o «no asisto» y puede cambiar su respuesta hasta esa fecha
+- **Entrenamientos:** horario semanal por equipo (días, hora, duración e instalación) que genera las sesiones de la temporada; una sesión suelta se puede mover o cancelar. Pase de lista con estadísticas de asistencia
 - **Resultados set a set:** el entrenador, el coordinador o el admin introduce los puntos de cada set
 - **Clasificación automática:** se recalcula al guardar o corregir un resultado
 - **Historial de cambios:** queda registrado quién cambió un resultado, con el valor anterior y el nuevo
-- **Estadísticas básicas:** racha del equipo, porcentaje de asistencia por jugador
+- **Estadísticas básicas:** racha del equipo (pública, en su página y en la clasificación) y porcentaje de asistencia por jugador (privado: entrenador del equipo, coordinador y admin)
+- **Fin de la clasificación a mano:** el administrador deja de editarla; se calcula siempre a partir de los partidos
 
 ### Cálculo de la clasificación
 
@@ -285,7 +288,7 @@ Sistema habitual en ligas de voleibol:
 | 3-2             | 2                                 | 1                                       |
 | Incomparecencia | 3 (cuenta como 3-0, 25-0 por set) | 0, y se le restan los puntos de sanción |
 
-Orden de desempate: puntos, partidos ganados, cociente de sets (ganados / perdidos), cociente de puntos.
+Orden de desempate, el de las Normas Generales de Competición y el Reglamento de Encuentros y Competiciones de la RFEVB, que la Federación Canaria aplica en lo que su normativa no prevé: puntos, partidos ganados, cociente de sets (ganados / perdidos), cociente de puntos y, si persiste el empate, los dos cocientes calculados solo con los partidos entre los equipos empatados. Si aun así siguen empatados, las federaciones lo resuelven con un partido único: la web los muestra en la misma posición, con el aviso «Empate pendiente de resolver por la federación», ordenados por nombre solo para enseñarlos.
 
 Reglas:
 
@@ -293,29 +296,34 @@ Reglas:
 - La sanción por incomparecencia se configura en cada competición (`forfeitPenaltyPoints`, 1 por defecto) y se muestra en la tabla como puntos de sanción.
 - En los partidos del club se introducen los puntos de cada set. En los partidos entre rivales basta el marcador de sets (3-1); los puntos por set son opcionales.
 - El cociente de puntos se calcula solo con los partidos que tienen puntos por set.
+- En la tabla están los equipos con algún partido en la competición, aunque aún no hayan jugado. Los que no han jugado van a cero, por nombre, y no cuentan como empate pendiente de resolver (H39, #282).
 
-La clasificación deja de ser una tabla que se edita: pasa a calcularse en un `StandingService` a partir de los partidos. Se puede guardar en caché y regenerar cuando cambia un resultado.
+La clasificación deja de ser una tabla que se edita: pasa a calcularse en un `StandingService` a partir de los partidos. Se puede guardar en caché y regenerar cuando cambia un resultado. Desde H39 (#282) es así: la tabla `standings` es esa caché, se regenera en la misma transacción que cambia un partido y al arrancar la API, y el panel la enseña solo para leer.
 
 ### Modelo de datos
 
-| Entidad                           | Campos principales                                          | Relaciones                      |
-|-----------------------------------|-------------------------------------------------------------|---------------------------------|
-| `MatchSet` (set)                  | number, homePoints, awayPoints                              | N:1 Match                       |
-| `CallUp` (convocatoria)           | response (PENDING, ATTENDING, NOT_ATTENDING), comment       | N:1 Match, N:1 Person           |
-| `TrainingSession` (entrenamiento) | startsAt, durationMinutes                                   | N:1 Team, N:1 Venue             |
-| `Attendance` (asistencia)         | present, absenceReason                                      | N:1 TrainingSession, N:1 Person |
-| `AuditLog` (historial)            | entityType, entityId, action, oldValue, newValue, changedAt | N:1 changedBy (User)            |
+| Entidad                           | Campos principales                                               | Relaciones                                           |
+|-----------------------------------|------------------------------------------------------------------|------------------------------------------------------|
+| `MatchSet` (set)                  | number, homePoints, awayPoints                                   | N:1 Match                                            |
+| `CallUp` (convocatoria)           | response (PENDING, ATTENDING, NOT_ATTENDING), comment, respondBy | N:1 Match, N:1 Team, N:1 Person                      |
+| `TrainingSchedule` (horario)      | dayOfWeek, startTime, durationMinutes                            | N:1 Team, N:1 Venue                                  |
+| `TrainingSession` (entrenamiento) | startsAt, durationMinutes, cancelled                             | N:1 Team, N:1 Venue, N:1 TrainingSchedule (opcional) |
+| `Attendance` (asistencia)         | present, absenceReason                                           | N:1 TrainingSession, N:1 Person                      |
+| `AuditLog` (historial)            | entityType, entityId, action, oldValue, newValue, changedAt      | N:1 changedBy (User)                                 |
 
 ### Endpoints REST
 
 | Método | Ruta                                            | Acceso                                     |
 |--------|-------------------------------------------------|--------------------------------------------|
-| POST   | `/api/v1/matches/{id}/call-ups`                 | Entrenador del equipo, coordinador o admin |
+| PUT    | `/api/v1/matches/{id}/call-ups`                 | Entrenador del equipo, coordinador o admin |
 | PUT    | `/api/v1/call-ups/{id}`                         | El jugador convocado o su tutor            |
-| POST   | `/api/v1/matches/{id}/result`                   | Entrenador del equipo, coordinador o admin |
-| CRUD   | `/api/v1/teams/{id}/trainings`                  | Entrenador del equipo, coordinador o admin |
-| PUT    | `/api/v1/trainings/{id}/attendance`             | Entrenador del equipo, coordinador o admin |
-| GET    | `/api/v1/teams/{id}/stats`                      | Entrenador del equipo, coordinador o admin |
+| PUT    | `/api/v1/matches/{id}/result`                   | Entrenador del equipo (solo la primera vez), coordinador o admin |
+| POST   | `/api/v1/matches/{id}/forfeit`                  | Coordinador o admin |
+| CRUD   | `/api/v1/teams/{id}/training-schedules`         | Entrenador del equipo, coordinador o admin |
+| GET, POST, PATCH | `/api/v1/teams/{id}/trainings`, `/api/v1/trainings/{id}` | Entrenador del equipo, coordinador o admin |
+| GET, PUT | `/api/v1/trainings/{id}/attendance`           | Entrenador del equipo, coordinador o admin |
+| GET    | `/api/v1/me/call-ups`, `/api/v1/me/trainings`, `/api/v1/me/attendance` | Autenticado (lo suyo y lo de sus menores) |
+| GET    | `/api/v1/teams/{id}/stats`                      | Entrenador del equipo, coordinador o admin (la racha es pública y va también en el equipo y la clasificación) |
 | GET    | `/api/v1/admin/audit-log?entityType=&entityId=` | Admin                                      |
 
 ### Tareas
@@ -326,13 +334,33 @@ La clasificación deja de ser una tabla que se edita: pasa a calcularse en un `S
 - [ ] `StandingService` con tests unitarios para cada caso (3-0, 3-2, empates, incomparecencia, partidos sin puntos por set)
 - [ ] Recalcular la clasificación al corregir un resultado
 - [ ] `AuditLog` en resultados
-- [ ] Convocatorias y respuestas, también por el tutor de un menor
+- [ ] Retirar la edición a mano de la clasificación y recalcular la de los datos ya guardados
+- [ ] Convocatorias con fecha límite, también de jugadores de otros equipos del club, y respuestas, también por el tutor de un menor
+- [ ] Horario semanal de entrenamientos que genera las sesiones; mover o cancelar una sesión suelta
 - [ ] Pase de lista y estadísticas de asistencia
+- [ ] Racha del equipo en su página pública y en la clasificación
 - [ ] Frontend: formulario de resultado set a set
 - [ ] Frontend: convocatoria en el área del entrenador y respuesta en el área del socio
 - [ ] E2E con Playwright: introducir un resultado y ver la clasificación; responder una convocatoria
 
 **Criterio de salida:** al introducir un resultado, la clasificación pública cambia sola y los tests del cálculo pasan.
+
+### Planificación de la fase 3
+
+Los 12 pasos de las pautas, ahora para la fase 3. Los pasos 1, 2, 3, 4 y 8 solo se revisan.
+
+- [x] 1. Visión y alcance: revisada el 2026-12-12 (historial de cambios y estadísticas en el alcance de la v0.3.0)
+- [x] 2. Club ficticio y glosario: revisados el 2026-12-12 (horario de entrenamientos, pase de lista, fecha límite, racha, historial de cambios)
+- [x] 3. Roles y permisos: matriz revisada el 2026-12-12 (convocar a jugadores de otros equipos, sesiones sueltas, racha pública y fin de la clasificación a mano)
+- [x] 4. Casos de uso por rol: revisados el 2026-12-12
+- [x] 5. Historias de usuario de la fase 3 con criterios de aceptación y prioridad MoSCoW: [15 historias, 56 puntos](../02-requisitos/historias-fase-3.md)
+- [x] 6. Requisitos no funcionales: revisados el 2026-12-12 (RNF-44 a RNF-52 nuevos: resultados, clasificación reproducible, historial inalterable, privacidad de la asistencia, uso en el pabellón y cambio de hora)
+- [x] 7. [Diccionario de datos de la fase 3](../04-datos/diccionario-fase-3.md): 6 tablas nuevas y 2 cambiadas; diagrama ER al día (horario, equipo de la convocatoria e incomparecencia)
+- [x] 8. Arquitectura: revisada el 2026-12-12 (recálculo de la clasificación e historial de cambios dentro de la transacción del resultado)
+- [x] 9. [Contrato OpenAPI de la fase 3](../05-api/openapi-fase-3.yaml): 20 operaciones nuevas, `PUT …/standings` retirado y roles de cada operación; decisiones en el [README de la API](../05-api/README.md)
+- [x] 10. Flujos de la fase 3: [resultado set a set con recálculo](../06-diagramas/secuencia-resultado.md) y [estados del partido](../06-diagramas/estados-partido.md) al día, [convocatoria y respuesta](../06-diagramas/secuencia-convocatoria.md) y [horario, entrenamientos y pase de lista](../06-diagramas/secuencia-entrenamientos.md), con sus estados
+- [x] 11. [Wireframes de la fase 3](../02-requisitos/wireframes.md#fase-3-resultados-convocatorias-y-entrenamientos): resultado set a set, clasificación con racha, corrección e incomparecencia, historial, convocatoria y respuestas, mi área, horario, pase de lista y asistencia (10 bocetos)
+- [x] 12. [Plan de sprints de la fase 3](sprints-fase-3.md): 6 sprints (18 a 23) y 62 puntos con las tareas técnicas; revisión completa, con el orden de las migraciones ajustado al de los sprints
 
 ## Fase 4: Extras e integraciones
 
@@ -472,6 +500,11 @@ Anoto aquí cada decisión importante, la más reciente arriba.
 
 | Fecha      | Decisión                                                                                                                         | Motivo                                                                                                                                                  |
 |------------|----------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 2026-12-12 | Desempate final de la RFEVB: cocientes entre los empatados y, si persiste, misma posición con aviso                              | Seguir la normativa que aplica la Federación Canaria; el partido único de desempate lo decide la federación, no la web                                  |
+| 2026-12-12 | Racha del equipo pública; asistencia por jugador privada                                                                         | La racha sale de resultados que ya son públicos; la asistencia es un dato personal                                                                      |
+| 2026-12-12 | Convocatoria con fecha límite que pone el entrenador; se puede cambiar la respuesta hasta esa fecha                              | El entrenador necesita saber con tiempo con quién cuenta                                                                                                |
+| 2026-12-12 | El entrenador puede convocar a jugadores de otros equipos del club y ve sus datos de contacto mientras están convocados          | En la cantera es habitual subir jugadores de una categoría inferior                                                                                     |
+| 2026-12-12 | Entrenamientos con horario semanal que genera las sesiones; una sesión suelta se mueve o se cancela                              | Evita crear cada entrenamiento a mano y permite pasar lista en cada sesión                                                                              |
 | 2026-11-22 | Smoke tras cada despliegue y rendimiento con k6 contra `staging` antes de cada release                                           | Comprobar que cada despliegue está vivo y detectar regresiones de rendimiento sin cargar `prod` ni gastar la cuota gratuita                             |
 | 2026-11-23 | Spring Boot 4.2 (desde 4.1.2) | La 4.2.0 ya es estable; mejor subir antes de escribir código de negocio |
 | 2026-11-23 | Contrato OpenAPI de la fase 1: `GET /news/by-slug/{slug}`, `GET /news/{id}`, `GET /competitions`, `GET /matches/{id}`, `/matches` paginado, 20 por página e imágenes de 5 MB | OpenAPI no admite `/news/{slug}` y `/news/{id}` a la vez, y editar por slug es frágil; detalle en `docs/05-api/README.md` |

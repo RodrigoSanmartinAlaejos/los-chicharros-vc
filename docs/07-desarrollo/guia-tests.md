@@ -1,6 +1,6 @@
 # Guía de tests
 
-Última revisión: 2026-12-08.
+Última revisión: 2026-12-13.
 
 Esta guía explica cómo se escribe, dónde vive y cómo se ejecuta cada tipo de test del proyecto. Las [pautas](../00-plan/pautas-proyecto.md) dicen qué tests exige la Definition of Done, y las [reglas técnicas](reglas-tecnicas.md) fijan los nombres y los entornos. La [matriz de permisos](../02-requisitos/matriz-permisos.md) es la fuente de los tests de seguridad.
 
@@ -221,7 +221,7 @@ class NewsControllerIT extends AbstractIntegrationTest {
 
 **Qué cubren:** cada fila de la matriz de permisos (RNF-12). Quien no tiene sesión recibe 401, quien no tiene el rol recibe 403, y quien solo puede sobre lo propio recibe 403 sobre lo ajeno.
 
-**Cómo se comprueban (T19, #217):** no se escribe un test por ruta y rol. `security/ContractRolesIT` lee el contrato (`docs/05-api/openapi-fase-2.yaml`) y, con un `@TestFactory`, genera un test por cada operación con `bearerAuth` que ya existe en el código (las de `/v3/api-docs`) y por cada rol:
+**Cómo se comprueban (T19, #217):** no se escribe un test por ruta y rol. `security/ContractRolesIT` lee el contrato (`docs/05-api/openapi-fase-3.yaml` desde H39, #282) y, con un `@TestFactory`, genera un test por cada operación con `bearerAuth` que ya existe en el código (las de `/v3/api-docs`) y por cada rol:
 
 - Sin sesión: 401.
 - Con una cuenta de cada uno de los 7 roles: los de `x-roles` (todos, si la operación no tiene `x-roles`) no reciben ni 401, ni 403, ni un error del servidor; el resto recibe 403.
@@ -243,6 +243,16 @@ Un fallo dice qué operación y qué rol, por ejemplo: `[POST /seasons con COORD
 ## Cobertura
 
 JaCoCo está en el `pom.xml`: mide los tests unitarios y los de integración y genera el informe en `backend/target/site/jacoco/index.html` al ejecutar `./mvnw verify`. En la CI, el job `backend-test` escribe en su resumen la cobertura total y la de cada clase `*Service` (script `.github/scripts/jacoco-summary.py`) y sube el informe HTML como artifact `jacoco-report` durante 14 días. La meta no bloquea la CI: es un aviso. La meta orientativa es el 70 % en los servicios. No se escriben tests vacíos para subir el número: un test sin aserciones no cuenta.
+
+## Descargas de Maven en la CI
+
+Maven Central responde a veces **429 (demasiadas peticiones)** y el job falla sin que haya nada mal en el código (pasó dos veces en `backend-test`, al bajar `surefire-junit-platform`). Desde el #271 hay dos defensas:
+
+- **Reintentos con espera.** `backend/.mvn/maven.config` sube los reintentos de Maven Resolver 2 (el de Maven 3.10, propiedades `aether.transport.http.retryHandler.*`) de 3 a 6, con 15 s de espera si el servidor no manda `Retry-After` (si lo manda, se respeta el suyo). Sirve en la CI, en los despliegues y en local, porque `./mvnw` lo lee siempre.
+- **Una caché completa.** La caché de Maven (`~/.m2/repository` y `~/.m2/wrapper`, clave `maven-<SO>-<hash de pom.xml y .mvn>`) la guarda solo `backend-test` con `actions/cache`, porque `verify` baja todo: los plugins de esa fase y los proveedores de Surefire y Failsafe. `backend-build` y `e2e` solo la restauran (`actions/cache/restore`). Antes, con `cache: maven` de `setup-java`, la guardaba el job que terminaba antes (`backend-build`, con `package`), y cada `backend-test` volvía a pedir lo que faltaba a Maven Central. Una caché que guarda un PR solo la ven ese PR y sus siguientes runs; la de `develop` la ven todos.
+- **Los despliegues, con su propia caché** (#351). `deploy-staging.yml` y `deploy-prod.yml` guardan con `actions/cache` la clave `maven-deploy-<SO>-<hash>`, que lleva el plugin de Flyway; la primera vez parten de la de la CI (`restore-keys`). Antes usaban `cache: maven` de `setup-java`: se guardó una vez con ~9 MB, sin el plugin, y no se renovaba mientras no cambiara el `pom.xml`, así que cada despliegue lo pedía a Maven Central. El 2026-12-15 eso, con 429 seguidos y los reintentos de arriba (unos 5 minutos por fichero), dejó «Migraciones» de `deploy-staging` colgado hasta los 45 minutos del job. Ahora el paso «Migraciones» tiene un límite de 10 minutos: si vuelve a pasar, falla pronto, sin haber tocado la base (el 429 llega antes de conectar), y se relanza.
+
+Si aun así un job falla con un 429: `gh run rerun <id> --failed` (también un despliegue). Con la fusión automática activada, el PR se fusiona solo cuando el job pasa.
 
 ## Unitarios y de componentes del frontend
 
@@ -297,11 +307,13 @@ pnpm test --coverage         # con informe de cobertura en frontend/coverage/
 | --- | --- | --- |
 | `login.spec.ts` | Entrar en el panel, verlo y salir; con una contraseña mala no entra | 1 |
 | `publicar-noticia.spec.ts` | Publicar una noticia en el panel y verla en `/noticias` y en su página | 1 |
-| `resultado.spec.ts` | Poner el marcador de un partido en `/gestion/partidos` y verlo en los resultados de su jornada en `/clasificacion` (en la fase 3, además, la tabla calculada) | 1 |
+| `resultado.spec.ts` | Criterio de salida de la fase 3: el entrenador pone el resultado set a set de un partido de su equipo en «Mis equipos» y la tabla de `/clasificacion` sale calculada (en las fases 1 y 2, el marcador en `/gestion/partidos`) | 1 |
 | `ssr.spec.ts` | Con `javaScriptEnabled: false`, la portada y `/noticias` llegan renderizadas desde el servidor, y una ruta que no existe da 404 | 1 |
 | `roles.spec.ts` | Cada rol (socio, tutor, entrenador, coordinación, comunicación y administrador) entra con su cuenta de demo, llega a su área, ve solo sus secciones y, al escribir la ruta de otra, ve que no tiene acceso; las cuentas sin rol de gestión vuelven a «Mi área» si abren el panel | 2 |
 | `invitacion.spec.ts` | El administrador crea una cuenta, la invitación llega a Mailpit y, con su enlace, la persona crea su contraseña y entra en «Mi área»; el enlace no sirve dos veces | 2 |
-| `convocatoria.spec.ts` | Responder a una convocatoria | 3 |
+| `correccion.spec.ts` | Coordinación corrige un resultado en `/gestion/partidos`, la clasificación cambia y el administrador ve la corrección, con el resultado anterior y quién la hizo, en el historial del partido | 3 |
+| `convocatoria.spec.ts` | El entrenador convoca a su plantilla y a una jugadora de otro equipo del club, el tutor responde por ella con un comentario en «Convocatorias» y el entrenador ve la respuesta | 3 |
+| `pase-de-lista.spec.ts` | El entrenador pasa lista en un entrenamiento de su equipo con una ausencia y su motivo; al volver a abrirla está guardada | 3 |
 
 **Montaje** (#93): `@playwright/test` en `frontend`. `frontend/playwright.config.ts` lee la URL de `E2E_BASE_URL` (por defecto `http://localhost:4000`), usa solo Chromium con la zona horaria de Canarias, guarda la traza en el primer reintento (`trace: 'on-first-retry'`) y pone `retries: 0` en local y `1` en la CI. Un test que solo pasa al reintentar sale como *flaky* en el informe y se abre un issue. Los E2E tienen su propio `e2e/tsconfig.json` para que Vitest no los recoja; `pnpm lint` y Prettier sí los revisan.
 
@@ -312,6 +324,8 @@ pnpm test --coverage         # con informe de cobertura en frontend/coverage/
 - Se importan `test` y `expect` de `e2e/fixtures.ts`, que añade dos fixtures:
   - `admin`: la página con la sesión del administrador abierta. Cada test hace su propio login por la API (una petición) y **no se reutiliza un `storageState` guardado**: el refresh token rota en cada renovación, y dos tests con la misma cookie harían que la API la viera reutilizada y cerrara todas las sesiones (H10).
   - `api`: llamadas a la API como administrador (un login por worker) para preparar los datos; lo registrado con `api.cleanup(ruta)` se borra al acabar, aunque el test falle.
+- `loginAs(page, cuenta)` (T23) abre en la página la sesión de cualquier cuenta de demo y sustituye la que hubiera: así un mismo test pasa por varios roles (el entrenador convoca, el tutor responde, el entrenador lo ve). Cada paso entra con la cuenta del rol que lo hace en la web; la API del administrador solo prepara y limpia.
+- `e2e/liga.ts` (T23) prepara los datos de la fase 3: `league(api, request)` crea una liga de la temporada activa con el equipo del entrenador de demo y un rival nuevo con un nombre único (para encontrar sus partidos en las listas), y `match(...)` un partido; todo se borra al acabar. La API no borra entrenamientos: `pase-de-lista.spec.ts` cancela el suyo en un `finally`.
 - Cada test crea lo que necesita con un nombre único (con `Date.now()`), no depende de otros tests y deja la base como estaba: se puede ejecutar contra la base de `dev` de cada uno.
 - Usuarios: las cuentas de demo de cada rol (T18), `<cuenta>@demo.loschicharros.test` (`socio`, `tutor`, `entrenador`, `coordinacion`, `comunicacion`, `tesoreria` y `admin`), con la contraseña de `DEMO_PASSWORD` (en local, del `.env` de la raíz); `demoCredentials(cuenta)` de `fixtures.ts` las da. **El administrador de los E2E es `admin@demo…`, no el de `ADMIN_EMAIL`**: en una base nueva con el perfil `dev`, la semilla de demo crea antes un administrador y `AdminBootstrap` ya no crea el de `ADMIN_EMAIL` (lo descubrió T21; hasta entonces los E2E de la fase 1 no habrían pasado en una base nueva). Las cuentas de demo no existen en `prod`.
 - Las cuentas no se pueden borrar por la API: un test que crea una la desactiva al acabar (`PATCH /admin/users/{id}` con `active: false`), en un `finally`.

@@ -10,7 +10,7 @@ import { Role } from '../../core/auth/roles';
 import { Match } from '../matches/matches.models';
 import { TeamSummary } from '../teams/teams.models';
 import { Announcement } from '../../shared/announcements/announcements.api';
-import { Me, MyMatch, MyTeam } from './me.api';
+import { Me, MyCallUp, MyMatch, MyTeam } from './me.api';
 import { MemberArea } from './member-area';
 
 @Component({ template: '' })
@@ -68,6 +68,8 @@ function match(id: number, home: TeamSummary, away: TeamSummary, startsAt: strin
     status: 'SCHEDULED',
     homeSets: null,
     awaySets: null,
+    sets: [],
+    forfeitedTeamId: null,
   };
 }
 
@@ -81,6 +83,7 @@ describe('MemberArea', () => {
       teams?: MyTeam[];
       matches?: MyMatch[];
       announcements?: Announcement[];
+      callUps?: MyCallUp[];
       fail?: boolean;
     } = {},
   ) {
@@ -120,6 +123,9 @@ describe('MemberArea', () => {
       totalElements: content.length,
       totalPages: 1,
     });
+    const callUps = http.expectOne((r) => r.url === '/api/v1/me/call-ups');
+    expect(callUps.request.params.get('status')).toBe('pending');
+    callUps.flush(data.callUps ?? []);
     await fixture.whenStable();
     return { fixture, page: fixture.nativeElement as HTMLElement };
   }
@@ -237,6 +243,56 @@ describe('MemberArea', () => {
     expect(page.querySelector('a[href="/gestion"]')?.textContent?.trim()).toBe(
       'Ir al panel de gestión',
     );
+  });
+
+  it('enseña las convocatorias pendientes con quién y hasta cuándo (H45)', async () => {
+    const own = {
+      id: 5,
+      name: 'Los Chicharros V.C.',
+      ownClub: true,
+      crestUrl: null,
+      category: { id: 6, name: 'Cadete', gender: 'FEMALE' as const, sortOrder: 6 },
+      seasonId: 2,
+    };
+    const callUp: MyCallUp = {
+      id: 30,
+      match: {
+        id: 20,
+        matchdayId: 1,
+        matchdayNumber: 9,
+        competitionId: 3,
+        homeTeam: own,
+        awayTeam: { ...own, id: 6, name: 'CV Alisios', ownClub: false },
+        venue: null,
+        startsAt: '2027-01-17T11:00:00Z',
+        status: 'SCHEDULED',
+        homeSets: null,
+        awaySets: null,
+        sets: [],
+        forfeitedTeamId: null,
+      },
+      team: own,
+      person: { id: 9, displayName: 'Lucía M.', photoUrl: null },
+      mine: false,
+      response: 'PENDING',
+      comment: null,
+      respondBy: '2027-01-15T20:00:00Z',
+      respondedAt: null,
+      open: true,
+    };
+    const { page } = await render(['MEMBER', 'GUARDIAN'], { callUps: [callUp] });
+
+    const card = page.querySelector('.call-ups-card') as HTMLElement;
+    expect(card.querySelector('h2')?.textContent).toContain('Convocatorias pendientes (1)');
+    expect(card.textContent).toContain('Cadete femenina vs CV Alisios');
+    expect(card.textContent).toContain('Lucía, tu menor · antes del vie 15 ene, 20:00');
+    expect(card.querySelector('a')?.getAttribute('href')).toBe('/mi-area/convocatorias');
+  });
+
+  it('no enseña la tarjeta de convocatorias si no hay pendientes', async () => {
+    const { page } = await render(['MEMBER']);
+
+    expect(page.querySelector('.call-ups-card')).toBeNull();
   });
 
   it('deja reintentar si no se pueden cargar', async () => {

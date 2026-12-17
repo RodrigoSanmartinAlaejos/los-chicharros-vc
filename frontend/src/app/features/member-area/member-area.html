@@ -10,6 +10,23 @@
     }
   </h1>
 
+  @if (pendingCallUps().length > 0) {
+    <section class="member-area__block call-ups-card" aria-labelledby="pending-call-ups">
+      <div class="member-area__heading">
+        <h2 id="pending-call-ups">Convocatorias pendientes ({{ pendingCallUps().length }})</h2>
+        <a routerLink="/mi-area/convocatorias">Responder</a>
+      </div>
+      <ul class="card-list">
+        @for (callUp of pendingCallUps().slice(0, 3); track callUp.id) {
+          <li class="pending-call-up">
+            <p class="pending-call-up__title">{{ callUpTitle(callUp) }}</p>
+            <p class="meta">{{ callUpWho(callUp) }} · antes del {{ callUpDeadline(callUp) }}</p>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
   <section class="member-area__block" aria-labelledby="last-announcements">
     <div class="member-area__heading">
       <h2 id="last-announcements">Últimos avisos</h2>

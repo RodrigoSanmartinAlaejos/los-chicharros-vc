@@ -1,9 +1,11 @@
 package com.loschicharros.api.matches;
 
 import com.loschicharros.api.common.web.PageResponse;
+import com.loschicharros.api.matches.dto.ForfeitRequest;
 import com.loschicharros.api.matches.dto.MatchPatchRequest;
 import com.loschicharros.api.matches.dto.MatchRequest;
 import com.loschicharros.api.matches.dto.MatchResponse;
+import com.loschicharros.api.matches.dto.MatchResultRequest;
 import com.loschicharros.api.security.Roles;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -11,6 +13,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
+import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -31,7 +34,8 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
  * Partidos (contrato OpenAPI, etiqueta «Partidos»). Leer es público: es el calendario de la web.
- * Escribir es solo del administrador (matriz de permisos).
+ * Escribir es del coordinador y del administrador; el resultado, también del entrenador de uno de
+ * los dos equipos (matriz de permisos, H38).
  */
 @Tag(name = "Partidos")
 @RestController
@@ -62,13 +66,15 @@ class MatchController {
           @RequestParam(required = false)
           @DateTimeFormat(iso = ISO.DATE)
           LocalDate to,
-      @RequestParam(required = false) MatchStatus status,
+      @Parameter(description = "Uno o varios estados (`status=FINISHED&status=FORFEITED`)")
+          @RequestParam(name = "status", required = false)
+          List<MatchStatus> statuses,
       @Parameter(
               description = "true: solo partidos con un equipo del club; false: solo sin ninguno")
           @RequestParam(required = false)
           Boolean ownClub,
       @ParameterObject Pageable pageable) {
-    return matches.search(teamId, venueId, from, to, status, ownClub, pageable);
+    return matches.search(teamId, venueId, from, to, statuses, ownClub, pageable);
   }
 
   @Operation(summary = "Obtener un partido")
@@ -100,10 +106,11 @@ class MatchController {
   // PATCH no sigue la tabla de la convención: cambiar el estado nunca da 409
   @PreAuthorize(Roles.SPORTS_MANAGERS)
   @Operation(
-      summary = "Cambiar estado o marcador de sets",
+      summary = "Cambiar el estado de un partido",
       description =
-          "Para aplazar, cancelar o registrar el resultado (pasa a `FINISHED`). Uno de los dos"
-              + " tiene que llegar a 3 sets y el otro a menos de 3.")
+          "Aplazar (`POSTPONED`), cancelar (`CANCELLED`) o volver a programar (`SCHEDULED`). Si el"
+              + " partido tenía resultado, lo pierde, se recalcula la clasificación y queda en el"
+              + " historial (RNF-45).")
   @ApiResponse(responseCode = "200", description = "OK")
   @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
   @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
@@ -112,6 +119,42 @@ class MatchController {
   @PatchMapping("/{id}")
   MatchResponse change(@PathVariable Long id, @Valid @RequestBody MatchPatchRequest request) {
     return matches.change(id, request);
+  }
+
+  // El entrenador pasa el @PreAuthorize; el servicio comprueba que entrena a uno de los equipos
+  @PreAuthorize(Roles.SPORTS_MANAGERS_AND_COACHES)
+  @Operation(
+      summary = "Registrar o corregir el resultado",
+      description =
+          "Primera vez: el entrenador de uno de los equipos (solo partidos ya empezados), el"
+              + " coordinador o el administrador; corregir un resultado finalizado o una"
+              + " incomparecencia, solo el coordinador y el administrador (H40; al entrenador,"
+              + " 403). Recalcula la clasificación y anota el historial en la misma transacción"
+              + " (RNF-45). Un set imposible da 400 en `sets[n]`. 409 si el partido está aplazado"
+              + " o cancelado.")
+  @PutMapping("/{id}/result")
+  MatchResponse enterResult(@PathVariable Long id, @Valid @RequestBody MatchResultRequest request) {
+    return matches.enterResult(id, request);
+  }
+
+  // Acción sobre el partido, no un alta: 200 con el partido, no 201
+  @PreAuthorize(Roles.SPORTS_MANAGERS)
+  @Operation(
+      summary = "Registrar una incomparecencia",
+      description =
+          "El partido queda `FORFEITED`, 3-0 y 25-0 en cada set para el otro equipo, y la"
+              + " clasificación resta la sanción de la competición al que no se presentó (H41)."
+              + " Sustituye el resultado que hubiera. 409 si el partido está aplazado o"
+              + " cancelado.")
+  @ApiResponse(responseCode = "200", description = "OK")
+  @ApiResponse(responseCode = "400", ref = BAD_REQUEST)
+  @ApiResponse(responseCode = "401", ref = UNAUTHORIZED)
+  @ApiResponse(responseCode = "403", ref = FORBIDDEN)
+  @ApiResponse(responseCode = "404", ref = NOT_FOUND)
+  @ApiResponse(responseCode = "409", ref = "#/components/responses/Conflict")
+  @PostMapping("/{id}/forfeit")
+  MatchResponse forfeit(@PathVariable Long id, @Valid @RequestBody ForfeitRequest request) {
+    return matches.forfeit(id, request);
   }
 
   @PreAuthorize(Roles.SPORTS_MANAGERS)

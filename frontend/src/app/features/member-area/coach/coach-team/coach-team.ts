@@ -15,6 +15,12 @@ import { RELATIONSHIP_LABELS } from '../../../admin/people/people.models';
 import { ageOn } from '../../../admin/users/users.shared';
 import { categoryName } from '../../../configuration/configuration.models';
 import { MatchItem } from '../../../matches/match-item/match-item';
+import { SetResultForm } from '../../../../shared/set-result/set-result-form';
+import { CallUpForm } from '../../../../shared/call-up/call-up-form';
+import { CallUpResponses } from '../../../../shared/call-up/call-up-responses';
+import { TeamAttendance } from '../../../../shared/training/team-attendance/team-attendance';
+import { WeeklySchedule } from '../../../../shared/training/training-schedule';
+import { CallUpSheet } from '../../../../shared/call-up/call-up.models';
 import { PublicMatchesApi } from '../../../matches/matches.api';
 import { Match } from '../../../matches/matches.models';
 import { POSITIONS, Team } from '../../../teams/teams.models';
@@ -27,7 +33,7 @@ import { AnnouncementList } from '../../../../shared/announcements/announcement-
 import { Announcement, AnnouncementsApi } from '../../../../shared/announcements/announcements.api';
 import { CoachApi, PrivateRosterEntry } from '../coach.api';
 
-type Tab = 'roster' | 'announcements' | 'matches';
+type Tab = 'roster' | 'matches' | 'trainings' | 'attendance' | 'announcements';
 
 /** Mis avisos que se piden para quedarse con los de este equipo. */
 const MY_ANNOUNCEMENTS = 100;
@@ -35,10 +41,18 @@ const MY_ANNOUNCEMENTS = 100;
 /** Próximos partidos que enseña la pestaña «Partidos». */
 const NEXT_MATCHES = 10;
 
+/** Partidos ya empezados sin resultado que se buscan (H38). */
+const PENDING_MATCHES = 10;
+
+/** Últimos resultados que enseña la pestaña «Partidos». */
+const LAST_RESULTS = 3;
+
 const TABS: readonly { id: Tab; label: string }[] = [
   { id: 'roster', label: 'Plantilla' },
-  { id: 'announcements', label: 'Avisos' },
   { id: 'matches', label: 'Partidos' },
+  { id: 'trainings', label: 'Entrenamientos' },
+  { id: 'attendance', label: 'Asistencia' },
+  { id: 'announcements', label: 'Avisos' },
 ];
 
 /** Cómo llamar a alguien de la plantilla: su teléfono o los de sus tutores. */
@@ -81,7 +95,8 @@ function telLink(phone: string): string {
  * privados (apellidos, edad, teléfono y, de los menores, sus tutores), con el dorsal, la posición y
  * la foto que se cambian en la propia fila; el escudo, en la cabecera. Las altas y bajas son de la
  * coordinación. «Avisos» publica al equipo o a una persona de él (H34, wireframe 14) y «Partidos»
- * enseña los próximos del equipo.
+ * enseña los del equipo: los ya empezados sin resultado, con «Introducir resultado» set a set (H38,
+ * wireframe 19), los próximos y los últimos resultados.
  */
 @Component({
   selector: 'cv-coach-team',
@@ -90,6 +105,11 @@ function telLink(phone: string): string {
     RouterLink,
     ImagePicker,
     MatchItem,
+    SetResultForm,
+    CallUpForm,
+    CallUpResponses,
+    WeeklySchedule,
+    TeamAttendance,
     AnnouncementForm,
     AnnouncementList,
   ],
@@ -103,7 +123,7 @@ export class CoachTeam {
   private readonly announcementsApi = inject(AnnouncementsApi);
 
   /** El `:id` de la ruta. */
-  private readonly teamId = toSignal(
+  protected readonly teamId = toSignal(
     inject(ActivatedRoute).paramMap.pipe(map((params) => Number(params.get('id')))),
     { requireSync: true },
   );
@@ -177,8 +197,21 @@ export class CoachTeam {
   // Partidos: se piden al abrir la pestaña
   protected readonly matchesStatus = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
   protected readonly matches = signal<Match[]>([]);
+  /** Ya empezados y sin resultado: el entrenador introduce el suyo (H38). */
+  protected readonly pending = signal<Match[]>([]);
+  protected readonly results = signal<Match[]>([]);
+  /** Partido con el formulario de sets abierto. */
+  protected readonly scoringId = signal<number | null>(null);
+  /** Próximo partido con la convocatoria abierta (H44). */
+  protected readonly callingUpId = signal<number | null>(null);
+  /** Partido cuyas respuestas de convocatoria están abiertas (H46). */
+  protected readonly respondingId = signal<number | null>(null);
 
   constructor() {
+    // ?pestana=entrenamientos: al volver del pase de lista (H49)
+    if (inject(ActivatedRoute).snapshot.queryParamMap.get('pestana') === 'entrenamientos') {
+      this.tab.set('trainings');
+    }
     toObservable(computed(() => ({ id: this.teamId(), attempt: this.attempt() })))
       .pipe(
         switchMap(({ id }) => {
@@ -246,13 +279,44 @@ export class CoachTeam {
 
   protected loadMatches(): void {
     this.matchesStatus.set('loading');
-    this.matchesApi.calendar({ teamId: this.teamId(), venueId: null }, 0, NEXT_MATCHES).subscribe({
-      next: (page) => {
-        this.matches.set(page.content);
+    this.scoringId.set(null);
+    this.callingUpId.set(null);
+    const teamId = this.teamId();
+    forkJoin({
+      upcoming: this.matchesApi.calendar({ teamId, venueId: null }, 0, NEXT_MATCHES),
+      pending: this.matchesApi.pastOfTeam(teamId, 'SCHEDULED', PENDING_MATCHES),
+      results: this.matchesApi.pastOfTeam(teamId, 'FINISHED', LAST_RESULTS),
+    }).subscribe({
+      next: ({ upcoming, pending, results }) => {
+        const now = Date.now();
+        const started = (match: Match) => Date.parse(match.startsAt) <= now;
+        this.pending.set(pending.filter(started));
+        this.matches.set(
+          upcoming.content.filter((match) => match.status !== 'FINISHED' && !started(match)),
+        );
+        this.results.set(results);
         this.matchesStatus.set('ready');
       },
       error: () => this.matchesStatus.set('error'),
     });
+  }
+
+  protected onResultSaved(match: Match): void {
+    this.scoringId.set(null);
+    this.pending.update((list) => list.filter((one) => one.id !== match.id));
+    this.results.update((list) => [match, ...list].slice(0, LAST_RESULTS));
+    this.notice.set(
+      `Resultado guardado: ${match.homeTeam.name} ${match.homeSets}-${match.awaySets}` +
+        ` ${match.awayTeam.name}.`,
+    );
+  }
+
+  protected onCalledUp(match: Match, sheet: CallUpSheet): void {
+    this.callingUpId.set(null);
+    this.notice.set(
+      `Convocatoria guardada: ${match.homeTeam.name} - ${match.awayTeam.name},` +
+        ` ${sheet.entries.length} convocados.`,
+    );
   }
 
   /** Mis avisos a este equipo o a alguien de su plantilla, del más reciente al más antiguo. */

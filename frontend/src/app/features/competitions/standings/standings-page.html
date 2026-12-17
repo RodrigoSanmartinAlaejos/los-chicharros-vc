@@ -32,47 +32,7 @@
     </select>
   </div>
 
-  <div class="table-card">
-    <table class="standings">
-      <caption class="visually-hidden">
-        Clasificación de
-        {{
-          page.competition.name
-        }}
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col"><abbr title="Posición">#</abbr></th>
-          <th scope="col" class="standings__team">Equipo</th>
-          <th scope="col"><abbr title="Partidos jugados">PJ</abbr></th>
-          <th scope="col"><abbr title="Ganados">G</abbr></th>
-          <th scope="col"><abbr title="Perdidos">P</abbr></th>
-          <th scope="col">Sets</th>
-          @if (showPenalty()) {
-            <th scope="col"><abbr title="Puntos de sanción">Sanc.</abbr></th>
-          }
-          <th scope="col"><abbr title="Puntos">Pts</abbr></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (row of page.standings; track row.team.id) {
-          <tr [class.own]="row.team.ownClub">
-            <td>{{ row.position }}</td>
-            <th scope="row" class="standings__team">{{ row.team.name }}</th>
-            <td>{{ row.played }}</td>
-            <td>{{ row.won }}</td>
-            <td>{{ row.lost }}</td>
-            <td>{{ row.setsWon }}-{{ row.setsLost }}</td>
-            @if (showPenalty()) {
-              <td>{{ row.penaltyPoints > 0 ? '−' + row.penaltyPoints : '' }}</td>
-            }
-            <td class="standings__points">{{ row.points }}</td>
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-  <p class="note">Desempate: puntos, partidos ganados y cociente de sets.</p>
+  <cv-standings-table [standings]="page.standings" [competition]="page.competition.name" />
 
   @if (matchday(); as matchday) {
     <section class="matchday" aria-labelledby="standings-matchday">

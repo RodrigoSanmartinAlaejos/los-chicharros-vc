@@ -285,7 +285,6 @@
         }
         @case ('matches') {
           <section id="panel-matches" role="tabpanel" aria-labelledby="tab-matches">
-            <h2 class="visually-hidden">Próximos partidos</h2>
             @switch (matchesStatus()) {
               @case ('error') {
                 <p class="state">
@@ -296,11 +295,103 @@
                 </p>
               }
               @case ('ready') {
+                @if (pending().length > 0) {
+                  <h2 class="section-title">Pendientes de resultado</h2>
+                  <ul class="matches">
+                    @for (match of pending(); track match.id) {
+                      <li class="pending">
+                        <cv-match-item [match]="match" />
+                        @if (scoringId() === match.id) {
+                          <div class="pending__form">
+                            <h3 class="pending__title">Resultado set a set</h3>
+                            <cv-set-result-form
+                              [match]="match"
+                              (saved)="onResultSaved($event)"
+                              (cancelled)="scoringId.set(null)"
+                            />
+                            <p class="pending__note">
+                              Solo puedes introducirlo una vez y cuando el partido ya ha empezado.
+                              Si hay un error, la coordinación lo corrige y queda en el historial.
+                            </p>
+                          </div>
+                        } @else {
+                          <button
+                            type="button"
+                            class="button button--primary pending__action"
+                            (click)="scoringId.set(match.id)"
+                          >
+                            Introducir resultado<span class="visually-hidden">
+                              {{ match.homeTeam.name }} - {{ match.awayTeam.name }}</span
+                            >
+                          </button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+                <h2 class="section-title">Próximos partidos</h2>
                 @if (matches().length === 0) {
                   <p class="state">No hay partidos programados por ahora.</p>
                 } @else {
                   <ul class="matches">
                     @for (match of matches(); track match.id) {
+                      <li class="upcoming">
+                        <cv-match-item [match]="match" />
+                        @if (callingUpId() === match.id) {
+                          <div class="pending__form upcoming__form">
+                            <h3 class="pending__title upcoming__title">Convocatoria</h3>
+                            <cv-call-up-form
+                              [match]="match"
+                              [teamId]="teamId()"
+                              (saved)="onCalledUp(match, $event)"
+                              (cancelled)="callingUpId.set(null)"
+                            />
+                          </div>
+                        } @else if (match.status === 'SCHEDULED') {
+                          @if (respondingId() === match.id) {
+                            <div class="pending__form upcoming__form">
+                              <h3 class="pending__title upcoming__title">Respuestas</h3>
+                              <cv-call-up-responses
+                                [match]="match"
+                                [teamId]="teamId()"
+                                (changeRequested)="callingUpId.set(match.id)"
+                              />
+                              <button
+                                type="button"
+                                class="button upcoming__action"
+                                (click)="respondingId.set(null)"
+                              >
+                                Cerrar respuestas
+                              </button>
+                            </div>
+                          }
+                          <button
+                            type="button"
+                            class="button pending__action upcoming__action"
+                            (click)="callingUpId.set(match.id)"
+                          >
+                            Convocatoria<span class="visually-hidden">
+                              {{ match.homeTeam.name }} - {{ match.awayTeam.name }}</span
+                            >
+                          </button>
+                          <button
+                            type="button"
+                            class="button upcoming__action"
+                            (click)="respondingId.set(match.id)"
+                          >
+                            Respuestas<span class="visually-hidden">
+                              {{ match.homeTeam.name }} - {{ match.awayTeam.name }}</span
+                            >
+                          </button>
+                        }
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (results().length > 0) {
+                  <h2 class="section-title">Últimos resultados</h2>
+                  <ul class="matches">
+                    @for (match of results(); track match.id) {
                       <li><cv-match-item [match]="match" /></li>
                     }
                   </ul>
@@ -310,6 +401,19 @@
                 <p class="state">Cargando los partidos…</p>
               }
             }
+          </section>
+        }
+        @case ('trainings') {
+          <section id="panel-trainings" role="tabpanel" aria-labelledby="tab-trainings">
+            <cv-weekly-schedule
+              [teamId]="teamId()"
+              [attendanceBase]="'/mi-area/equipos/' + teamId() + '/entrenamientos'"
+            />
+          </section>
+        }
+        @case ('attendance') {
+          <section id="panel-attendance" role="tabpanel" aria-labelledby="tab-attendance">
+            <cv-team-attendance [teamId]="teamId()" />
           </section>
         }
       }

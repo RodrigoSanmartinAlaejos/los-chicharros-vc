@@ -1,0 +1,126 @@
+.responses {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.responses__state,
+.responses__deadline,
+.responses__note {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.responses__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.responses__count {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  font-weight: 600;
+}
+
+.responses__count--attending {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.responses__count--not {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.responses__list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  list-style: none;
+
+  > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.responses__row {
+  padding: var(--space-3);
+}
+
+.responses__main {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+}
+
+.responses__number {
+  min-width: 2ch;
+  font-weight: 700;
+  text-align: center;
+}
+
+.responses__who {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.responses__name {
+  font-weight: 600;
+}
+
+.responses__team,
+.responses__contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.responses__no-phone {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.responses__comment {
+  color: var(--color-text-secondary);
+}
+
+.responses__contact a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.responses__badge {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.responses__badge--attending {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.responses__badge--not {
+  border-color: var(--color-error);
+  color: var(--color-error);
+}
+
+.responses__change {
+  width: 100%;
+  min-height: 44px;
+}

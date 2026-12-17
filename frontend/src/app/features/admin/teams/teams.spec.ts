@@ -122,4 +122,33 @@ describe('Teams', () => {
       'Los Chicharros V.C. · Cadete femenina · 2026-27',
     );
   });
+
+  it('abre el horario de entrenamientos solo en los equipos del club (H47)', async () => {
+    const { fixture, page } = await render();
+    expectTeams(2, null).flush([OWN, RIVAL]);
+    await fixture.whenStable();
+
+    const buttons = (row: Element) =>
+      Array.from(row.querySelectorAll('.link-button')).filter((b) =>
+        b.textContent?.trim().startsWith('Entrenamientos'),
+      ) as HTMLButtonElement[];
+    const [own, rival] = Array.from(page.querySelectorAll('tbody tr'));
+    expect(buttons(rival)).toHaveLength(0);
+    buttons(own)[0].click();
+    await fixture.whenStable();
+    http.expectOne('/api/v1/teams/5/training-schedules').flush([]);
+    http.expectOne('/api/v1/venues').flush([]);
+    http.expectOne((r) => r.url === '/api/v1/teams/5/trainings').flush([]);
+    http.expectOne('/api/v1/teams/5/stats').flush({
+      teamId: 5,
+      sessions: 0,
+      attendance: { counted: 0, attended: 0, rate: null },
+      players: [],
+    });
+    await fixture.whenStable();
+
+    expect(page.querySelector('#trainings-title')?.textContent).toContain(
+      'Entrenamientos: Los Chicharros V.C. · Cadete femenina',
+    );
+  });
 });

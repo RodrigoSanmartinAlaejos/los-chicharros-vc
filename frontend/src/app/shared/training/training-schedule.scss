@@ -1,0 +1,133 @@
+.schedule {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.schedule__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-h3);
+}
+
+.schedule__state,
+.schedule__confirm-text {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.schedule__list {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  list-style: none;
+
+  > li + li {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+.schedule__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3);
+}
+
+.schedule__main {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.schedule__when {
+  font-weight: 600;
+}
+
+.schedule__where {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.schedule__row--cancelled .schedule__when {
+  text-decoration: line-through;
+}
+
+.schedule__actions,
+.schedule__confirm,
+.schedule__form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.schedule__confirm {
+  flex-basis: 100%;
+}
+
+.schedule__badge {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-warning);
+  border-radius: var(--radius-control);
+  color: var(--color-warning);
+  font-size: var(--font-size-small);
+}
+
+.schedule__badge--done {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.schedule__badge--loose {
+  border-color: var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.schedule__form {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+
+  .schedule__title {
+    margin: 0;
+  }
+
+  .field__hint {
+    margin: 0;
+  }
+}
+
+.schedule__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+
+  // Los campos se encogen a su columna: sin esto, la fecha y hora empuja a los demás
+  > .field {
+    min-width: 0;
+  }
+
+  input,
+  select {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.schedule__session-form {
+  flex-basis: 100%;
+  margin-top: var(--space-2);
+  background: var(--color-background, var(--color-surface));
+}
+
+.schedule__loose {
+  width: 100%;
+  margin-top: var(--space-3);
+}

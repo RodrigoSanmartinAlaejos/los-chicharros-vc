@@ -1,0 +1,137 @@
+@switch (status()) {
+  @case ('error') {
+    <p class="call-up__state">
+      No se ha podido cargar la convocatoria.
+      <button type="button" class="link-button" (click)="load()">Reintentar</button>
+    </p>
+  }
+  @case ('ready') {
+    <form class="call-up" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="field">
+        <label [for]="'respond-by-' + match().id">Responder antes de</label>
+        <input
+          [id]="'respond-by-' + match().id"
+          type="datetime-local"
+          formControlName="respondBy"
+          [attr.aria-invalid]="respondByError() ? true : null"
+          [attr.aria-describedby]="
+            'respond-by-hint-' +
+            match().id +
+            (respondByError() ? ' respond-by-error-' + match().id : '')
+          "
+        />
+        <p class="field__hint" [id]="'respond-by-hint-' + match().id">
+          Hora de Canarias. Después ya no se puede cambiar la respuesta.
+        </p>
+        @if (respondByError(); as message) {
+          <p class="field__error" [id]="'respond-by-error-' + match().id">{{ message }}</p>
+        }
+      </div>
+
+      <fieldset class="call-up__group">
+        <legend class="call-up__legend">
+          De la plantilla · {{ rosterCount() }} de {{ roster().length }}
+        </legend>
+        @if (roster().length === 0) {
+          <p class="call-up__state">La plantilla no tiene jugadores.</p>
+        } @else {
+          <ul class="call-up__list">
+            @for (row of roster(); track row.id) {
+              <li>
+                <label class="call-up__row">
+                  <input type="checkbox" [checked]="isSelected(row.id)" (change)="toggle(row.id)" />
+                  <span class="call-up__number">{{ row.shirtNumber ?? '–' }}</span>
+                  <span class="call-up__name">{{ row.name }}</span>
+                </label>
+              </li>
+            }
+          </ul>
+        }
+      </fieldset>
+
+      <fieldset class="call-up__group">
+        <legend class="call-up__legend">De otros equipos del club</legend>
+        @if (others().length > 0) {
+          <ul class="call-up__list">
+            @for (row of others(); track row.id) {
+              <li>
+                <label class="call-up__row">
+                  <input type="checkbox" [checked]="isSelected(row.id)" (change)="toggle(row.id)" />
+                  <span class="call-up__name">
+                    {{ row.name }}
+                    <span class="call-up__team">{{ row.teamName }}</span>
+                  </span>
+                  @if (isSelected(row.id)) {
+                    <span class="badge badge--muted call-up__tag">Añadida</span>
+                  }
+                </label>
+              </li>
+            }
+          </ul>
+        }
+        <div class="field call-up__search">
+          <label class="visually-hidden" [for]="'call-up-search-' + match().id"
+            >Buscar en otros equipos del club</label
+          >
+          <input
+            [id]="'call-up-search-' + match().id"
+            type="search"
+            formControlName="search"
+            placeholder="Buscar por nombre o apellidos"
+            autocomplete="off"
+          />
+        </div>
+        @if (searching()) {
+          <p class="call-up__state" aria-live="polite">Buscando…</p>
+        } @else if (results(); as found) {
+          @if (found.length === 0) {
+            <p class="call-up__state" aria-live="polite">Nadie de otro equipo se llama así.</p>
+          } @else {
+            <ul class="call-up__list call-up__results" aria-live="polite">
+              @for (row of found; track row.id) {
+                <li class="call-up__row call-up__row--result">
+                  <span class="call-up__name">
+                    {{ row.name }}
+                    <span class="call-up__team">{{ row.teamName }}</span>
+                  </span>
+                  <button
+                    type="button"
+                    class="link-button call-up__add"
+                    [attr.aria-pressed]="isSelected(row.id)"
+                    (click)="toggleOther(row)"
+                  >
+                    {{ isSelected(row.id) ? 'Quitar' : 'Añadir'
+                    }}<span class="visually-hidden"> {{ row.name }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        }
+      </fieldset>
+
+      @if (generalError(); as message) {
+        <p class="field__error" role="alert">{{ message }}</p>
+      }
+      <div class="call-up__actions">
+        <button type="submit" class="button button--primary" [disabled]="saving()">
+          {{
+            saving()
+              ? 'Guardando…'
+              : existing()
+                ? 'Guardar convocatoria (' + total() + ')'
+                : 'Convocar a ' + total() + ' ' + players()
+          }}
+        </button>
+        <button type="button" class="button" (click)="cancelled.emit()">Cancelar</button>
+      </div>
+      <p class="call-up__note">
+        Les llega a su área (o a la de sus tutores). Puedes cambiar la lista hasta que empiece el
+        partido; quien sigue convocado conserva su respuesta.
+      </p>
+    </form>
+  }
+  @default {
+    <p class="call-up__state">Cargando la convocatoria…</p>
+  }
+}

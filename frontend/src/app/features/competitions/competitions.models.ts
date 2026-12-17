@@ -1,5 +1,6 @@
 // Tipos del contrato OpenAPI (etiqueta «Competiciones»). Las fechas viajan como texto ISO
 // (AAAA-MM-DD).
+import { FormResult } from '../../shared/form-streak/form-streak';
 import { TeamSummary } from '../teams/teams.models';
 
 export interface CompetitionRequest {
@@ -15,9 +16,13 @@ export interface Competition extends CompetitionRequest {
   id: number;
 }
 
-/** Fila de la clasificación tal como se escribe a mano (fase 1). */
-export interface StandingRequest {
-  teamId: number;
+/**
+ * Fila de la clasificación. Desde H39 la calcula la API con los resultados y nadie la edita: los
+ * empatados en todos los criterios comparten `position` y llevan `tieUnresolved`.
+ */
+export interface Standing {
+  position: number;
+  team: TeamSummary;
   /** Puede ser negativo por las sanciones. */
   points: number;
   played: number;
@@ -26,11 +31,12 @@ export interface StandingRequest {
   setsWon: number;
   setsLost: number;
   penaltyPoints: number;
-}
-
-export interface Standing extends Omit<StandingRequest, 'teamId'> {
-  position: number;
-  team: TeamSummary;
+  /** Puntos de juego, solo de los partidos con puntos por set (H38). */
+  gamePointsWon: number;
+  gamePointsLost: number;
+  tieUnresolved: boolean;
+  /** Los últimos 5 resultados, el primero el más reciente (H52). */
+  form: FormResult[];
 }
 
 export interface MatchdayRequest {

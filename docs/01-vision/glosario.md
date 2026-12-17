@@ -1,6 +1,6 @@
 # Glosario
 
-Última revisión: 2026-12-05.
+Última revisión: 2026-12-12.
 
 Términos del dominio del club y su nombre en el código. Cada palabra tiene un solo significado en todo el proyecto: si aparece un término nuevo, se añade aquí en el mismo PR. Las tablas, rutas y reglas de nombres están en las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md).
 
@@ -41,19 +41,29 @@ Términos del dominio del club y su nombre en el código. Cada palabra tiene un 
 | Partido | Encuentro entre un equipo local y uno visitante | `Match` |
 | Set | Parte de un partido que gana el primero en llegar a 25 puntos (15 en el quinto) con 2 de ventaja | `MatchSet` |
 | Marcador de sets | Resultado del partido en sets (3-1); gana quien llega a 3 | `homeSets`, `awaySets` |
+| Partido del club / entre rivales | Partido en el que juega un equipo del club (se introducen los puntos de cada set) / entre dos equipos rivales (basta el marcador de sets) | `ownClub` de los equipos |
 | Incomparecencia | El equipo no se presenta: pierde 3-0 (25-0 por set) y se le restan puntos de sanción | Estado `FORFEITED` |
 | Aplazado / cancelado | Partido que no se juega en su fecha / que no se juega; no suman puntos | `POSTPONED`, `CANCELLED` |
 | Clasificación | Tabla de una competición: puntos, partidos, sets y puntos de sanción | `Standing` |
 | Puntos de sanción | Puntos que se restan a un equipo por incomparecencia | `penaltyPoints` |
 | Cociente de sets | Sets ganados entre sets perdidos; tercer criterio de desempate | Calculado |
+| Cociente de puntos | Puntos ganados entre puntos perdidos, solo con los partidos que tienen puntos por set; cuarto criterio de desempate | Calculado |
+| Enfrentamientos directos | Partidos entre los equipos empatados; sus cocientes de sets y de puntos son el último criterio de desempate. Si aún empatan, comparten posición hasta que la federación lo resuelva | Calculado |
+| Racha | Resultados de los últimos partidos de un equipo (ganado o perdido); es pública | Calculada |
+| Historial de cambios | Registro de quién cambió un resultado, cuándo, y el valor anterior y el nuevo; solo lo consulta el administrador | `AuditLog` |
 
 ## Día a día del equipo
 
 | Término | Significado | En el código |
 | --- | --- | --- |
-| Convocatoria | Llamada de un entrenador a un jugador para un partido, con su respuesta | `CallUp` |
-| Entrenamiento | Sesión de entrenamiento de un equipo en una instalación | `TrainingSession` |
+| Convocatoria | Llamada de un entrenador a un jugador para un partido, con su respuesta. El jugador puede ser de su plantilla o de otro equipo del club | `CallUp` |
+| Respuesta | «Asisto», «No asisto» o pendiente; la da el jugador o, si es menor, su tutor | `ATTENDING`, `NOT_ATTENDING`, `PENDING` |
+| Fecha límite | Hasta cuándo se puede responder o cambiar la respuesta a una convocatoria; la pone el entrenador | `respondBy` |
+| Horario de entrenamientos | Días, hora, duración e instalación en que entrena un equipo cada semana; genera las sesiones de la temporada | `TrainingSchedule` |
+| Entrenamiento | Sesión de entrenamiento de un equipo en una instalación, generada por el horario o suelta; se puede mover o cancelar | `TrainingSession` |
+| Pase de lista | Marcar quién fue a un entrenamiento | `PUT /trainings/{id}/attendance` |
 | Asistencia | Si un jugador fue a un entrenamiento y, si no, el motivo | `Attendance` |
+| Porcentaje de asistencia | Entrenamientos a los que fue un jugador entre los entrenamientos no cancelados de su equipo en los que ya se pasó lista | Calculado |
 
 ## Comunicación y cuotas
 

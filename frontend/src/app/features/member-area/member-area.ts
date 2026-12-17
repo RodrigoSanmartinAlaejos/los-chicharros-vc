@@ -9,7 +9,8 @@ import { categoryName } from '../configuration/configuration.models';
 import { TeamSummary } from '../teams/teams.models';
 import { AnnouncementCard } from '../../shared/announcements/announcement-card/announcement-card';
 import { Announcement } from '../../shared/announcements/announcements.api';
-import { MeApi, MyMatch, MyTeam } from './me.api';
+import { callUpDeadline, callUpTitle, callUpWho } from './call-ups/my-call-ups';
+import { MeApi, MyCallUp, MyMatch, MyTeam } from './me.api';
 
 /** Próximos partidos que enseña el inicio. */
 const NEXT_MATCHES = 5;
@@ -98,12 +99,26 @@ export class MemberArea {
   protected readonly announcementsStatus = signal<'loading' | 'ready' | 'error'>('loading');
   protected readonly announcements = signal<Announcement[]>([]);
   protected readonly home = signal<Home | null>(null);
+  /** Convocatorias sin responder y con plazo (H45): la tarjeta solo sale si hay alguna. */
+  protected readonly pendingCallUps = signal<MyCallUp[]>([]);
+  protected readonly callUpTitle = callUpTitle;
+  protected readonly callUpWho = callUpWho;
+  protected readonly callUpDeadline = callUpDeadline;
 
   constructor() {
     // Es privada: nunca debe salir en los buscadores
     inject(Meta).updateTag({ name: 'robots', content: 'noindex, nofollow' });
     this.load();
     this.loadAnnouncements();
+    this.loadCallUps();
+  }
+
+  /** Aparte, como los avisos: si fallan, la tarjeta no sale y el resto del inicio se ve igual. */
+  private loadCallUps(): void {
+    this.api.callUps('pending').subscribe({
+      next: (callUps) => this.pendingCallUps.set(callUps),
+      error: () => this.pendingCallUps.set([]),
+    });
   }
 
   /** Los últimos avisos van aparte: si fallan, el resto del inicio se ve igual. */

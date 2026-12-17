@@ -2,7 +2,8 @@
 <p class="intro">
   El calendario de cada competición, jornada a jornada. Las horas son las de Canarias. Los partidos
   aplazados y cancelados se ven así en la web hasta que se vuelvan a programar. Cuando se juega un
-  partido, pon su resultado en sets.
+  partido, pon su resultado en sets; si había un error, «Corregir» lo cambia y deja el anterior en
+  el historial.
 </p>
 
 <div class="panel__header">
@@ -178,10 +179,25 @@
                           [class.status--postponed]="match.status === 'POSTPONED'"
                           [class.status--cancelled]="match.status === 'CANCELLED'"
                           >{{ statusLabels[match.status] }}
-                          @if (match.status === 'FINISHED') {
+                          @if (hasResult(match)) {
                             {{ match.homeSets }}-{{ match.awaySets }}
                           }
                         </span>
+                        @if (match.status === 'FORFEITED') {
+                          <span class="sets-detail"
+                            >No se presentó: {{ forfeitedName(match) }}</span
+                          >
+                        }
+                        @if (match.status === 'FINISHED' && match.sets.length > 0) {
+                          <span class="sets-detail"
+                            ><span class="visually-hidden">Sets: </span>
+                            @for (set of match.sets; track set.number; let last = $last) {
+                              <span class="sets-detail__set"
+                                >{{ set.homePoints }}-{{ set.awayPoints }}</span
+                              >{{ last ? '' : ',' }}
+                            }
+                          </span>
+                        }
                       </td>
                       <td>
                         @if (confirming()?.id === match.id) {
@@ -206,47 +222,6 @@
                               No
                             </button>
                           </div>
-                        } @else if (scoringId() === match.id) {
-                          <form
-                            class="inline-form"
-                            [formGroup]="scoreForm"
-                            (ngSubmit)="saveScore(match)"
-                            novalidate
-                          >
-                            <div class="field field--sets">
-                              <label [for]="'home-sets-' + match.id"
-                                >Sets de {{ match.homeTeam.name }}</label
-                              >
-                              <input
-                                [id]="'home-sets-' + match.id"
-                                type="number"
-                                min="0"
-                                max="3"
-                                formControlName="homeSets"
-                              />
-                            </div>
-                            <div class="field field--sets">
-                              <label [for]="'away-sets-' + match.id"
-                                >Sets de {{ match.awayTeam.name }}</label
-                              >
-                              <input
-                                [id]="'away-sets-' + match.id"
-                                type="number"
-                                min="0"
-                                max="3"
-                                formControlName="awaySets"
-                              />
-                            </div>
-                            <button type="submit" class="button button--primary">
-                              Guardar resultado
-                            </button>
-                            <button type="button" class="button" (click)="scoringId.set(null)">
-                              Cancelar
-                            </button>
-                            @if (scoreError(); as message) {
-                              <p class="field__error" role="alert">{{ message }}</p>
-                            }
-                          </form>
                         } @else if (reschedulingId() === match.id) {
                           <form
                             class="inline-form"
@@ -274,13 +249,61 @@
                           <div class="panel__actions">
                             @if (canScore(match)) {
                               <button type="button" class="link-button" (click)="startScore(match)">
-                                {{ match.status === 'FINISHED' ? 'Corregir resultado' : 'Resultado'
-                                }}<span class="visually-hidden"> {{ title(match) }}</span>
+                                Resultado<span class="visually-hidden"> {{ title(match) }}</span>
+                              </button>
+                            } @else if (hasResult(match)) {
+                              <button type="button" class="link-button" (click)="startScore(match)">
+                                Corregir<span class="visually-hidden"> {{ title(match) }}</span>
+                              </button>
+                            }
+                            @for (team of callUpTeams(match); track team.id) {
+                              <button
+                                type="button"
+                                class="link-button"
+                                (click)="startCallUp(match, team)"
+                              >
+                                Convocatoria
+                                @if (callUpTeams(match).length > 1) {
+                                  ({{ team.name }})
+                                }
+                                <span class="visually-hidden"> {{ title(match) }}</span>
+                              </button>
+                              <button
+                                type="button"
+                                class="link-button"
+                                (click)="startResponses(match, team)"
+                              >
+                                Respuestas
+                                @if (callUpTeams(match).length > 1) {
+                                  ({{ team.name }})
+                                }
+                                <span class="visually-hidden"> {{ title(match) }}</span>
+                              </button>
+                            }
+                            @if (canForfeit(match)) {
+                              <button
+                                type="button"
+                                class="link-button"
+                                (click)="startForfeit(match)"
+                              >
+                                Incomparecencia<span class="visually-hidden">
+                                  {{ title(match) }}</span
+                                >
                               </button>
                             }
                             <button type="button" class="link-button" (click)="startEdit(match)">
                               Editar<span class="visually-hidden"> {{ title(match) }}</span>
                             </button>
+                            @if (isAdmin()) {
+                              <a
+                                class="link-button"
+                                routerLink="/gestion/configuracion/historial"
+                                [queryParams]="{ entityId: match.id }"
+                                >Ver historial<span class="visually-hidden">
+                                  de {{ title(match) }}</span
+                                ></a
+                              >
+                            }
                             @if (isPending(match)) {
                               <button
                                 type="button"
@@ -312,6 +335,168 @@
                         }
                       </td>
                     </tr>
+                    @if (forfeitingId() === match.id) {
+                      <tr class="result-row">
+                        <td colspan="5">
+                          <form
+                            class="result-card forfeit"
+                            [formGroup]="forfeitForm"
+                            [attr.aria-label]="'Incomparecencia: ' + title(match)"
+                            (ngSubmit)="forfeit(match)"
+                            novalidate
+                          >
+                            <h3 class="result-card__title">Incomparecencia</h3>
+                            <p class="result-card__match">{{ title(match) }}</p>
+                            <fieldset
+                              class="forfeit__teams"
+                              [attr.aria-describedby]="
+                                forfeitError() ? 'forfeit-error-' + match.id : null
+                              "
+                            >
+                              <legend class="forfeit__legend">¿Qué equipo no se presentó?</legend>
+                              @for (team of [match.homeTeam, match.awayTeam]; track team.id) {
+                                <label class="forfeit__option">
+                                  <input
+                                    type="radio"
+                                    name="team"
+                                    [value]="team.id"
+                                    formControlName="team"
+                                  />
+                                  {{ team.name }}
+                                </label>
+                              }
+                            </fieldset>
+                            <p class="forfeit__hint">
+                              El partido queda 3-0 (25-0 en cada set) para el otro equipo y al que
+                              no se presentó se le resta {{ penaltyText() }} de sanción, la de la
+                              competición.
+                            </p>
+                            @if (forfeitError(); as message) {
+                              <p
+                                class="field__error"
+                                role="alert"
+                                [id]="'forfeit-error-' + match.id"
+                              >
+                                {{ message }}
+                              </p>
+                            }
+                            @if (forfeitConfirming()) {
+                              <p class="forfeit__confirm" role="alert">
+                                Se sustituye el resultado {{ match.homeSets }}-{{ match.awaySets }}
+                                (queda en el historial). ¿Seguro?
+                              </p>
+                            }
+                            <div class="forfeit__actions">
+                              <button
+                                type="submit"
+                                class="button"
+                                [class.button--danger]="forfeitConfirming()"
+                                [class.button--primary]="!forfeitConfirming()"
+                                [disabled]="forfeitSaving()"
+                              >
+                                {{
+                                  forfeitSaving()
+                                    ? 'Guardando…'
+                                    : forfeitConfirming()
+                                      ? 'Sí, sustituir el resultado'
+                                      : 'Registrar incomparecencia'
+                                }}
+                              </button>
+                              <button type="button" class="button" (click)="cancelForfeit()">
+                                Cancelar
+                              </button>
+                            </div>
+                          </form>
+                        </td>
+                      </tr>
+                    }
+                    @if (callingUp()?.matchId === match.id) {
+                      <tr class="result-row">
+                        <td colspan="5">
+                          <div
+                            class="result-card call-up-card"
+                            role="group"
+                            [attr.aria-label]="'Convocatoria: ' + title(match)"
+                          >
+                            <h3 class="result-card__title">Convocatoria</h3>
+                            <p class="result-card__match">{{ title(match) }}</p>
+                            <cv-call-up-form
+                              [match]="match"
+                              [teamId]="callingUp()!.teamId"
+                              (saved)="onCalledUp(match, $event)"
+                              (cancelled)="callingUp.set(null)"
+                            />
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                    @if (responding()?.matchId === match.id) {
+                      <tr class="result-row">
+                        <td colspan="5">
+                          <div
+                            class="result-card call-up-card"
+                            role="group"
+                            [attr.aria-label]="'Respuestas de la convocatoria: ' + title(match)"
+                          >
+                            <h3 class="result-card__title">Respuestas</h3>
+                            <p class="result-card__match">{{ title(match) }}</p>
+                            <cv-call-up-responses
+                              [match]="match"
+                              [teamId]="responding()!.teamId"
+                              (changeRequested)="startCallUp(match, responding()!.team)"
+                            />
+                            <button type="button" class="button" (click)="responding.set(null)">
+                              Cerrar respuestas
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                    @if (scoringId() === match.id) {
+                      <tr class="result-row">
+                        <td colspan="5">
+                          @let correcting = hasResult(match);
+                          <div
+                            class="result-card"
+                            role="group"
+                            [attr.aria-label]="
+                              (correcting ? 'Corregir resultado: ' : 'Resultado: ') + title(match)
+                            "
+                          >
+                            <h3 class="result-card__title">
+                              {{ correcting ? 'Corregir resultado' : 'Resultado' }}
+                            </h3>
+                            <p class="result-card__match">
+                              {{ title(match) }}
+                              @if (correcting) {
+                                · ahora {{ currentResult(match) }}
+                              }
+                            </p>
+                            <cv-set-result-form
+                              [match]="match"
+                              [correction]="correcting"
+                              (saved)="onResultSaved($event, correcting)"
+                              (cancelled)="scoringId.set(null)"
+                            />
+                            @if (correcting) {
+                              <p class="result-card__note">
+                                Recalcula la clasificación y queda en el
+                                @if (isAdmin()) {
+                                  <a
+                                    routerLink="/gestion/configuracion/historial"
+                                    [queryParams]="{ entityId: match.id }"
+                                    >historial del partido</a
+                                  >
+                                } @else {
+                                  historial del partido
+                                }
+                                con el resultado anterior.
+                              </p>
+                            }
+                          </div>
+                        </td>
+                      </tr>
+                    }
                   }
                 </tbody>
               </table>

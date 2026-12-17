@@ -63,3 +63,93 @@
     text-align: right;
   }
 }
+
+// Sets del resultado bajo el estado y formulario de sets a lo ancho de la tabla (H38)
+.sets-detail {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.result-card {
+  max-width: 28rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+}
+
+.call-up-card {
+  max-width: 32rem;
+}
+
+.result-card__title {
+  margin: 0;
+  font-size: var(--font-size-h3);
+}
+
+.result-card__match {
+  margin: var(--space-1) 0 var(--space-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.result-card__note {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.sets-detail__set {
+  white-space: nowrap;
+}
+
+.forfeit__teams {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  border: 0;
+}
+
+.forfeit__legend {
+  width: 100%;
+  margin-bottom: var(--space-1);
+  padding: 0;
+  font-weight: 600;
+}
+
+.forfeit__option {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.forfeit__option input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+}
+
+.forfeit__hint {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
+}
+
+.forfeit__confirm {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--color-warning);
+  background: var(--color-background);
+}
+
+.forfeit__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

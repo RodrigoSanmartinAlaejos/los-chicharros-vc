@@ -82,6 +82,16 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/teams/teams').then((m) => m.Teams),
       },
       {
+        // Pasar lista (H49): la coordinación y la administración, desde el horario de un equipo
+        path: 'equipos/entrenamientos/:sessionId',
+        title: 'Pasar lista',
+        data: { area: 'admin' },
+        loadComponent: () =>
+          import('./shared/training/attendance-sheet/attendance-sheet').then(
+            (m) => m.AttendanceSheet,
+          ),
+      },
+      {
         path: 'personas',
         title: 'Personas',
         loadComponent: () => import('./features/admin/people/people').then((m) => m.People),
@@ -127,6 +137,12 @@ export const routes: Routes = [
         title: 'Configuración',
         loadComponent: () =>
           import('./features/admin/configuration/configuration').then((m) => m.Configuration),
+      },
+      {
+        // Historial de cambios (H43): solo el administrador, como toda la configuración
+        path: 'configuracion/historial',
+        title: 'Historial de cambios',
+        loadComponent: () => import('./features/admin/audit-log/audit-log').then((m) => m.AuditLog),
       },
     ],
   },
@@ -234,7 +250,7 @@ export const routes: Routes = [
         ],
       },
       {
-        // Área personal: solo con sesión (H27). Inicio (H30), avisos (H35), mis menores (H32), mis equipos (H33), perfil (H29)
+        // Área personal: solo con sesión (H27). Inicio (H30), convocatorias (H45), avisos (H35), mis menores (H32), mis equipos (H33) y su pase de lista (H49), perfil (H29)
         path: 'mi-area',
         canActivate: [authGuard],
         loadComponent: () =>
@@ -261,6 +277,12 @@ export const routes: Routes = [
               ),
           },
           {
+            path: 'convocatorias',
+            title: 'Mis convocatorias',
+            loadComponent: () =>
+              import('./features/member-area/call-ups/my-call-ups').then((m) => m.MyCallUps),
+          },
+          {
             path: 'avisos',
             title: 'Mis avisos',
             loadComponent: () =>
@@ -279,6 +301,16 @@ export const routes: Routes = [
             title: 'Plantilla de mi equipo',
             loadComponent: () =>
               import('./features/member-area/coach/coach-team/coach-team').then((m) => m.CoachTeam),
+          },
+          {
+            // Pasar lista (H49) en un entrenamiento de un equipo que entreno
+            path: 'equipos/:id/entrenamientos/:sessionId',
+            title: 'Pasar lista',
+            data: { area: 'coach' },
+            loadComponent: () =>
+              import('./shared/training/attendance-sheet/attendance-sheet').then(
+                (m) => m.AttendanceSheet,
+              ),
           },
           {
             path: 'perfil',

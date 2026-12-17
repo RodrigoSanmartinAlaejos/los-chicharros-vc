@@ -39,6 +39,12 @@
       @if (page.subtitle) {
         <p class="header__subtitle">{{ page.subtitle }}</p>
       }
+      @if (page.team.form?.length) {
+        <p class="header__form">
+          <span class="header__form-label">Racha</span>
+          <cv-form-streak [form]="page.team.form ?? []" />
+        </p>
+      }
     </div>
   </header>
 

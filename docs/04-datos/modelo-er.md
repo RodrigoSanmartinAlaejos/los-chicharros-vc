@@ -1,8 +1,8 @@
 # Modelo de datos: diagrama entidad-relación
 
-Última revisión: 2026-12-05.
+Última revisión: 2026-12-12.
 
-Modelo de todo el proyecto a alto nivel. Es el entregable del paso 7 de la planificación, junto con el diccionario de datos de cada fase: [fase 1](diccionario-fase-1.md) y [fase 2](diccionario-fase-2.md); el de cada fase siguiente se escribe al planificarla. Los nombres son los de la base de datos (en inglés y en plural, según las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md)); su equivalente en español está en el [glosario](../01-vision/glosario.md).
+Modelo de todo el proyecto a alto nivel. Es el entregable del paso 7 de la planificación, junto con el diccionario de datos de cada fase: [fase 1](diccionario-fase-1.md), [fase 2](diccionario-fase-2.md) y [fase 3](diccionario-fase-3.md); el de cada fase siguiente se escribe al planificarla. Los nombres son los de la base de datos (en inglés y en plural, según las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md)); su equivalente en español está en el [glosario](../01-vision/glosario.md).
 
 ## Fase 1
 
@@ -88,8 +88,13 @@ erDiagram
     teams |o--o{ announcements : "destinatario (F2)"
     people |o--o{ announcements : "destinatario (F2)"
     matches ||--o{ match_sets : "sets (F3)"
+    teams |o--o{ matches : "no se presentó (F3)"
     matches ||--o{ call_ups : "convoca (F3)"
+    teams ||--o{ call_ups : "convoca con (F3)"
     people ||--o{ call_ups : "convocado (F3)"
+    teams ||--o{ training_schedules : "horario (F3)"
+    venues ||--o{ training_schedules : "en (F3)"
+    training_schedules |o--o{ training_sessions : "genera (F3)"
     teams ||--o{ training_sessions : "entrena (F3)"
     venues ||--o{ training_sessions : "en (F3)"
     training_sessions ||--o{ attendances : "pase de lista (F3)"
@@ -101,7 +106,7 @@ erDiagram
     users ||--o{ notifications : "recibe (F4)"
 ```
 
-En la fase 3 la tabla `matches` gana `forfeited_team_id`, y `standings` deja de editarse a mano: la calcula el servicio de clasificación a partir de los partidos.
+En la fase 3 la tabla `matches` gana `forfeited_team_id` (la relación «no se presentó»), y `standings` deja de editarse a mano: es una caché que el servicio de clasificación regenera a partir de los partidos, con el puesto, la racha y los puntos de juego. `audit_log` no tiene clave ajena al registro que cambió ([diccionario de la fase 3](diccionario-fase-3.md)).
 
 ## Decisiones del modelo
 

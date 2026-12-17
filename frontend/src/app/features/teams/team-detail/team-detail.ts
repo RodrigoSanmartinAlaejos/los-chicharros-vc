@@ -6,6 +6,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, forkJoin, map, of, startWith, switchMap, tap, throwError } from 'rxjs';
 import { SITE_NAME } from '../../../core/page-title.strategy';
+import { FormStreak } from '../../../shared/form-streak/form-streak';
 import { categoryName } from '../../configuration/configuration.models';
 import { PublicTeamsApi } from '../teams.api';
 import { Membership, Team } from '../teams.models';
@@ -32,7 +33,7 @@ type DetailState =
  */
 @Component({
   selector: 'cv-team-detail',
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [NgTemplateOutlet, RouterLink, FormStreak],
   templateUrl: './team-detail.html',
   styleUrl: './team-detail.scss',
 })

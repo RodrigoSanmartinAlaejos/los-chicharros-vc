@@ -3,10 +3,12 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { Role } from '../../core/auth/roles';
 import { Announcement } from '../../shared/announcements/announcements.api';
+import { CallUpResponseValue } from '../../shared/call-up/call-up.models';
 import { Page } from '../../shared/page';
 import { Person, Relationship } from '../admin/people/people.models';
 import { DeletionRequest } from '../admin/users/users.models';
 import { Match } from '../matches/matches.models';
+import { AttendanceRate, TrainingSession } from '../../shared/training/training.models';
 import { MembershipType, PublicPerson, TeamSummary } from '../teams/teams.models';
 
 /** Mi cuenta (contrato OpenAPI, `MeResponse`). */
@@ -18,6 +20,22 @@ export interface Me {
   person: Person | null;
   /** Cuándo pedí el borrado de mis datos, si la petición sigue pendiente (H37). */
   deletionRequestedAt: string | null;
+}
+
+/** Un próximo entrenamiento mío o de mis menores (`MyTraining`, H51). */
+export interface MyTraining {
+  session: TrainingSession;
+  team: TeamSummary;
+  /** Quién entrena en esa sesión: yo o mis menores. */
+  people: PublicPerson[];
+}
+
+/** Mi asistencia o la de un menor en un equipo (`MyAttendance`, H51). */
+export interface MyAttendance {
+  person: PublicPerson;
+  mine: boolean;
+  team: TeamSummary;
+  attendance: AttendanceRate;
 }
 
 /** Lo que cada uno cambia de su persona (`MeUpdateRequest`). */
@@ -56,6 +74,25 @@ export interface Dependant extends Person {
   relationship: Relationship;
   teams: DependantTeam[];
 }
+
+/** Una convocatoria mía o de un menor a mi cargo (`MyCallUp`, H45). */
+export interface MyCallUp {
+  id: number;
+  match: Match;
+  team: TeamSummary;
+  person: PublicPerson;
+  /** `true` si me convocan a mí; `false` si es a un menor a mi cargo. */
+  mine: boolean;
+  response: CallUpResponseValue;
+  comment: string | null;
+  respondBy: string;
+  respondedAt: string | null;
+  /** `true` mientras no ha pasado la fecha límite. */
+  open: boolean;
+}
+
+/** `pending`: sin responder y con plazo; `upcoming`: de partidos sin jugar; `all`: todas. */
+export type MyCallUpStatus = 'pending' | 'upcoming' | 'all';
 
 /** Lo que el tutor cambia de un menor (`DependantUpdateRequest`). */
 export type DependantUpdate = MeUpdate;
@@ -103,6 +140,30 @@ export class MeApi {
   /** Los próximos partidos de esos equipos, por fecha; como mucho `limit` (de 1 a 50). */
   matches(limit: number): Observable<MyMatch[]> {
     return this.http.get<MyMatch[]>(`${URL}/matches`, { params: { limit } });
+  }
+
+  /** Mis convocatorias y las de mis menores, de la más próxima a la más lejana (H45). */
+  callUps(status: MyCallUpStatus = 'upcoming'): Observable<MyCallUp[]> {
+    return this.http.get<MyCallUp[]>(`${URL}/call-ups`, { params: { status } });
+  }
+
+  /** Mis próximos entrenamientos y los de mis menores, desde hoy (H51). */
+  trainings(limit = 10): Observable<MyTraining[]> {
+    return this.http.get<MyTraining[]>(`${URL}/trainings`, { params: { limit } });
+  }
+
+  /** Mi asistencia y la de mis menores en cada equipo; nunca la de otros (H51). */
+  attendance(): Observable<MyAttendance[]> {
+    return this.http.get<MyAttendance[]>(`${URL}/attendance`);
+  }
+
+  /** Responde a una convocatoria o cambia la respuesta, hasta la fecha límite (H45). */
+  answerCallUp(
+    id: number,
+    response: Exclude<CallUpResponseValue, 'PENDING'>,
+    comment: string | null,
+  ): Observable<MyCallUp> {
+    return this.http.put<MyCallUp>(`/api/v1/call-ups/${id}`, { response, comment });
   }
 
   /** Los menores de los que soy tutor (solo con el rol de tutor). */

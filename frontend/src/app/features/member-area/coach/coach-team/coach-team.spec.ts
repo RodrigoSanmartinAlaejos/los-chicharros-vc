@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { Team } from '../../../teams/teams.models';
+import { Match } from '../../../matches/matches.models';
+import { Team, TeamSummary } from '../../../teams/teams.models';
 import { PrivateRosterEntry } from '../coach.api';
 import { CoachTeam } from './coach-team';
 
@@ -68,6 +69,43 @@ const ROSTER: PrivateRosterEntry[] = [
     guardians: [],
   },
 ];
+
+const OWN: TeamSummary = {
+  id: 41,
+  name: 'Los Chicharros V.C.',
+  ownClub: true,
+  crestUrl: null,
+  category: CADETE.category,
+  seasonId: 1,
+};
+const ALISIOS: TeamSummary = { ...OWN, id: 42, name: 'CV Alisios', ownClub: false };
+
+function match(id: number, startsAt: string, overrides: Partial<Match> = {}): Match {
+  return {
+    id,
+    matchdayId: 1,
+    matchdayNumber: 9,
+    competitionId: 3,
+    homeTeam: OWN,
+    awayTeam: ALISIOS,
+    venue: null,
+    startsAt,
+    status: 'SCHEDULED',
+    homeSets: null,
+    awaySets: null,
+    sets: [],
+    forfeitedTeamId: null,
+    ...overrides,
+  };
+}
+
+const page = (content: Match[]) => ({
+  content,
+  page: 0,
+  size: 10,
+  totalElements: content.length,
+  totalPages: 1,
+});
 
 describe('CoachTeam', () => {
   let http: HttpTestingController;
@@ -166,29 +204,144 @@ describe('CoachTeam', () => {
     expect(text(page.querySelector('.player__shirt'))).toBe('Dorsal 4');
   });
 
+  /** Abre «Partidos» y responde a las tres peticiones: próximos, sin resultado y resultados. */
+  async function openMatches(
+    harness: RouterTestingHarness,
+    root: HTMLElement,
+    data: { upcoming?: Match[]; pending?: Match[]; results?: Match[] },
+  ) {
+    root.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
+    await harness.fixture.whenStable();
+    const requests = http.match((r) => r.url === '/api/v1/matches');
+    expect(requests).toHaveLength(3);
+    for (const request of requests) {
+      expect(request.request.params.get('teamId')).toBe('41');
+      const status = request.request.params.get('status');
+      request.flush(
+        page(
+          status === 'SCHEDULED'
+            ? (data.pending ?? [])
+            : status === 'FINISHED'
+              ? (data.results ?? [])
+              : (data.upcoming ?? []),
+        ),
+      );
+    }
+    await harness.fixture.whenStable();
+  }
+
   it('carga los próximos partidos del equipo al abrir «Partidos»', async () => {
-    const { harness, page } = await render();
+    const { harness, page: root } = await render();
 
-    const tabs = page.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    expect(Array.from(tabs).map((t) => text(t))).toEqual(['Plantilla', 'Avisos', 'Partidos']);
-    tabs[2].click();
-    await harness.fixture.whenStable();
+    const tabs = root.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+    expect(Array.from(tabs).map((t) => text(t))).toEqual([
+      'Plantilla',
+      'Partidos',
+      'Entrenamientos',
+      'Asistencia',
+      'Avisos',
+    ]);
+    await openMatches(harness, root, {});
 
-    const request = http.expectOne((r) => r.url === '/api/v1/matches');
-    expect(request.request.params.get('teamId')).toBe('41');
-    request.flush({ content: [], page: 0, size: 10, totalElements: 0, totalPages: 0 });
-    await harness.fixture.whenStable();
-
-    expect(tabs[2].getAttribute('aria-selected')).toBe('true');
-    expect(text(page.querySelector('#panel-matches .state'))).toBe(
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(text(root.querySelector('#panel-matches .state'))).toBe(
       'No hay partidos programados por ahora.',
     );
+    expect(root.querySelector('.pending')).toBeNull();
+  });
+
+  it('introduce el resultado set a set de un partido ya empezado (H38)', async () => {
+    const { harness, page: root } = await render();
+    const played = match(70, '2026-10-03T09:30:00Z');
+    await openMatches(harness, root, {
+      upcoming: [match(71, '2099-01-17T11:00:00Z')],
+      pending: [played, match(72, '2099-01-10T11:00:00Z')],
+    });
+
+    // Solo el ya empezado espera su resultado
+    expect(root.querySelectorAll('.pending')).toHaveLength(1);
+    root.querySelector<HTMLButtonElement>('.pending__action')?.click();
+    await harness.fixture.whenStable();
+
+    const inputs = root.querySelectorAll<HTMLInputElement>('.sets__input');
+    expect(inputs).toHaveLength(10);
+    const points = [25, 20, 23, 25, 25, 18, 25, 22];
+    points.forEach((value, i) => {
+      inputs[i].value = String(value);
+      inputs[i].dispatchEvent(new Event('input'));
+    });
+    await harness.fixture.whenStable();
+    expect(text(root.querySelector('.sets__score'))).toContain('Resultado: 3-1');
+    root.querySelector<HTMLFormElement>('.sets')?.dispatchEvent(new Event('submit'));
+
+    const save = http.expectOne({ method: 'PUT', url: '/api/v1/matches/70/result' });
+    expect(save.request.body).toEqual({
+      sets: [
+        { number: 1, homePoints: 25, awayPoints: 20 },
+        { number: 2, homePoints: 23, awayPoints: 25 },
+        { number: 3, homePoints: 25, awayPoints: 18 },
+        { number: 4, homePoints: 25, awayPoints: 22 },
+      ],
+    });
+    save.flush({
+      ...played,
+      status: 'FINISHED',
+      homeSets: 3,
+      awaySets: 1,
+      sets: (save.request.body as { sets: Match['sets'] }).sets,
+    });
+    await harness.fixture.whenStable();
+
+    expect(root.querySelector('.pending')).toBeNull();
+    expect(text(root.querySelector('#panel-matches .fixture__sets'))).toContain(
+      '25-20, 23-25, 25-18, 25-22',
+    );
+  });
+
+  it('abre la convocatoria de un próximo partido con la plantilla del equipo (H44)', async () => {
+    const { harness, page: root } = await render();
+    await openMatches(harness, root, {
+      upcoming: [match(71, '2099-01-17T11:00:00Z'), match(73, '2099-01-24T11:00:00Z')],
+    });
+
+    const buttons = root.querySelectorAll<HTMLButtonElement>('.upcoming__action');
+    expect(buttons).toHaveLength(4);
+    expect(text(buttons[0])).toContain('Convocatoria');
+    expect(text(buttons[1])).toContain('Respuestas');
+    buttons[0].click();
+    await harness.fixture.whenStable();
+
+    http.expectOne('/api/v1/matches/71/call-ups').flush({
+      matchId: 71,
+      team: null,
+      respondBy: null,
+      attending: 0,
+      notAttending: 0,
+      pending: 0,
+      entries: [],
+    });
+    const roster = http.expectOne((r) => r.url === '/api/v1/matches/71/call-ups/candidates');
+    expect(roster.request.params.get('teamId')).toBe('41');
+    roster.flush([
+      {
+        person: { id: 9, displayName: 'Lucía M.', photoUrl: null },
+        team: OWN,
+        shirtNumber: 1,
+        inRoster: true,
+      },
+    ]);
+    await harness.fixture.whenStable();
+
+    expect(text(root.querySelector('.upcoming__title'))).toBe('Convocatoria');
+    expect(text(root.querySelector('.call-up legend'))).toContain('De la plantilla · 1 de 1');
+    // Solo un formulario abierto: el otro partido sigue con sus dos botones
+    expect(root.querySelectorAll('.upcoming__action')).toHaveLength(2);
   });
 
   it('publica al equipo o a una persona de él y enseña solo sus avisos (H34)', async () => {
     const { harness, page } = await render();
 
-    page.querySelectorAll<HTMLButtonElement>('[role="tab"]')[1].click();
+    page.querySelectorAll<HTMLButtonElement>('[role="tab"]')[4].click();
     await harness.fixture.whenStable();
     const mine = (id: number, teamId: number | null, recipientId: number | null) => ({
       id,
@@ -226,6 +379,22 @@ describe('CoachTeam', () => {
       'Aviso 1',
       'Aviso 3',
     ]);
+  });
+
+  it('enseña el horario semanal en «Entrenamientos» (H47)', async () => {
+    const { harness, page } = await render();
+
+    page.querySelectorAll<HTMLButtonElement>('[role="tab"]')[2].click();
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+    http.expectOne('/api/v1/teams/41/training-schedules').flush([]);
+    http.expectOne('/api/v1/venues').flush([]);
+    http.expectOne((r) => r.url === '/api/v1/teams/41/trainings').flush([]);
+    harness.detectChanges();
+    await harness.fixture.whenStable();
+
+    expect(page.querySelector('#panel-trainings cv-weekly-schedule')).not.toBeNull();
+    expect(page.textContent).toContain('Aún no hay horario');
   });
 
   it('dice que no está disponible un equipo que no entreno', async () => {

@@ -1,0 +1,104 @@
+<h1>Configuración</h1>
+<cv-configuration-tabs />
+
+<div class="panel__header">
+  <h2 id="audit-log-title">Historial de cambios</h2>
+  <div class="field filter">
+    <label for="audit-action">Acción</label>
+    <select id="audit-action" [formControl]="actionFilter">
+      <option [ngValue]="null">Todas las acciones</option>
+      @for (action of actions; track action) {
+        <option [ngValue]="action">{{ actionLabels[action] }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+@if (entityId() !== null) {
+  <p class="chips">
+    <span class="chip">
+      Partido: {{ matchName() ?? 'n.º ' + entityId() }}
+      <button type="button" class="chip__remove" (click)="clearMatch()">
+        <span aria-hidden="true">✕</span
+        ><span class="visually-hidden">Quitar el filtro del partido</span>
+      </button>
+    </span>
+  </p>
+}
+
+<div class="panel__card" aria-labelledby="audit-log-title">
+  @switch (status()) {
+    @case ('loading') {
+      <p class="state" role="status">Cargando el historial…</p>
+    }
+    @case ('error') {
+      <p class="state" role="alert">No se ha podido cargar el historial.</p>
+    }
+    @default {
+      @if (result(); as page) {
+        @if (page.content.length === 0) {
+          <p class="state">Todavía no hay cambios que coincidan.</p>
+        } @else {
+          <table class="panel__table audit">
+            <thead>
+              <tr>
+                <th scope="col">Cuándo</th>
+                <th scope="col">Quién</th>
+                <th scope="col">Acción</th>
+                <th scope="col">Partido</th>
+                <th scope="col">Antes</th>
+                <th scope="col">Después</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of page.content; track entry.id) {
+                <tr>
+                  <td data-label="Cuándo">
+                    <time [attr.datetime]="entry.changedAt">{{ when(entry.changedAt) }}</time>
+                  </td>
+                  <td data-label="Quién" class="audit__who">{{ entry.changedBy }}</td>
+                  <td data-label="Acción">
+                    <span
+                      class="badge"
+                      [class.badge--warning]="entry.action === 'RESULT_CORRECTED'"
+                      [class.badge--muted]="entry.action === 'FORFEIT_RECORDED'"
+                      >{{ actionLabels[entry.action] }}</span
+                    >
+                  </td>
+                  <td data-label="Partido">{{ entry.summary ?? '—' }}</td>
+                  <td data-label="Antes" class="audit__value">{{ value(entry.oldValue) }}</td>
+                  <td data-label="Después" class="audit__value">{{ value(entry.newValue) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (page.totalPages > 1) {
+            <nav class="pager" aria-label="Páginas del historial">
+              <button
+                type="button"
+                class="button"
+                [disabled]="page.page === 0"
+                (click)="load(page.page - 1)"
+              >
+                Anterior
+              </button>
+              <span>Página {{ page.page + 1 }} de {{ page.totalPages }}</span>
+              <button
+                type="button"
+                class="button"
+                [disabled]="page.page + 1 >= page.totalPages"
+                (click)="load(page.page + 1)"
+              >
+                Siguiente
+              </button>
+            </nav>
+          }
+        }
+      }
+    }
+  }
+</div>
+<p class="footnote">
+  Solo se añade: nadie puede editarlo ni borrarlo. Cada resultado que se introduce, se corrige o se
+  sustituye por una incomparecencia queda aquí con quién lo hizo y cuándo.
+</p>

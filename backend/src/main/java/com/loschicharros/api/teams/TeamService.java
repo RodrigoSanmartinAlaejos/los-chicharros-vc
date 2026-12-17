@@ -4,6 +4,9 @@ import com.loschicharros.api.categories.Category;
 import com.loschicharros.api.common.error.ConflictException;
 import com.loschicharros.api.common.error.InvalidFieldException;
 import com.loschicharros.api.common.error.ResourceNotFoundException;
+import com.loschicharros.api.matches.Match;
+import com.loschicharros.api.matches.MatchForm;
+import com.loschicharros.api.matches.MatchStatus;
 import com.loschicharros.api.seasons.Season;
 import com.loschicharros.api.storage.ImageUpload;
 import com.loschicharros.api.storage.StoredImages;
@@ -57,7 +60,27 @@ public class TeamService {
    * @throws ResourceNotFoundException si no existe
    */
   public TeamResponse findById(Long id) {
-    return TeamResponse.from(get(id), memberships.findRoster(id));
+    return TeamResponse.from(get(id), memberships.findRoster(id), form(id));
+  }
+
+  /**
+   * Racha del equipo (H52): sus últimos partidos finalizados en todas sus competiciones de la
+   * temporada (un equipo es de una sola), con el mismo criterio que la clasificación.
+   */
+  private String form(Long id) {
+    var played =
+        entityManager
+            .createQuery(
+                "SELECT m FROM Match m JOIN FETCH m.homeTeam JOIN FETCH m.awayTeam"
+                    + " WHERE (m.homeTeam.id = :id OR m.awayTeam.id = :id)"
+                    + " AND m.status = :finished"
+                    + " ORDER BY m.startsAt DESC, m.id DESC",
+                Match.class)
+            .setParameter("id", id)
+            .setParameter("finished", MatchStatus.FINISHED)
+            .setMaxResults(MatchForm.LENGTH)
+            .getResultList();
+    return MatchForm.of(MatchForm.playedBy(id, played));
   }
 
   /**
@@ -75,7 +98,7 @@ public class TeamService {
       throw duplicated(name);
     }
     var team = teams.save(new Team(season, category, name, request.isOwnClub()));
-    return TeamResponse.from(team, List.of());
+    return TeamResponse.from(team, List.of(), null);
   }
 
   /**
@@ -96,7 +119,7 @@ public class TeamService {
       throw duplicated(name);
     }
     team.update(season, category, name, request.isOwnClub());
-    return TeamResponse.from(team, memberships.findRoster(id));
+    return TeamResponse.from(team, memberships.findRoster(id), form(id));
   }
 
   /**
@@ -109,7 +132,7 @@ public class TeamService {
   public TeamResponse replaceCrest(Long id, ImageUpload upload) {
     var team = get(id);
     team.changeCrest(images.replace("teams", "equipo-" + id, upload, team.getCrestUrl()));
-    return TeamResponse.from(team, memberships.findRoster(id));
+    return TeamResponse.from(team, memberships.findRoster(id), form(id));
   }
 
   /**

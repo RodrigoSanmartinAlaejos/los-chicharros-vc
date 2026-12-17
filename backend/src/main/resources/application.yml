@@ -28,6 +28,8 @@ spring:
     properties:
       # Las fechas con hora se guardan en UTC (diccionario de datos)
       hibernate.jdbc.time_zone: UTC
+      # FOR UPDATE sin «OF alias», que TiDB no entiende (#356)
+      hibernate.dialect: com.loschicharros.api.common.persistence.TiDbCompatibleMySqlDialect
   flyway:
     locations: classpath:db/migration
 

@@ -1,4 +1,4 @@
-import { APIRequestContext, test as base, expect } from '@playwright/test';
+import { APIRequestContext, Page, test as base, expect } from '@playwright/test';
 
 /**
  * Fixtures comunes de los E2E.
@@ -15,6 +15,7 @@ import { APIRequestContext, test as base, expect } from '@playwright/test';
 export interface Api {
   get<T>(path: string): Promise<T>;
   post<T>(path: string, data: unknown): Promise<T>;
+  put<T>(path: string, data: unknown): Promise<T>;
   patch<T>(path: string, data: unknown): Promise<T>;
   delete(path: string): Promise<void>;
   /** Borra `path` al acabar el test; se borran en orden inverso al registrado. */
@@ -75,16 +76,22 @@ export async function lastEmailTo(request: APIRequestContext, to: string): Promi
   return { subject: body.Subject, text: body.Text };
 }
 
-async function login(request: APIRequestContext): Promise<string> {
-  const response = await request.post('/api/v1/auth/login', { data: adminCredentials() });
-  expect(response.status(), 'login del administrador').toBe(200);
+async function login(request: APIRequestContext, account: DemoAccount = 'admin'): Promise<string> {
+  const response = await request.post('/api/v1/auth/login', { data: demoCredentials(account) });
+  expect(response.status(), `login de ${account}`).toBe(200);
   return ((await response.json()) as { accessToken: string }).accessToken;
 }
 
-export const test = base.extend<
-  { api: Api; admin: import('@playwright/test').Page },
-  { adminToken: string }
->({
+/**
+ * Abre la sesión de una cuenta de demo en la página (T23): con `page.request` la cookie queda en el
+ * contexto de la página. Si la página ya tenía otra sesión, la sustituye.
+ */
+export async function loginAs(page: Page, account: DemoAccount): Promise<void> {
+  await page.context().clearCookies();
+  await login(page.request, account);
+}
+
+export const test = base.extend<{ api: Api; admin: Page }, { adminToken: string }>({
   // Un login por worker para la API (el access token dura 15 minutos): así se gastan pocas de las
   // 20 peticiones por minuto que admite `/auth/**` por IP
   adminToken: [
@@ -114,6 +121,7 @@ export const test = base.extend<
     await use({
       get: (path) => send('GET', path),
       post: (path, data) => send('POST', path, data),
+      put: (path, data) => send('PUT', path, data),
       patch: (path, data) => send('PATCH', path, data),
       delete: (path) => send('DELETE', path),
       cleanup: (path) => void toDelete.push(path),
@@ -130,7 +138,7 @@ export const test = base.extend<
 
   admin: async ({ page }, use) => {
     // Con `page.request` la cookie de la sesión queda en el contexto de la página
-    await login(page.request);
+    await loginAs(page, 'admin');
     await use(page);
   },
 });

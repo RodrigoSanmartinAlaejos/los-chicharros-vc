@@ -32,3 +32,11 @@ tr.selected td {
   height: 2rem;
   object-fit: contain;
 }
+
+.trainings {
+  margin-top: var(--space-7);
+}
+
+.trainings__subtitle {
+  margin: var(--space-6) 0 var(--space-3);
+}

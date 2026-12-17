@@ -181,7 +181,13 @@ public class DeletionRequestService {
     return DeletionRequestResponse.from(request);
   }
 
-  /** Borra lo que lleva el nombre de la persona y la anonimiza. */
+  /**
+   * Borra lo que lleva el nombre de la persona y su texto libre, y la anonimiza. Sus convocatorias
+   * y su asistencia se quedan, sin nombre, porque cuentan en las estadísticas del equipo; se borran
+   * sus comentarios y sus motivos de ausencia (T22, RNF-49). Los comentarios que la persona
+   * escribió al responder por un menor a su cargo son de la convocatoria del menor y se quedan
+   * (decisión del usuario al empezar el sprint 23).
+   */
   private void erase(User user, Person person) {
     var shortName = PublicPerson.from(person).displayName();
     entityManager
@@ -199,6 +205,14 @@ public class DeletionRequestService {
         .setParameter("deleted", Person.DELETED_NAME)
         .setParameter("userId", user.getId())
         .setParameter("shortName", shortName)
+        .executeUpdate();
+    entityManager
+        .createQuery("UPDATE CallUp c SET c.comment = NULL WHERE c.person.id = :personId")
+        .setParameter("personId", person.getId())
+        .executeUpdate();
+    entityManager
+        .createQuery("UPDATE Attendance a SET a.absenceReason = NULL WHERE a.person.id = :personId")
+        .setParameter("personId", person.getId())
         .executeUpdate();
     images.deleteAfterCommit(person.getPhotoUrl());
     person.anonymize();

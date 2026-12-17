@@ -5,6 +5,7 @@ import com.loschicharros.api.matches.MatchStatus;
 import com.loschicharros.api.teams.dto.TeamSummary;
 import com.loschicharros.api.venues.dto.VenueResponse;
 import java.time.Instant;
+import java.util.List;
 
 /** Partido tal como lo devuelve la API (contrato OpenAPI, {@code MatchResponse}). */
 public record MatchResponse(
@@ -18,7 +19,9 @@ public record MatchResponse(
     Instant startsAt,
     MatchStatus status,
     Integer homeSets,
-    Integer awaySets) {
+    Integer awaySets,
+    List<SetScore> sets,
+    Long forfeitedTeamId) {
 
   public static MatchResponse from(Match match) {
     var matchday = match.getMatchday();
@@ -33,6 +36,8 @@ public record MatchResponse(
         match.getStartsAt(),
         match.getStatus(),
         match.getHomeSets(),
-        match.getAwaySets());
+        match.getAwaySets(),
+        match.getSets().stream().map(SetScore::from).toList(),
+        match.getForfeitedTeam() == null ? null : match.getForfeitedTeam().getId());
   }
 }

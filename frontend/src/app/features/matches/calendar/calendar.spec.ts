@@ -32,6 +32,8 @@ function match(id: number, startsAt: string, overrides: Partial<Match> = {}): Ma
     status: 'SCHEDULED',
     homeSets: null,
     awaySets: null,
+    sets: [],
+    forfeitedTeamId: null,
     ...overrides,
   };
 }

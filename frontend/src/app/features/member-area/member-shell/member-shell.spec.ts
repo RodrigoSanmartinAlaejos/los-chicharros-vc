@@ -35,6 +35,7 @@ describe('MemberShell', () => {
   it('enseña «Mis menores» solo a quien es tutor', async () => {
     expect(await tabs(['MEMBER', 'GUARDIAN'])).toEqual([
       'Inicio',
+      'Convocatorias',
       'Avisos',
       'Mis menores',
       'Perfil',
@@ -44,6 +45,7 @@ describe('MemberShell', () => {
   it('enseña «Mis equipos» solo a quien entrena', async () => {
     expect(await tabs(['MEMBER', 'COACH', 'GUARDIAN'])).toEqual([
       'Inicio',
+      'Convocatorias',
       'Avisos',
       'Mis menores',
       'Mis equipos',
@@ -52,6 +54,10 @@ describe('MemberShell', () => {
   });
 
   it('no enseña «Mis menores» a un socio', async () => {
-    expect(await tabs(['MEMBER'])).toEqual(['Inicio', 'Avisos', 'Perfil']);
+    expect(await tabs(['MEMBER'])).toEqual(['Inicio', 'Convocatorias', 'Avisos', 'Perfil']);
+  });
+
+  it('no enseña «Convocatorias» a quien solo entrena (H45)', async () => {
+    expect(await tabs(['COACH'])).toEqual(['Inicio', 'Avisos', 'Mis equipos', 'Perfil']);
   });
 });
