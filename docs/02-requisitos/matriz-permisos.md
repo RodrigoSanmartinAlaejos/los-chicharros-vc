@@ -1,6 +1,6 @@
 # Matriz de permisos: rol × acción
 
-Última revisión: 2026-12-12 (primera versión: 2026-11-10). Es el entregable del paso 3 de la fase de planificación.
+Última revisión: 2026-12-17 (primera versión: 2026-11-10). Es el entregable del paso 3 de la fase de planificación.
 
 Esta matriz es la referencia de autorización del proyecto: cada fila acaba siendo una regla `@PreAuthorize`, una comprobación de propiedad en el servicio y un test de seguridad (401/403). Si una tabla de endpoints del [plan](../00-plan/plan-proyecto.md) dice otra cosa, manda esta matriz.
 
@@ -29,6 +29,7 @@ Reglas generales:
 | Ver noticias, equipos, calendario, clasificación y páginas del club | 1 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Ver la racha de un equipo (en su página y en la clasificación) | 3 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 | Suscribirse al calendario iCal de un equipo | 4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Ver dónde está cada instalación en un mapa | 4 | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ | ✔ |
 
 ## Noticias y avisos
 
@@ -119,6 +120,7 @@ Reglas generales:
 | Registrar tutelas (tutor de un menor) | 2 | — | — | — | — | ✔ | — | — | ✔ |
 | Gestionar temporadas, categorías e instalaciones | 1 | — | — | — | — | — | — | — | ✔ |
 | Consultar el historial de cambios | 3 | — | — | — | — | — | — | — | ✔ |
+| Consultar el registro de actividad | 4 | — | — | — | — | — | — | — | ✔ |
 | Atender una petición de exportación o borrado de datos | 2 | — | — | — | — | — | — | — | ✔ |
 
 El panel de gestión tiene una sección por área: noticias y avisos (comunicación), equipos, personas, competiciones y partidos (coordinador), cuotas y pagos (tesorero, fase 4) y configuración (solo admin). El menú muestra solo las secciones del rol, pero el backend comprueba cada acción. El entrenador no entra al panel: trabaja desde su área de entrenador.
@@ -147,3 +149,10 @@ Revisadas al planificar la fase 3 (2026-12-12):
 - **La racha del equipo es pública**, porque sale de resultados públicos; **la asistencia es privada** (entrenador del equipo, coordinador y admin; cada jugador o su tutor ve la suya).
 - **El entrenador gestiona el horario y las sesiones** de sus equipos; el coordinador y el admin, de todos.
 - **La clasificación deja de editarse a mano**: se calcula a partir de los partidos y nadie la cambia directamente.
+
+Revisadas al planificar la fase 4 (2026-12-17):
+
+- **El registro de actividad** lo consulta solo el administrador, como el historial de cambios. Guarda la IP recortada y nunca contraseñas, tokens ni el contenido de lo enviado.
+- **Los emails de convocatoria y de cuota** llegan a la persona o, si es menor, a sus tutores, igual que los avisos. No son una acción de la matriz: los envía la web al convocar o al vencer una cuota.
+- **El mapa de las instalaciones es público**: muestra la dirección del pabellón, que ya era pública.
+- **El tesorero exporta socios e informes económicos, y el entrenador la asistencia de sus equipos**; cada exportación queda en el registro de actividad.

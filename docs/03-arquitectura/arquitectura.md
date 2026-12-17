@@ -1,6 +1,6 @@
 # Arquitectura
 
-Última revisión: 2026-12-12.
+Última revisión: 2026-12-17.
 
 Cómo está montada la web: con quién se relaciona, de qué piezas se compone y cómo se organiza el backend por dentro. Es el entregable del paso 8 de la planificación, con diagramas C4 de contexto y de contenedores. Las decisiones de fondo están en los [ADR](../adr/README.md) y las reglas de cada pieza en las [reglas técnicas](../07-desarrollo/reglas-tecnicas.md).
 
@@ -99,9 +99,11 @@ Reglas que se ven en el diagrama:
 
 - Las entidades JPA nunca salen del servicio: al controlador le llegan DTOs (`record`).
 - El controlador no tiene lógica ni toca repositorios.
-- Los servicios externos se usan siempre a través de una interfaz (`ImageStorage`, `EmailSender`) cuya implementación elige el perfil de Spring.
+- Los servicios externos se usan siempre a través de una interfaz (`ImageStorage`, `EmailSender`, y en la fase 4 la geocodificación y la pasarela de pago) cuya implementación elige el perfil de Spring; en local y en los tests no se llama a Nominatim ni a Stripe.
 - Los errores se convierten en `ProblemDetail` en un único sitio.
-- Desde la fase 3, guardar o corregir un resultado recalcula la clasificación de su competición (`StandingService`) y anota el cambio en el historial (`AuditLog`, en `common/audit`) dentro de la misma transacción: o se guarda todo o nada. La tabla `standings` pasa a ser una caché que se puede regenerar a partir de los partidos.
+- Desde la fase 3, guardar o corregir un resultado recalcula la clasificación de su competición (`StandingService`) y anota el cambio en el historial (`AuditLog`, en el paquete `audit`) dentro de la misma transacción: o se guarda todo o nada. La tabla `standings` pasa a ser una caché que se puede regenerar a partir de los partidos.
+- Desde la fase 4, un mecanismo transversal (filtro o interceptor, después de la autenticación) anota en el registro de actividad (`ActivityLog`) cada petición que cambia algo, el inicio y cierre de sesión y los 401 y 403. Se guarda fuera de la transacción del negocio: un fallo al anotar no tumba la petición ni deshace el cambio, y una petición que falla también queda anotada.
+- Desde la fase 4, las tareas programadas (vencer cuotas, recordatorios) son idempotentes y se ponen al día con lo pendiente al arrancar la API y cada hora, porque el plan gratuito de Render la duerme sin tráfico. El webhook de Stripe solo se acepta con la firma verificada.
 
 ## Estructura del frontend
 
